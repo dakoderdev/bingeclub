@@ -1,9 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Eye, Heart, MessageSquare, Star } from "lucide-react";
+import { Bookmark, Eye, Heart, MessageSquare } from "lucide-react";
 import LogoutButton from "@/components/logOutButton";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getProfileData } from "@/utils/data/profile";
+import { StarDisplay } from "@/components/stars";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -95,24 +96,6 @@ function ShowShelf({ title, shows, emptyText }: { title: string; shows: ShowSumm
   );
 }
 
-function StarDisplay({ rating }: { rating: number }) {
-  return (
-    <div className="flex gap-px">
-      {[...Array(5)].map((_, index) => {
-        const full = index * 2 + 2 <= rating;
-        const half = !full && index * 2 + 1 <= rating;
-        const fillPercent = full ? 100 : half ? 50 : 0;
-        return (
-          <div key={index} className="relative inline-block w-4 h-4">
-            <Star className="w-full h-full text-white/10 fill-current stroke-white/10" />
-            <Star className="w-full h-full text-blue-300/90 fill-current absolute inset-0" style={{ clipPath: `inset(0 ${100 - fillPercent}% 0 0)` }} />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
 function ReviewCard({ review }: { review: ReviewRow }) {
   const show = firstRelation(review.shows);
   if (!show) return null;
@@ -125,7 +108,7 @@ function ReviewCard({ review }: { review: ReviewRow }) {
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 className="font-medium text-white/85 truncate">{show.name}</h3>
-          <StarDisplay rating={review.rating} />
+          <StarDisplay rating={review.rating} starClassName="w-4 h-4" />
         </div>
         <p className="text-sm text-white/60 line-clamp-3">{review.comment}</p>
       </div>

@@ -1,0 +1,66 @@
+const STAR_PATH =
+  "M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z";
+
+const POSITIONS = [0, 1, 2, 3, 4];
+
+/** One star, filled according to a rating counted in half stars (0 to 10). */
+function Star({ position, rating }: { position: number; rating: number }) {
+  const fillPercent = Math.min(Math.max(rating - position * 2, 0), 2) * 50;
+
+  return (
+    <>
+      <svg className="w-full h-full text-white/10 stroke-[0.5px] stroke-white/10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d={STAR_PATH} />
+      </svg>
+      <svg className="w-full h-full text-blue-300/90 absolute inset-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ clipPath: `inset(0 ${100 - fillPercent}% 0 0)` }}>
+        <path d={STAR_PATH} />
+      </svg>
+    </>
+  );
+}
+
+export function StarDisplay({ rating, starClassName = "w-5 h-5" }: { rating: number; starClassName?: string }) {
+  return (
+    <div className="flex gap-px" role="img" aria-label={`Rated ${rating / 2} out of 5 stars`}>
+      {POSITIONS.map((position) => (
+        <div key={position} className={`relative inline-block ${starClassName}`}>
+          <Star position={position} rating={rating} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+type StarInputProps = {
+  rating: number;
+  onRate: (rating: number) => void;
+  disabled?: boolean;
+  starClassName?: string;
+};
+
+/** Clickable stars. Each half of a star is its own button. */
+export function StarInput({ rating, onRate, disabled = false, starClassName = "w-6 h-6" }: StarInputProps) {
+  return (
+    <div className="flex" role="group" aria-label="Rating">
+      {POSITIONS.map((position) => (
+        <div key={position} className={`relative inline-block ${starClassName}`}>
+          <Star position={position} rating={rating} />
+          {[1, 2].map((half) => {
+            const value = position * 2 + half;
+            return (
+              <button
+                key={half}
+                type="button"
+                onClick={() => onRate(value)}
+                disabled={disabled}
+                aria-label={`Rate ${value / 2} out of 5 stars`}
+                aria-pressed={rating === value}
+                className={`absolute inset-y-0 w-1/2 cursor-pointer disabled:cursor-wait ${half === 1 ? "left-0" : "right-0"}`}
+              />
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}

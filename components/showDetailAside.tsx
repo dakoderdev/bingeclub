@@ -5,6 +5,7 @@ import { rateShow, setShowChoices, type ActionResult } from "@/utils/data/action
 import { run, type FailReason } from "@/utils/data/run";
 import ActionError from "./actionError";
 import LogShowDialog, { type ShowLogSummary } from "./dialog";
+import { StarInput } from "./stars";
 
 type UserChoices = { saved: boolean; watched: boolean; liked: boolean };
 
@@ -99,9 +100,8 @@ export function Ratings({ showId, userRating, onResult }: { showId: number; user
     setRatingState((previous) => ({ ...previous, value }));
   };
 
-  const handleStarClick = (index: number, half: number) => async () => {
+  const handleRate = async (newRating: number) => {
     if (pending) return;
-    const newRating = index * 2 + half;
     const previousRating = rating;
     setPending(true);
     setRating(newRating);
@@ -119,28 +119,7 @@ export function Ratings({ showId, userRating, onResult }: { showId: number; user
   return (
     <article className="bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 p-4 rounded-2xl text-white/80 justify-center gap-2 flex w-full max-w-80 items-center">
       <span className="text-xs">Stars:</span>
-      <div aria-valuenow={rating} className="flex">
-        {[...Array(5)].map((_, index) => {
-          const full = index * 2 + 2 <= rating;
-          const half = !full && index * 2 + 1 <= rating;
-          const fillPercent = full ? 100 : half ? 50 : 0;
-
-          return (
-            <div key={index} className="relative inline-block w-10 h-10 sm:w-6 sm:h-6">
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-full h-full text-white/10 stroke-[0.5px] stroke-white/10" viewBox="0 0 24 24" fill="currentColor">
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z" />
-              </svg>
-              <svg xmlns="http://www.w3.org/2000/svg" className="w-full h-full text-blue-300/90 absolute inset-0" viewBox="0 0 24 24" fill="currentColor" style={{ clipPath: `inset(0 ${100 - fillPercent}% 0 0)` }}>
-                <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-                <path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z" />
-              </svg>
-              <button onClick={() => void handleStarClick(index, 1)()} disabled={pending} className="absolute inset-y-0 left-0 w-1/2 cursor-pointer disabled:cursor-wait" />
-              <button onClick={() => void handleStarClick(index, 2)()} disabled={pending} className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-wait" />
-            </div>
-          );
-        })}
-      </div>
+      <StarInput rating={rating} onRate={(value) => void handleRate(value)} disabled={pending} starClassName="w-10 h-10 sm:w-6 sm:h-6" />
     </article>
   );
 }

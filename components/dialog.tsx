@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { logWatch } from "@/utils/data/actions";
 import { run, type FailReason } from "@/utils/data/run";
 import ActionError from "./actionError";
+import { StarInput } from "./stars";
 
 export type ShowLogSummary = {
   show_id: number;
@@ -13,38 +14,6 @@ export type ShowLogSummary = {
   img_vertical: string;
   seasons: number;
 };
-
-function StarRating({ rating, setRating }: { rating: number; setRating: (r: number) => void }) {
-  const handleStarClick = (index: number, half: number) => () => {
-    const newRating = index * 2 + half;
-    setRating(newRating === rating ? 0 : newRating);
-  };
-
-  return (
-    <div aria-valuenow={rating} className="flex" role="slider" aria-valuemin={0} aria-valuemax={10} aria-label="Rating">
-      {[...Array(5)].map((_, index) => {
-        const full = index * 2 + 2 <= rating;
-        const halfStar = !full && index * 2 + 1 <= rating;
-        const fillPercent = full ? 100 : halfStar ? 50 : 0;
-
-        return (
-          <div key={index} className="relative inline-block w-6 h-6">
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-full h-full text-white/10 stroke-[0.5px] stroke-white/10" viewBox="0 0 24 24" fill="currentColor">
-              <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-              <path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z" />
-            </svg>
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-full h-full text-blue-300/90 absolute inset-0" viewBox="0 0 24 24" fill="currentColor" style={{ clipPath: `inset(0 ${100 - fillPercent}% 0 0)` }}>
-              <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-              <path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z" />
-            </svg>
-            <button type="button" onClick={handleStarClick(index, 1)} className="absolute inset-y-0 left-0 w-1/2 cursor-pointer" aria-label={`${index + 1} stars half`} />
-            <button type="button" onClick={handleStarClick(index, 2)} className="absolute inset-y-0 right-0 w-1/2 cursor-pointer" aria-label={`${index + 1} stars full`} />
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 function LikeButton({ liked, setLiked }: { liked: boolean; setLiked: (l: boolean) => void }) {
   return (
@@ -220,7 +189,7 @@ export default function LogShowDialog({
           <ActionError reason={error} signedOutText="to log your watch." />
           <section className="flex gap-3 items-center flex-wrap">
             <div className="flex-1 min-w-0 h-12 flex items-center justify-left gap-2">
-              <StarRating rating={formState.rating} setRating={(rating) => setFormState((prev) => ({ ...prev, rating }))} />
+              <StarInput rating={formState.rating} onRate={(rating) => setFormState((prev) => ({ ...prev, rating: prev.rating === rating ? 0 : rating }))} />
             </div>
             <LikeButton liked={formState.liked} setLiked={(liked) => setFormState((prev) => ({ ...prev, liked }))} />
             <button type="submit" disabled={saving} className="relative w-24 py-3 px-2 bg-gray-200 text-black font-medium hover:bg-white cursor-pointer transition-colors overflow-hidden rounded-full flex items-center justify-center z-2 save disabled:opacity-50 disabled:cursor-not-allowed">
