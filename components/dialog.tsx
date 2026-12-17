@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/utils/supabase/client";
 
 export type ShowLogSummary = {
-  show_id: string | number;
+  show_id: number;
   name: string;
   img_vertical: string;
   seasons: number;

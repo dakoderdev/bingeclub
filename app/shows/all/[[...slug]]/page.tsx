@@ -2,12 +2,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/utils/supabase/server";
 import { cookies } from "next/headers";
+import { POSTER_FALLBACK } from "@/utils/show";
 
 type Show = {
   show_id: number;
   name: string;
-  img_vertical: string;
-  release_year: number;
+  img_vertical: string | null;
+  release_year: number | null;
 };
 
 type ShowListProps = {
@@ -35,7 +36,7 @@ export function ShowListAll({ shows, timeframe = "this week" }: ShowListProps) {
             className="relative w-full min-h-64 aspect-2/3 shadow-md shadow-black/30 rounded-xl overflow-hidden before:absolute before:inset-0 before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:rounded-xl"
           >
             <Image
-              src={show.img_vertical}
+              src={show.img_vertical ?? POSTER_FALLBACK}
               width={184}
               height={272}
               sizes="184px"
@@ -130,7 +131,7 @@ export default async function Page({ searchParams }: PageProps) {
   }, {} as Record<number, { sum: number; count: number }>);
 
   const popularityMap = interactions?.reduce((acc, r) => {
-    acc[r.show_id] = (acc[r.show_id] ?? 0) + 1;
+    if (r.show_id !== null) acc[r.show_id] = (acc[r.show_id] ?? 0) + 1;
     return acc;
   }, {} as Record<number, number>);
 
@@ -154,7 +155,7 @@ export default async function Page({ searchParams }: PageProps) {
   if (filters.year) {
     const base = Number(filters.year);
     result = result.filter(
-      (s) => s.release_year >= base && s.release_year < base + 10
+      (s) => s.release_year !== null && s.release_year >= base && s.release_year < base + 10
     );
   }
 

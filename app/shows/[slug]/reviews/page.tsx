@@ -84,7 +84,7 @@ function ReviewCard({ review, showId }: { review: ReviewItem; showId: string }) 
 
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
-  const { data: show } = await getShowById({ id: parseInt(slug), returnType: "title" });
+  const { data: show } = await getShowById(parseInt(slug));
 
   return {
     title: show?.name ? `${show.name} Reviews` : "Reviews",
@@ -94,7 +94,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function ShowReviewsPage({ params }: PageProps) {
   const { slug } = await params;
   const showId = parseInt(slug);
-  const [{ data: show }, cookieStore] = await Promise.all([getShowById({ id: showId, returnType: "title" }), cookies()]);
+  const [{ data: show }, cookieStore] = await Promise.all([getShowById(showId), cookies()]);
 
   if (!show) {
     return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">Show not found</div>;

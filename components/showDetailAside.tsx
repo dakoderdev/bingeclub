@@ -15,7 +15,7 @@ export function MainButtons({
   choices,
   setChoices,
 }: {
-  showId: string | number;
+  showId: number;
   choices: UserChoices;
   setChoices: (update: UserChoices | ((previous: UserChoices) => UserChoices)) => void;
 }) {
@@ -95,7 +95,7 @@ export function MainButtons({
   );
 }
 
-export function Ratings({ showId, userRating }: { showId: string; userRating: number | null }) {
+export function Ratings({ showId, userRating }: { showId: number; userRating: number | null }) {
   const router = useRouter();
   const supabase = createClient();
 
@@ -183,7 +183,7 @@ export function Ratings({ showId, userRating }: { showId: string; userRating: nu
   );
 }
 
-export default function ShowDetailAside({ showId, show, userChoices, userRating, initialReview }: { showId: string | number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; userRating: number | null; initialReview: { rating: number | null; comment: string | null } | null }) {
+export default function ShowDetailAside({ showId, show, userChoices, userRating, initialReview }: { showId: number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; userRating: number | null; initialReview: { rating: number | null; comment: string | null } | null }) {
   const [logOpen, setLogOpen] = useState(false);
   const [choicesState, setChoicesState] = useState({
     value: userChoices,
@@ -209,7 +209,7 @@ export default function ShowDetailAside({ showId, show, userChoices, userRating,
   return (
     <aside className="shrink-0 flex flex-col items-center md:items-stretch gap-3 sm:gap-2 pt-2">
       <MainButtons showId={showId} choices={choices} setChoices={setChoices} />
-      <Ratings showId={String(showId)} userRating={userRating} />
+      <Ratings showId={showId} userRating={userRating} />
       <LogShowDialog key={logOpen ? `${show.show_id}-open` : "closed"} open={logOpen} onClose={() => setLogOpen(false)} show={show} userChoices={choices} initialReview={initialReview} onSaved={(nextChoices) => setChoices(nextChoices)} />
       <article className="bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 p-2 rounded-2xl text-white/80 justify-center grid grid-cols-2 sm:flex w-full max-w-80 flex-col items-stretch">
         <button type="button" className="text-sm sm:text-xs hover:bg-neutral-200/10 py-3 px-3 sm:py-1 transition-colors rounded-lg text-center">

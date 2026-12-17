@@ -10,7 +10,7 @@ export default async function Page() {
 
   const { data: watchedData } = await supabase.from("most_watched_shows").select("show_id, watch_count").order("watch_count", { ascending: false }).limit(4);
 
-  const topShowIds = watchedData?.map((r) => r.show_id) ?? [];
+  const topShowIds = watchedData?.flatMap((r) => (r.show_id === null ? [] : [r.show_id])) ?? [];
 
   const { data: popularShows } = await supabase.from("shows").select("show_id, name, img_vertical").in("show_id", topShowIds);
 

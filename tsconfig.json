@@ -19,6 +19,8 @@
       }
     ],
     "paths": {
+      "@/components/*": ["./components/*"],
+      "@/database.types": ["./database.types.ts"],
       "@/*": ["./app/*"]
     }
   },

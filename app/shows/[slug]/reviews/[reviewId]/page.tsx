@@ -129,7 +129,7 @@ export default async function ReviewPage({ params }: PageProps) {
     )
   `,
     )
-    .eq("id", reviewId)
+    .eq("id", Number(reviewId))
     .single();
 
   if (!review) {

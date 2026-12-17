@@ -24,21 +24,11 @@ export const getShows = cache(async (limit: number = 10) => {
   return data ?? [];
 });
 
-type getShowById = {
-  id: number;
-  returnType?: "fullData" | "title";
-};
-
-export const getShowById = cache(async ({ id, returnType = "fullData" }: getShowById) => {
+export const getShowById = cache(async (id: number) => {
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
 
-  switch (returnType) {
-    case "fullData":
-      return supabase.from("shows").select("*").eq("show_id", id).single();
-    default:
-      return supabase.from("shows").select("name").eq("show_id", id).single();
-  }
+  return supabase.from("shows").select("*").eq("show_id", id).single();
 });
 
 export const getTop10Shows = cache(async () => {
@@ -58,7 +48,7 @@ export const getTop10Shows = cache(async () => {
   `,
     )
     .limit(10);
-  return data || [];
+  return (data ?? []).flatMap((row) => (row.show_id === null ? [] : [{ ...row, show_id: row.show_id }]));
 });
 
 /*reviews: 
