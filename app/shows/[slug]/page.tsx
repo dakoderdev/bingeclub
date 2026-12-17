@@ -1,10 +1,8 @@
-import { createClient } from "@/utils/supabase/server";
-import { cookies } from "next/headers";
 import Image from "next/image";
-import ShowDetailAside from "../../../components/showDetailAside";
-import Tab from "../../../components/tab";
-import Reviews from "../../../components/reviews";
-import { getShowById } from "@/utils/supabase/queries";
+import ShowDetailAside from "@/components/showDetailAside";
+import Tab from "@/components/tab";
+import Reviews from "@/components/reviews";
+import { getShowActivity, getShowById } from "@/utils/data/shows";
 import { POSTER_FALLBACK, toStringArray } from "@/utils/show";
 
 type PageProps = {
@@ -37,40 +35,22 @@ return (
 
 export default async function Page({ params }: PageProps) {
   const { slug } = await params;
-  const cookieStore = await cookies();
-  const supabase = createClient(cookieStore);
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
   const showId = parseInt(slug);
   const { data: show } = await getShowById(showId);
   if (!show) return <div>Show not found</div>;
 
-  const [savedRes, watchedRes, likedRes, userInteraction, userReview, usersRating] = await Promise.all([
-    supabase.from("show_interaction").select("*", { count: "exact", head: true }).eq("show_id", showId).eq("saved", true),
-    supabase.from("show_interaction").select("*", { count: "exact", head: true }).eq("show_id", showId).eq("watched", true),
-    supabase.from("show_interaction").select("*", { count: "exact", head: true }).eq("show_id", showId).eq("liked", true),
-    user ? supabase.from("show_interaction").select("saved, watched, liked").eq("show_id", showId).eq("user_id", user.id).single() : Promise.resolve({ data: null }),
-    user ? supabase.from("reviews").select("rating, comment").eq("show_id", showId).eq("user_id", user.id).single() : Promise.resolve({ data: null }),
-    supabase.from("show_avg_ratings").select("avg_rating").eq("show_id", showId).single(),
-  ]);
+  const activity = await getShowActivity(showId);
 
-  const userChoices = {
-    saved: userInteraction.data?.saved ?? false,
-    watched: userInteraction.data?.watched ?? false,
-    liked: userInteraction.data?.liked ?? false,
-  };
-  const userRating = userReview.data?.rating ?? null;
-  const usersAverageRating = usersRating.data?.avg_rating ?? 0;
+  const userChoices = activity.choices;
+  const userRating = activity.review?.rating ?? null;
+  const usersAverageRating = activity.averageRating;
   const truncatedAverageRating = Math.floor((usersAverageRating / 2) * 10) / 10;
 
   const formatter = Intl.NumberFormat("en", { notation: "compact" });
   const counts = {
-    saved: formatter.format(savedRes.count || 0),
-    watched: formatter.format(watchedRes.count || 0),
-    liked: formatter.format(likedRes.count || 0),
+    saved: formatter.format(activity.counts.saved),
+    watched: formatter.format(activity.counts.watched),
+    liked: formatter.format(activity.counts.liked),
   };
 
   return (
@@ -139,7 +119,7 @@ export default async function Page({ params }: PageProps) {
             }}
             userChoices={userChoices}
             userRating={userRating}
-            initialReview={userReview.data ?? null}
+            initialReview={activity.review}
           />
         </article>
         <Reviews showId={show.show_id} />

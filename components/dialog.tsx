@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
+import { logWatch } from "@/utils/data/actions";
 
 export type ShowLogSummary = {
   show_id: number;
@@ -135,64 +135,28 @@ export default function LogShowDialog({
     if (saving) return;
 
     setSaving(true);
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
-      alert("Log in to log your watch!");
-      setSaving(false);
-      return;
-    }
-
-    const showId = show.show_id;
+    const comment = formState.thoughts.trim() || null;
+    const today = new Date().toISOString().split("T")[0];
     const nextUserChoices = {
       saved: userChoices.saved,
       watched: true,
       liked: formState.liked,
     };
 
-    const { error: interactionError } = await supabase.from("show_interaction").upsert(
-      {
-        show_id: showId,
-        user_id: user.id,
-        saved: nextUserChoices.saved,
-        watched: nextUserChoices.watched,
-        liked: nextUserChoices.liked,
-      },
-      { onConflict: "show_id,user_id" },
-    );
+    const result = await logWatch({
+      showId: show.show_id,
+      saved: nextUserChoices.saved,
+      liked: nextUserChoices.liked,
+      rating: formState.rating,
+      comment,
+      watchedAt: formState.mode === "date" ? (formState.watchedDate === today ? new Date().toISOString() : new Date(formState.watchedDate).toISOString()) : null,
+      seasonsWatched: formState.finished ? Array.from({ length: seasonCount }, (_, i) => i + 1) : formState.seasons.some(Boolean) ? formState.seasons.map((s, i) => (s ? i + 1 : null)).filter((n): n is number => n !== null) : null,
+    });
 
-    if (interactionError) {
-      console.error("Supabase error:", interactionError.message);
-      alert("Could not save your watch status.");
+    if (!result.ok) {
       setSaving(false);
+      alert(result.reason === "signed-out" ? "Log in to log your watch!" : result.reason === "review-failed" ? "Watch saved, but the review could not be saved." : "Could not save your watch status.");
       return;
-    }
-
-    const comment = formState.thoughts.trim() || null;
-    const today = new Date().toISOString().split("T")[0];
-
-    if (formState.rating > 0 || comment !== null) {
-      const { error: reviewError } = await supabase.from("reviews").upsert(
-        {
-          show_id: showId,
-          user_id: user.id,
-          rating: formState.rating > 0 ? formState.rating : 0,
-          comment: comment,
-          watched_at: formState.mode === "date" ? (formState.watchedDate === today ? new Date().toISOString() : new Date(formState.watchedDate).toISOString()) : null,
-          seasons_watched: formState.finished ? Array.from({ length: seasonCount }, (_, i) => i + 1) : formState.seasons.some(Boolean) ? formState.seasons.map((s, i) => (s ? i + 1 : null)).filter((n): n is number => n !== null) : null,
-        },
-        { onConflict: "show_id,user_id" },
-      );
-
-      if (reviewError) {
-        console.error("Supabase error:", reviewError.message);
-        setSaving(false);
-        alert("Watch saved, but the review could not be saved.");
-        return;
-      }
     }
 
     onSaved?.(nextUserChoices);

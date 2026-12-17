@@ -1,8 +1,9 @@
-import { getShows, getTop10Shows, getReviews } from "@/utils/supabase/queries";
-import ShowListTop10 from "../components/showListTop10";
+import { getShows, getTop10Shows } from "@/utils/data/shows";
+import { getReviews } from "@/utils/data/reviews";
+import ShowListTop10 from "@/components/showListTop10";
 import HeroSection from "./sections/heroSection";
 import SponsorSection from "./sections/sponsorSection";
-import ReviewSection from "../components/reviewsSection";
+import ReviewSection from "@/components/reviewsSection";
 
 const HERO_RANDOM_POOL = 24;
 

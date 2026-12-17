@@ -1,11 +1,9 @@
-import { cache } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Bookmark, Eye, Heart, MessageSquare, Star } from "lucide-react";
-import { cookies } from "next/headers";
-import LogoutButton from "../../../components/logOutButton";
+import LogoutButton from "@/components/logOutButton";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
-import { createClient } from "@/utils/supabase/server";
+import { getProfileData } from "@/utils/data/profile";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -32,38 +30,6 @@ type ReviewRow = {
   created_at: string;
   shows: ShowSummary | ShowSummary[] | null;
 };
-
-const getProfileData = cache(async (slug: string) => {
-  const cookieStore = await cookies();
-  const supabase = createClient(cookieStore);
-
-  const {
-    data: { user: viewer },
-  } = await supabase.auth.getUser();
-
-  const [profileRes, interactionsRes, reviewsRes] = await Promise.all([
-    supabase.from("users").select("username, profile_picture, created_at").eq("user_id", slug).single(),
-    supabase
-      .from("show_interaction")
-      .select("saved, watched, liked, created_at, shows(show_id, name, img_vertical)")
-      .eq("user_id", slug)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("reviews")
-      .select("id, rating, comment, created_at, shows(show_id, name, img_vertical)")
-      .eq("user_id", slug)
-      .filter("comment", "not.is", null)
-      .order("created_at", { ascending: false })
-      .limit(6),
-  ]);
-
-  return {
-    viewerId: viewer?.id ?? null,
-    profile: profileRes.data,
-    interactions: (interactionsRes.data ?? []) as InteractionRow[],
-    reviews: (reviewsRes.data ?? []) as ReviewRow[],
-  };
-});
 
 function firstRelation<T>(value: T | T[] | null): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : value;

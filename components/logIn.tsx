@@ -1,9 +1,7 @@
 "use client";
 import { useState } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { signInWithGoogle, signInWithPassword } from "@/utils/auth/client";
 import { useRouter } from "next/navigation";
-
-const supabase = createClient();
 
 export default function LogIn() {
   const router = useRouter();
@@ -17,13 +15,10 @@ export default function LogIn() {
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password,
-    });
+    const error = await signInWithPassword(email, password);
 
     if (error) {
-      setError(error.message);
+      setError(error);
       setLoading(false);
     } else {
       // 3. Redirect inside the handler after success
@@ -61,7 +56,7 @@ export default function LogIn() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <button onClick={() => supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } })} className="w-full flex gap-2 items-center justify-center py-2.5 px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
+        <button onClick={() => void signInWithGoogle()} className="w-full flex gap-2 items-center justify-center py-2.5 px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
           <svg className="w-2.75 h-2.75 text-inherit" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" fillRule="evenodd" clipRule="evenodd" strokeLinejoin="round" strokeMiterlimit="2">
             <path
               fill="currentColor"

@@ -1,10 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Heart, MessageSquare } from "lucide-react";
-import { cookies } from "next/headers";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
-import { getShowById } from "@/utils/supabase/queries";
-import { createClient } from "@/utils/supabase/server";
+import { getShowReviews } from "@/utils/data/reviews";
+import { getShowById } from "@/utils/data/shows";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -94,15 +93,13 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function ShowReviewsPage({ params }: PageProps) {
   const { slug } = await params;
   const showId = parseInt(slug);
-  const [{ data: show }, cookieStore] = await Promise.all([getShowById(showId), cookies()]);
+  const [{ data: show }, data] = await Promise.all([getShowById(showId), getShowReviews(showId)]);
 
   if (!show) {
     return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">Show not found</div>;
   }
 
-  const supabase = createClient(cookieStore);
-  const { data } = await supabase.from("reviews").select("id, rating, comment, created_at, users(username, profile_picture)").eq("show_id", showId).filter("comment", "not.is", null).order("created_at", { ascending: false });
-  const reviews = (data ?? []) as ReviewItem[];
+  const reviews: ReviewItem[] = data;
 
   return (
     <main className="min-h-dvh bg-neutral-950 text-white px-5 sm:px-10 py-6">

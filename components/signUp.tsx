@@ -1,8 +1,6 @@
 "use client";
 import { useState } from "react";
-import { createClient } from "@/utils/supabase/client";
-
-const supabase = createClient();
+import { signInWithGoogle, signUp } from "@/utils/auth/client";
 
 export default function SignUp() {
   const [loading, setLoading] = useState(false);
@@ -18,16 +16,9 @@ export default function SignUp() {
     setLoading(true);
     setError(null);
 
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: { username },
-        emailRedirectTo: window.location.origin,
-      },
-    });
+    const error = await signUp(username, email, password);
 
-    if (error) setError(error.message);
+    if (error) setError(error);
     else setSuccess(true);
 
     setLoading(false);
@@ -74,7 +65,7 @@ export default function SignUp() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <button onClick={() => supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } })} className="w-full py-2.5 flex gap-2 items-center justify-center px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
+        <button onClick={() => void signInWithGoogle()} className="w-full py-2.5 flex gap-2 items-center justify-center px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
           <svg className="w-2.75 h-2.75 text-inherit" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" fillRule="evenodd" clipRule="evenodd" strokeLinejoin="round" strokeMiterlimit="2">
             <path
               fill="currentColor"

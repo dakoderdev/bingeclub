@@ -1,8 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { MessageSquare, Heart } from "lucide-react";
-import { createClient } from "@/utils/supabase/server";
-import { cookies } from "next/headers";
+import { getShowReviewsPreview } from "@/utils/data/reviews";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 
 function StarDisplay({ rating }: { rating: number }) {
@@ -30,9 +29,7 @@ function StarDisplay({ rating }: { rating: number }) {
 }
 
 export default async function Reviews({ showId }: { showId: number }) {
-  const cookieStore = await cookies();
-  const supabase = createClient(cookieStore);
-  const { data: reviews } = await supabase.from("reviews").select("id, rating, comment, users(username, profile_picture)").eq("show_id", showId).limit(4).order("created_at", { ascending: false });
+  const reviews = await getShowReviewsPreview(showId);
 
   return (
     <div>
@@ -44,7 +41,7 @@ export default async function Reviews({ showId }: { showId: number }) {
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2">
         {(() => {
-          const filteredReviews = reviews?.filter((r) => r.comment) || [];
+          const filteredReviews = reviews.filter((r) => r.comment);
           return filteredReviews.length > 0 ? (
             filteredReviews.map((review) => {
               const user = Array.isArray(review.users) ? review.users[0] : review.users;

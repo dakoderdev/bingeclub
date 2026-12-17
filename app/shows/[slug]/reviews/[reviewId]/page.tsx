@@ -2,8 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Heart, MessageCircle, MoreHorizontal, ThumbsUp } from "lucide-react";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
-import { createClient } from "@/utils/supabase/server";
-import { cookies } from "next/headers";
+import { getReviewById } from "@/utils/data/reviews";
 
 const mockComments = [
   {
@@ -106,31 +105,7 @@ type PageProps = {
 export default async function ReviewPage({ params }: PageProps) {
   const { slug, reviewId } = await params;
 
-  const cookieStore = await cookies();
-  const supabase = createClient(cookieStore);
-
-  const { data: review } = await supabase
-    .from("reviews")
-    .select(
-      `
-    id,
-    rating,
-    comment,
-    created_at,
-    users:user_id (
-      username,
-      profile_picture
-    ),
-    shows:show_id (
-      show_id,
-      name,
-      img_vertical,
-      release_year
-    )
-  `,
-    )
-    .eq("id", Number(reviewId))
-    .single();
+  const review = await getReviewById(Number(reviewId));
 
   if (!review) {
     return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">Review not found</div>;

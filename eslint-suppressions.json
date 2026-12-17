@@ -1,14 +1,4 @@
 {
-  "app/auth/login/page.tsx": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
-  "app/auth/signup/page.tsx": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
   "app/page.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
@@ -17,19 +7,10 @@
   "app/profile/[slug]/page.tsx": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "no-restricted-imports": {
-      "count": 2
     }
   },
   "app/sections/heroSection.tsx": {
     "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "no-restricted-imports": {
       "count": 1
     }
   },
@@ -41,9 +22,6 @@
   "app/shows/[slug]/page.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    },
-    "no-restricted-imports": {
-      "count": 4
     }
   },
   "app/shows/[slug]/reviews/[reviewId]/page.tsx": {
@@ -55,33 +33,11 @@
     },
     "jsx-a11y/control-has-associated-label": {
       "count": 1
-    },
-    "max-lines": {
-      "count": 1
-    },
-    "no-restricted-imports": {
-      "count": 1
     }
   },
   "app/shows/[slug]/reviews/page.tsx": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1
-    },
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "app/shows/all/[[...slug]]/page.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "app/shows/page.tsx": {
-    "no-restricted-imports": {
-      "count": 4
     }
   },
   "components/dialog.tsx": {
@@ -101,39 +57,19 @@
       "count": 1
     },
     "no-alert": {
-      "count": 3
-    },
-    "no-restricted-imports": {
       "count": 1
     }
   },
   "components/logIn.tsx": {
     "@typescript-eslint/no-misused-promises": {
-      "count": 2
+      "count": 1
     },
     "jsx-a11y/control-has-associated-label": {
       "count": 2
-    },
-    "no-restricted-imports": {
-      "count": 1
     }
   },
   "components/logOutButton.tsx": {
     "@typescript-eslint/no-misused-promises": {
-      "count": 1
-    },
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "components/nav.tsx": {
-    "@typescript-eslint/no-floating-promises": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    },
-    "no-restricted-imports": {
       "count": 1
     }
   },
@@ -143,9 +79,6 @@
     },
     "@typescript-eslint/no-unsafe-member-access": {
       "count": 2
-    },
-    "no-restricted-imports": {
-      "count": 1
     }
   },
   "components/reviewsSection.tsx": {
@@ -166,14 +99,8 @@
     "jsx-a11y/control-has-associated-label": {
       "count": 2
     },
-    "max-lines": {
-      "count": 1
-    },
     "no-alert": {
       "count": 2
-    },
-    "no-restricted-imports": {
-      "count": 1
     }
   },
   "components/showListTop10.tsx": {
@@ -191,13 +118,10 @@
   },
   "components/signUp.tsx": {
     "@typescript-eslint/no-misused-promises": {
-      "count": 2
+      "count": 1
     },
     "jsx-a11y/control-has-associated-label": {
       "count": 3
-    },
-    "no-restricted-imports": {
-      "count": 1
     }
   },
   "components/tab.tsx": {

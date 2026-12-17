@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { createClient } from "@/utils/supabase/server";
-import { cookies } from "next/headers";
+import { getBrowseData } from "@/utils/data/shows";
 import { POSTER_FALLBACK } from "@/utils/show";
 
 type Show = {
@@ -17,7 +16,7 @@ type ShowListProps = {
 };
 
 export function ShowListAll({ shows, timeframe = "this week" }: ShowListProps) {
-  let modifiedTimeframe = timeframe?.replaceAll("-"," ") || "";
+  let modifiedTimeframe = timeframe.replaceAll("-", " ");
   modifiedTimeframe = modifiedTimeframe === "all time" ? "of all time" : modifiedTimeframe;
   return (
     <div className="flex flex-col w-full gap-4 px-4 sm:px-0 pb-4">
@@ -96,46 +95,23 @@ export default async function Page({ searchParams }: PageProps) {
   const resolvedSearchParams = await searchParams;
   const filters = getFilters(resolvedSearchParams);
 
-  const cookieStore = await cookies();
-  const supabase = createClient(cookieStore);
-
   const fromDate = getFromDate(filters.popular);
+  const { shows, ratings, interactions } = await getBrowseData(fromDate);
 
-  const [{ data: shows }, { data: ratings }, { data: interactions }] =
-    await Promise.all([
-      supabase
-        .from("shows")
-        .select("show_id, name, img_vertical, release_year")
-        .limit(48),
-
-      supabase.from("reviews").select("show_id, rating"),
-
-      fromDate
-        ? supabase
-            .from("show_interaction")
-            .select("show_id, created_at")
-            .eq("watched", true)
-            .gte("created_at", fromDate)
-        : supabase
-            .from("show_interaction")
-            .select("show_id, created_at")
-            .eq("watched", true),
-    ]);
-
-  const ratingMap = ratings?.reduce((acc, r) => {
+  const ratingMap = ratings.reduce((acc, r) => {
     const current = acc[r.show_id] ?? { sum: 0, count: 0 };
     current.sum += r.rating;
     current.count += 1;
     acc[r.show_id] = current;
     return acc;
-  }, {} as Record<number, { sum: number; count: number }>);
+  }, {} as Partial<Record<number, { sum: number; count: number }>>);
 
-  const popularityMap = interactions?.reduce((acc, r) => {
+  const popularityMap = interactions.reduce((acc, r) => {
     if (r.show_id !== null) acc[r.show_id] = (acc[r.show_id] ?? 0) + 1;
     return acc;
-  }, {} as Record<number, number>);
+  }, {} as Partial<Record<number, number>>);
 
-  let result = [...(shows ?? [])];
+  let result = [...shows];
 
   if (filters.q) {
     const query = filters.q.toLowerCase();
@@ -147,8 +123,8 @@ export default async function Page({ searchParams }: PageProps) {
   if (filters.popular) {
     result.sort(
       (a, b) =>
-        (popularityMap?.[b.show_id] ?? 0) -
-        (popularityMap?.[a.show_id] ?? 0)
+        (popularityMap[b.show_id] ?? 0) -
+        (popularityMap[a.show_id] ?? 0)
     );
   }
 
@@ -162,7 +138,7 @@ export default async function Page({ searchParams }: PageProps) {
   if (filters.rating) {
     const min = Number(filters.rating) * 2;
     result = result.filter((s) => {
-      const r = ratingMap?.[s.show_id];
+      const r = ratingMap[s.show_id];
       return r && r.sum / r.count >= min;
     });
   }

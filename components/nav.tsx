@@ -1,74 +1,25 @@
 "use client";
 import { useEffect, useState } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { watchAccount } from "@/utils/auth/client";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 
-const supabase = createClient();
-
 export function Account() {
   const router = useRouter();
-  const [signedIn, setSignedIn] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [profilePicture, setProfilePicture] = useState<string | null>(null);
+  const signedIn = userId !== null;
 
-  useEffect(() => {
-    let mounted = true;
-
-    async function loadUserProfile(userId: string) {
-      const { data, error } = await supabase.from("users").select("profile_picture").eq("user_id", userId).single();
-
-      if (!mounted) return;
-
-      if (!error && data?.profile_picture) {
-        setProfilePicture(data.profile_picture);
-      } else {
-        setProfilePicture(null);
-      }
-    }
-
-    async function fetchUser() {
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
-
-      if (!mounted) return;
-
-      if (user && !error) {
-        setSignedIn(true);
-        setUserId(user.id);
-        await loadUserProfile(user.id);
-      } else {
-        setSignedIn(false);
-        setUserId(null);
-        setProfilePicture(null);
-      }
-    }
-
-    fetchUser();
-
-    const { data: subscription } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!mounted) return;
-
-      if (session?.user) {
-        setSignedIn(true);
-        setUserId(session.user.id);
-        await loadUserProfile(session.user.id);
-      } else {
-        setSignedIn(false);
-        setUserId(null);
-        setProfilePicture(null);
-      }
-    });
-
-    return () => {
-      mounted = false;
-      subscription?.subscription.unsubscribe();
-    };
-  }, []);
+  useEffect(
+    () =>
+      watchAccount((account) => {
+        setUserId(account?.userId ?? null);
+        setProfilePicture(account?.profilePicture ?? null);
+      }),
+    [],
+  );
 
   const goToProfile = () => {
     if (userId) router.push(`/profile/${userId}`);

@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/utils/supabase/client";
+import { rateShow, setShowChoices } from "@/utils/data/actions";
 import LogShowDialog, { type ShowLogSummary } from "./dialog";
 
 type UserChoices = { saved: boolean; watched: boolean; liked: boolean };
@@ -21,8 +21,6 @@ export function MainButtons({
 }) {
   const [pending, setPending] = useState<keyof UserChoices | null>(null);
   const router = useRouter();
-  const supabase = createClient();
-
   const handleToggle = async (label: string) => {
     if (pending) return;
     const column = label.toLowerCase() === "save" ? "saved" : label.toLowerCase() === "watched" ? "watched" : "liked";
@@ -35,30 +33,10 @@ export function MainButtons({
     setPending(key);
     setChoices(nextChoices);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const result = await setShowChoices(showId, nextChoices);
 
-    if (!user) {
-      alert("Log in to track your shows!");
-      setChoices((prev) => ({ ...prev, [key]: oldValue }));
-      setPending(null);
-      return;
-    }
-
-    const { error } = await supabase.from("show_interaction").upsert(
-      {
-        show_id: showId,
-        user_id: user.id,
-        saved: nextChoices.saved,
-        watched: nextChoices.watched,
-        liked: nextChoices.liked,
-      },
-      { onConflict: "show_id,user_id" },
-    );
-
-    if (error) {
-      console.error("Supabase error:", error.message);
+    if (!result.ok) {
+      if (result.reason === "signed-out") alert("Log in to track your shows!");
       setChoices((prev) => ({ ...prev, [key]: oldValue }));
     } else {
       router.refresh();
@@ -97,8 +75,6 @@ export function MainButtons({
 
 export function Ratings({ showId, userRating }: { showId: number; userRating: number | null }) {
   const router = useRouter();
-  const supabase = createClient();
-
   const currentServerRating = userRating || 0;
   const [ratingState, setRatingState] = useState({
     value: currentServerRating,
@@ -126,28 +102,10 @@ export function Ratings({ showId, userRating }: { showId: number; userRating: nu
     setPending(true);
     setRating(newRating);
 
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const result = await rateShow(showId, newRating);
 
-    if (!user) {
-      alert("Log in to rate shows!");
-      setRating(previousRating);
-      setPending(false);
-      return;
-    }
-
-    const { error } = await supabase.from("reviews").upsert(
-      {
-        show_id: showId,
-        user_id: user.id,
-        rating: newRating,
-      },
-      { onConflict: "show_id,user_id" },
-    );
-
-    if (error) {
-      console.error("Supabase error:", error.message);
+    if (!result.ok) {
+      if (result.reason === "signed-out") alert("Log in to rate shows!");
       setRating(previousRating);
     } else {
       router.refresh();
