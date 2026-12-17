@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { logWatch } from "@/utils/data/actions";
+import { run, type FailReason } from "@/utils/data/run";
+import ActionError from "./actionError";
 
 export type ShowLogSummary = {
   show_id: number;
@@ -87,6 +89,7 @@ export default function LogShowDialog({
   const seasonCount = Math.min(Math.max(Number(show.seasons) || 1, 1), 24);
 
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<FailReason | null>(null);
 
   // Use useMemo to compute initial state based on props
   const initialFormState = useMemo(
@@ -143,7 +146,8 @@ export default function LogShowDialog({
       liked: formState.liked,
     };
 
-    const result = await logWatch({
+    const result = await run(() =>
+      logWatch({
       showId: show.show_id,
       saved: nextUserChoices.saved,
       liked: nextUserChoices.liked,
@@ -151,13 +155,15 @@ export default function LogShowDialog({
       comment,
       watchedAt: formState.mode === "date" ? (formState.watchedDate === today ? new Date().toISOString() : new Date(formState.watchedDate).toISOString()) : null,
       seasonsWatched: formState.finished ? Array.from({ length: seasonCount }, (_, i) => i + 1) : formState.seasons.some(Boolean) ? formState.seasons.map((s, i) => (s ? i + 1 : null)).filter((n): n is number => n !== null) : null,
-    });
+      }),
+    );
 
     if (!result.ok) {
       setSaving(false);
-      alert(result.reason === "signed-out" ? "Log in to log your watch!" : result.reason === "review-failed" ? "Watch saved, but the review could not be saved." : "Could not save your watch status.");
+      setError(result.reason);
       return;
     }
+    setError(null);
 
     onSaved?.(nextUserChoices);
     setSaving(false);
@@ -180,7 +186,7 @@ export default function LogShowDialog({
           ✕
         </button>
         <p className="text-lg font-medium pb-2 mb-6 border-b border-white/10 w-full">I watched…</p>
-        <form onSubmit={handleSave} className="flex flex-col gap-4 text-sm text-white/80 @container">
+        <form onSubmit={(ev) => void handleSave(ev)} className="flex flex-col gap-4 text-sm text-white/80 @container">
           <section className="flex flex-wrap gap-4 justify-between px-4 @lg:px-8">
             <label className="flex flex-wrap items-center gap-2">
               <input type="radio" name="watch-mode" className="accent-blue-300" checked={formState.mode === "date"} onChange={() => setFormState((prev) => ({ ...prev, mode: "date" }))} />
@@ -211,6 +217,7 @@ export default function LogShowDialog({
             </div>
           </section>
           <textarea value={formState.thoughts} onChange={(ev) => setFormState((prev) => ({ ...prev, thoughts: ev.target.value }))} placeholder="Write your thoughts…" className="min-h-[140px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
+          <ActionError reason={error} signedOutText="to log your watch." />
           <section className="flex gap-3 items-center flex-wrap">
             <div className="flex-1 min-w-0 h-12 flex items-center justify-left gap-2">
               <StarRating rating={formState.rating} setRating={(rating) => setFormState((prev) => ({ ...prev, rating }))} />

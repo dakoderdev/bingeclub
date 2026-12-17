@@ -41,7 +41,7 @@ export default function LogIn() {
 
       {error && <p className="text-red-400 text-sm">{error}</p>}
 
-      <form onSubmit={handleLogIn} className="flex flex-col items-stretch w-full gap-3">
+      <form onSubmit={(e) => void handleLogIn(e)} className="flex flex-col items-stretch w-full gap-3">
         <input type="email" placeholder="Email" value={email} required onChange={(e) => setEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
         <input type="password" placeholder="Password" value={password} required onChange={(e) => setPassword(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
         <button disabled={loading} className="w-full bg-gray-200 hover:bg-white text-black font-medium py-2.5 px-6 rounded-full text-sm transition-colors disabled:opacity-50">
@@ -56,7 +56,7 @@ export default function LogIn() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <button onClick={() => void signInWithGoogle()} className="w-full flex gap-2 items-center justify-center py-2.5 px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
+        <button onClick={() => void signInWithGoogle().then(setError)} className="w-full flex gap-2 items-center justify-center py-2.5 px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
           <svg className="w-2.75 h-2.75 text-inherit" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" fillRule="evenodd" clipRule="evenodd" strokeLinejoin="round" strokeMiterlimit="2">
             <path
               fill="currentColor"

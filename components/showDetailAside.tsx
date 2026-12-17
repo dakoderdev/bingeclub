@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { rateShow, setShowChoices } from "@/utils/data/actions";
+import { rateShow, setShowChoices, type ActionResult } from "@/utils/data/actions";
+import { run, type FailReason } from "@/utils/data/run";
+import ActionError from "./actionError";
 import LogShowDialog, { type ShowLogSummary } from "./dialog";
 
 type UserChoices = { saved: boolean; watched: boolean; liked: boolean };
@@ -14,10 +16,12 @@ export function MainButtons({
   showId,
   choices,
   setChoices,
+  onResult,
 }: {
   showId: number;
   choices: UserChoices;
   setChoices: (update: UserChoices | ((previous: UserChoices) => UserChoices)) => void;
+  onResult: (result: ActionResult) => void;
 }) {
   const [pending, setPending] = useState<keyof UserChoices | null>(null);
   const router = useRouter();
@@ -33,10 +37,10 @@ export function MainButtons({
     setPending(key);
     setChoices(nextChoices);
 
-    const result = await setShowChoices(showId, nextChoices);
+    const result = await run(() => setShowChoices(showId, nextChoices));
+    onResult(result);
 
     if (!result.ok) {
-      if (result.reason === "signed-out") alert("Log in to track your shows!");
       setChoices((prev) => ({ ...prev, [key]: oldValue }));
     } else {
       router.refresh();
@@ -54,7 +58,7 @@ export function MainButtons({
         return (
           <button
             key={index}
-            onClick={() => handleToggle(label)}
+            onClick={() => void handleToggle(label)}
             disabled={pending !== null}
             className={`group flex flex-col w-12 gap-0.5 items-center justify-center cursor-pointer transition-colors
               ${isSelected ? "text-blue-300" : "text-white/10"}`}
@@ -73,7 +77,7 @@ export function MainButtons({
   );
 }
 
-export function Ratings({ showId, userRating }: { showId: number; userRating: number | null }) {
+export function Ratings({ showId, userRating, onResult }: { showId: number; userRating: number | null; onResult: (result: ActionResult) => void }) {
   const router = useRouter();
   const currentServerRating = userRating || 0;
   const [ratingState, setRatingState] = useState({
@@ -102,10 +106,10 @@ export function Ratings({ showId, userRating }: { showId: number; userRating: nu
     setPending(true);
     setRating(newRating);
 
-    const result = await rateShow(showId, newRating);
+    const result = await run(() => rateShow(showId, newRating));
+    onResult(result);
 
     if (!result.ok) {
-      if (result.reason === "signed-out") alert("Log in to rate shows!");
       setRating(previousRating);
     } else {
       router.refresh();
@@ -131,8 +135,8 @@ export function Ratings({ showId, userRating }: { showId: number; userRating: nu
                 <path stroke="none" d="M0 0h24v24H0z" fill="none" />
                 <path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z" />
               </svg>
-              <button onClick={handleStarClick(index, 1)} disabled={pending} className="absolute inset-y-0 left-0 w-1/2 cursor-pointer disabled:cursor-wait" />
-              <button onClick={handleStarClick(index, 2)} disabled={pending} className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-wait" />
+              <button onClick={() => void handleStarClick(index, 1)()} disabled={pending} className="absolute inset-y-0 left-0 w-1/2 cursor-pointer disabled:cursor-wait" />
+              <button onClick={() => void handleStarClick(index, 2)()} disabled={pending} className="absolute inset-y-0 right-0 w-1/2 cursor-pointer disabled:cursor-wait" />
             </div>
           );
         })}
@@ -143,6 +147,8 @@ export function Ratings({ showId, userRating }: { showId: number; userRating: nu
 
 export default function ShowDetailAside({ showId, show, userChoices, userRating, initialReview }: { showId: number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; userRating: number | null; initialReview: { rating: number | null; comment: string | null } | null }) {
   const [logOpen, setLogOpen] = useState(false);
+  const [error, setError] = useState<FailReason | null>(null);
+  const report = (result: ActionResult) => setError(result.ok ? null : result.reason);
   const [choicesState, setChoicesState] = useState({
     value: userChoices,
     serverValue: userChoices,
@@ -166,8 +172,9 @@ export default function ShowDetailAside({ showId, show, userChoices, userRating,
 
   return (
     <aside className="shrink-0 flex flex-col items-center md:items-stretch gap-3 sm:gap-2 pt-2">
-      <MainButtons showId={showId} choices={choices} setChoices={setChoices} />
-      <Ratings showId={showId} userRating={userRating} />
+      <MainButtons showId={showId} choices={choices} setChoices={setChoices} onResult={report} />
+      <Ratings showId={showId} userRating={userRating} onResult={report} />
+      <ActionError reason={error} signedOutText="to track and rate shows." />
       <LogShowDialog key={logOpen ? `${show.show_id}-open` : "closed"} open={logOpen} onClose={() => setLogOpen(false)} show={show} userChoices={choices} initialReview={initialReview} onSaved={(nextChoices) => setChoices(nextChoices)} />
       <article className="bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 p-2 rounded-2xl text-white/80 justify-center grid grid-cols-2 sm:flex w-full max-w-80 flex-col items-stretch">
         <button type="button" className="text-sm sm:text-xs hover:bg-neutral-200/10 py-3 px-3 sm:py-1 transition-colors rounded-lg text-center">

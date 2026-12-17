@@ -1,0 +1,27 @@
+import Link from "next/link";
+import type { FailReason } from "@/utils/data/run";
+
+const MESSAGES: Record<Exclude<FailReason, "signed-out">, string> = {
+  invalid: "That couldn't be saved.",
+  failed: "Couldn't save. Check your connection and try again.",
+  "review-failed": "Your watch was saved, but the review wasn't. Try again.",
+};
+
+/** Explains why a save failed, or renders nothing. */
+export default function ActionError({ reason, signedOutText }: { reason: FailReason | null; signedOutText: string }) {
+  if (!reason) return null;
+  return (
+    <p role="alert" className="w-full max-w-80 text-center text-xs text-red-300/90">
+      {reason === "signed-out" ? (
+        <>
+          <Link href="/auth/login" className="underline hover:text-red-200">
+            Log in
+          </Link>{" "}
+          {signedOutText}
+        </>
+      ) : (
+        MESSAGES[reason]
+      )}
+    </p>
+  );
+}

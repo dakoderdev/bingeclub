@@ -40,7 +40,6 @@ export default function Header({ randomShows }: HeroSectionProps) {
         el.style.transition = "all 0.6s ease";
         phraseChange(1, 0);
       }, 560);
-      84;
     }, 8000);
 
     const checkUser = async () => {
@@ -51,7 +50,7 @@ export default function Header({ randomShows }: HeroSectionProps) {
       }
     };
 
-    checkUser();
+    void checkUser();
 
     return () => {
       clearInterval(intervalId);

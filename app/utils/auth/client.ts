@@ -4,33 +4,59 @@ import { createClient } from "@/utils/supabase/client";
 
 const client = () => createClient();
 
+const UNREACHABLE = "Couldn't reach the server. Check your connection and try again.";
+
 /** Returns an error message, or null on success. */
 export async function signInWithPassword(email: string, password: string) {
-  const { error } = await client().auth.signInWithPassword({ email, password });
-  return error?.message ?? null;
+  try {
+    const { error } = await client().auth.signInWithPassword({ email, password });
+    return error?.message ?? null;
+  } catch {
+    return UNREACHABLE;
+  }
 }
 
 /** Returns an error message, or null on success. */
 export async function signUp(username: string, email: string, password: string) {
-  const { error } = await client().auth.signUp({
-    email,
-    password,
-    options: { data: { username }, emailRedirectTo: window.location.origin },
-  });
-  return error?.message ?? null;
+  try {
+    const { error } = await client().auth.signUp({
+      email,
+      password,
+      options: { data: { username }, emailRedirectTo: window.location.origin },
+    });
+    return error?.message ?? null;
+  } catch {
+    return UNREACHABLE;
+  }
 }
 
+/** Returns an error message, or null when the redirect to Google starts. */
 export async function signInWithGoogle() {
-  await client().auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+  try {
+    const { error } = await client().auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+    return error?.message ?? null;
+  } catch {
+    return UNREACHABLE;
+  }
 }
 
+/** Returns an error message, or null on success. */
 export async function signOut() {
-  await client().auth.signOut();
+  try {
+    const { error } = await client().auth.signOut();
+    return error?.message ?? null;
+  } catch {
+    return UNREACHABLE;
+  }
 }
 
 export async function hasSession() {
-  const { data } = await client().auth.getSession();
-  return data.session !== null;
+  try {
+    const { data } = await client().auth.getSession();
+    return data.session !== null;
+  } catch {
+    return false;
+  }
 }
 
 export type Account = { userId: string; profilePicture: string | null };
