@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { signInWithGoogle, signUp } from "@/utils/auth/client";
 
 export default function SignUp() {
+  const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -16,10 +18,14 @@ export default function SignUp() {
     setLoading(true);
     setError(null);
 
-    const error = await signUp(username, email, password);
+    const { error, signedIn } = await signUp(username, email, password);
 
     if (error) setError(error);
-    else setSuccess(true);
+    else if (signedIn) {
+      router.push("/");
+      router.refresh();
+      return;
+    } else setSuccess(true);
 
     setLoading(false);
   };
@@ -28,7 +34,7 @@ export default function SignUp() {
     return (
       <div className="flex items-center justify-center">
         <div className="border border-white/10 rounded-2xl p-10 flex flex-col items-center gap-3 max-w-xs w-full text-center">
-          <p className="text-white text-sm">You&apos;re logged in!</p>
+          <p className="text-white text-sm">Check your email to confirm your account.</p>
           <p className="text-white/40 text-xs">{email}</p>
         </div>
       </div>

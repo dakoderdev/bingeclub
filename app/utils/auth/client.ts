@@ -16,17 +16,17 @@ export async function signInWithPassword(email: string, password: string) {
   }
 }
 
-/** Returns an error message, or null on success. */
+/** `signedIn` is false when the account still needs its email confirmed. */
 export async function signUp(username: string, email: string, password: string) {
   try {
-    const { error } = await client().auth.signUp({
+    const { data, error } = await client().auth.signUp({
       email,
       password,
       options: { data: { username }, emailRedirectTo: window.location.origin },
     });
-    return error?.message ?? null;
+    return { error: error?.message ?? null, signedIn: data.session !== null };
   } catch {
-    return UNREACHABLE;
+    return { error: UNREACHABLE, signedIn: false };
   }
 }
 
