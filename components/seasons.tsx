@@ -12,10 +12,13 @@ import { StarInput } from "./stars";
 
 type SeasonsProps = {
   showId: number;
-  seasons: { number: number; name: string; episodeCount: number }[];
+  seasons: { number: number; name: string; episodeCount: number; done: boolean }[];
   view: SeasonView | null;
   progress: { watched: number | null; total: number };
 };
+
+/** Episodes shown before the list is expanded. */
+const PREVIEW = 3;
 
 const formatDate = (date: string) => new Date(date).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -35,6 +38,8 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
   const router = useRouter();
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<FailReason | null>(null);
+  // Remembering which season was expanded collapses the list again when another season is picked.
+  const [expandedSeason, setExpandedSeason] = useState<number | null>(null);
 
   if (seasons.length === 0) return null;
 
@@ -49,6 +54,10 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
 
   const airedEpisodes = view?.episodes.filter((e) => e.aired) ?? [];
   const seasonDone = (airedEpisodes.length > 0 && airedEpisodes.every((e) => e.watched));
+  const canRateSeason = view?.episodes.some((e) => e.watched) ?? false;
+  const collapsible = (view?.episodes.length ?? 0) > PREVIEW + 1;
+  const expanded = !collapsible || expandedSeason === view?.number;
+  const shown = expanded ? (view?.episodes ?? []) : (view?.episodes.slice(0, PREVIEW) ?? []);
 
   return (
     <section className="mb-12 flex flex-col gap-4">
@@ -57,12 +66,23 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
         {progress.watched !== null && <Progress watched={progress.watched} total={progress.total} />}
       </div>
 
-      <nav className="flex flex-wrap gap-1.5" aria-label="Seasons">
-        {seasons.map((s) => (
-          <Link key={s.number} href={`?season=${s.number.toString()}`} scroll={false} aria-current={s.number === view?.number ? "page" : undefined} className={`shrink-0 rounded-full px-3 py-1 text-sm border transition-colors ${s.number === view?.number ? "bg-white text-black border-white" : "border-white/15 text-white/70 hover:text-white"}`}>
-            {s.number === 0 ? "Specials" : `Season ${s.number.toString()}`}
-          </Link>
-        ))}
+      {/* One scrolling row on phones, faded at the edge to show there's more; wrapped rows from sm up. */}
+      <nav className="-mx-8 flex gap-1.5 overflow-x-auto no-scrollbar px-8 mask-x-from-90% mask-x-to-100% sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:mask-none" aria-label="Seasons">
+        {seasons.map((s) => {
+          const current = s.number === view?.number;
+          return (
+            <Link
+              key={s.number}
+              href={`?season=${s.number.toString()}`}
+              scroll={false}
+              aria-current={current ? "page" : undefined}
+              title={s.done ? "Watched" : undefined}
+              className={`shrink-0 rounded-full px-3 py-1 text-sm border transition-colors ${current ? "bg-solid text-black border-solid" : s.done ? "border-white/15 bg-linear-to-b from-neutral-800 to-neutral-900 text-white/85 hover:from-neutral-700" : "border-white/15 text-white/60 hover:text-white"}`}
+            >
+              {s.number === 0 ? "Specials" : `Season ${s.number.toString()}`}
+            </Link>
+          );
+        })}
       </nav>
 
       {view === null ? (
@@ -71,8 +91,8 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 text-sm text-white/60">
-              <span>Rate {view.number === 0 ? "the specials" : "this season"}</span>
-              <StarInput rating={view.seasonRating ?? 0} disabled={pending !== null} starClassName="w-5 h-5" onRate={(rating) => void act("season-rating", () => rateSeasonOrEpisode(showId, view.number, null, rating))} />
+              <span title={canRateSeason ? undefined : "Tick an episode of this season to rate it"}>Rate {view.number === 0 ? "the specials" : "this season"}</span>
+              <StarInput rating={view.seasonRating ?? 0} disabled={pending !== null || !canRateSeason} starClassName={`w-5 h-5 ${canRateSeason ? "" : "opacity-40"}`} onRate={(rating) => void act("season-rating", () => rateSeasonOrEpisode(showId, view.number, null, rating))} />
             </div>
             <button type="button" disabled={pending !== null || airedEpisodes.length === 0} onClick={() => void act("season", () => setSeasonWatched(showId, view.number, !seasonDone))} className="rounded-full border border-white/15 px-4 py-1.5 text-sm text-white/80 hover:border-white/30 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
               {seasonDone ? "Unmark season" : "Mark season watched"}
@@ -80,8 +100,9 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
           </div>
           <ActionError reason={error} signedOutText="to track episodes." />
 
-          <ol className="flex flex-col divide-y divide-white/5 rounded-2xl border border-white/10 bg-neutral-900/40">
-            {view.episodes.map((e) => {
+          <div className="relative">
+          <ol id="episode-list" className="flex flex-col divide-y divide-white/5 rounded-2xl border border-white/10 bg-neutral-900/40">
+            {shown.map((e) => {
               const ticked = e.watched;
               return (
                 <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
@@ -90,7 +111,7 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
                     <p className="truncate text-white/85">{e.name || `Episode ${e.number.toString()}`}</p>
                     <p className="text-xs text-white/40">{e.airDate ? (e.aired ? formatDate(e.airDate) : `Airs ${formatDate(e.airDate)}`) : "Air date unknown"}</p>
                   </div>
-                  {e.aired && <StarInput rating={e.rating ?? 0} disabled={pending !== null} starClassName="w-4 h-4" onRate={(rating) => void act(`rate-${e.id.toString()}`, () => rateSeasonOrEpisode(showId, view.number, e.id, rating))} />}
+                  {e.watched && <StarInput rating={e.rating ?? 0} disabled={pending !== null} starClassName="w-4 h-4" onRate={(rating) => void act(`rate-${e.id.toString()}`, () => rateSeasonOrEpisode(showId, view.number, e.id, rating))} />}
                   <button
                     type="button"
                     aria-pressed={ticked}
@@ -98,7 +119,7 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
                     title={e.aired ? undefined : "Hasn't aired yet"}
                     disabled={pending !== null || !e.aired}
                     onClick={() => void act(`ep-${e.id.toString()}`, () => setEpisodeWatched(showId, view.number, e.id, !e.watched))}
-                    className={`grid h-8 w-8 place-items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${ticked ? "border-white bg-white text-black" : "border-white/20 text-white/40 hover:border-white/50"} ${pending === `ep-${e.id.toString()}` ? "animate-pulse" : ""}`}
+                    className={`grid h-8 w-8 place-items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${ticked ? "border-accent bg-accent text-black" : "border-white/20 text-white/40 hover:border-white/50"} ${pending === `ep-${e.id.toString()}` ? "animate-pulse" : ""}`}
                   >
                     <Check size={16} />
                   </button>
@@ -107,6 +128,13 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
             })}
             {view.episodes.length === 0 && <li className="px-4 py-6 text-sm text-white/45">No episodes listed yet.</li>}
           </ol>
+          {!expanded && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-20 rounded-b-2xl bg-linear-to-t from-background to-transparent" />}
+          </div>
+          {collapsible && (
+            <button type="button" aria-expanded={expanded} aria-controls="episode-list" onClick={() => setExpandedSeason(expanded ? null : view.number)} className="-mt-2 self-center rounded-full border border-white/15 bg-background px-4 py-1.5 text-sm text-white/70 transition-colors hover:border-white/30 hover:text-white">
+              {expanded ? "Show fewer" : `Show all ${view.episodes.length.toString()} episodes`}
+            </button>
+          )}
         </>
       )}
     </section>

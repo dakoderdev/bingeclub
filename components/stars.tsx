@@ -12,7 +12,7 @@ function Star({ position, rating }: { position: number; rating: number }) {
       <svg className="w-full h-full text-white/10 stroke-[0.5px] stroke-white/10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d={STAR_PATH} />
       </svg>
-      <svg className="w-full h-full text-blue-300/90 absolute inset-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ clipPath: `inset(0 ${100 - fillPercent}% 0 0)` }}>
+      <svg className="w-full h-full text-accent/90 absolute inset-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ clipPath: `inset(0 ${100 - fillPercent}% 0 0)` }}>
         <path d={STAR_PATH} />
       </svg>
     </>

@@ -5,6 +5,7 @@ const MESSAGES: Record<Exclude<FailReason, "signed-out">, string> = {
   invalid: "That couldn't be saved.",
   failed: "Couldn't save. Check your connection and try again.",
   "review-failed": "Your watch was saved, but the review wasn't. Try again.",
+  "not-watched": "Tick an episode you've watched first.",
 };
 
 /** Explains why a save failed, or renders nothing. */

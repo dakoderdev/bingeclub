@@ -19,7 +19,7 @@ type ReviewRow = Review;
 function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
   return (
     <div className="border border-white/10 bg-neutral-900/35 rounded-2xl px-4 py-3 flex items-center gap-3">
-      <div className="text-blue-300/90">{icon}</div>
+      <div className="text-accent/90">{icon}</div>
       <div>
         <div className="text-2xl font-semibold text-white/90">{value}</div>
         <div className="text-xs text-white/45">{label}</div>
@@ -93,7 +93,7 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function Page({ params }: PageProps) {
   const { slug } = await params;
-  const { viewerId, profile, watched: watchedShows, saved: savedShows, liked: likedShows, reviews } = await getProfileData(slug);
+  const { viewerId, profile, watched: watchedShows, watching: watchingShows, saved: savedShows, liked: likedShows, reviews } = await getProfileData(slug);
 
   if (!profile) {
     return <div className="min-h-dvh grid place-items-center text-white/70">Profile not found</div>;
@@ -127,7 +127,8 @@ export default async function Page({ params }: PageProps) {
 
         <div className="grid lg:grid-cols-[1fr_22rem] gap-8 items-start">
           <div className="flex flex-col gap-8 min-w-0">
-            <ShowShelf title="Watched" shows={watchedShows} emptyText="No watched shows yet." />
+            <ShowShelf title="Watching" shows={watchingShows} emptyText="Nothing in progress." />
+            <ShowShelf title="Watched" shows={watchedShows} emptyText="No finished shows yet." />
             <ShowShelf title="Saved" shows={savedShows} emptyText="No saved shows yet." />
             <ShowShelf title="Liked" shows={likedShows} emptyText="No liked shows yet." />
           </div>

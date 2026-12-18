@@ -38,7 +38,7 @@ export default function ShowsBrowseFilters() {
           <Search size={20} />
         </div>
         <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={handleKeyDown} placeholder="Search shows..." className="w-full py-4 pl-12 pr-32 rounded-full border border-white/10 bg-neutral-900/60 backdrop-blur-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/25 transition-colors" />
-        <button type="button" onClick={applyFilters} className="absolute right-2 px-5 py-2 rounded-full bg-white text-black text-sm font-medium hover:bg-white/90 transition-colors">
+        <button type="button" onClick={applyFilters} className="absolute right-2 px-5 py-2 rounded-full bg-solid text-black text-sm font-medium hover:bg-white/90 transition-colors">
           Search
         </button>
       </div>

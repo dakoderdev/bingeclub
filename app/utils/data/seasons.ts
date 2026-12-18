@@ -53,6 +53,19 @@ export const getSeasonView = cache(async (showId: number, seasonNumber: number) 
 
 export type SeasonView = NonNullable<Awaited<ReturnType<typeof getSeasonView>>>;
 
+/** How many episodes the signed-in user has ticked in each season, by season number; empty when signed out. */
+export async function getTickedPerSeason(showId: number) {
+  const user = await getCurrentUser();
+  if (!user) return {};
+  const result = await database().execute<{ number: number; count: string }>(sql`
+    select s.number, count(distinct e.tmdb_id) as count from diary_entries d
+      join episodes e on e.tmdb_id = d.episode_id
+      join seasons s on s.tmdb_id = e.season_id
+      where d.user_id = ${user.id} and d.show_id = ${showId}
+      group by s.number`);
+  return Object.fromEntries(result.rows.map((r) => [r.number, Number(r.count)])) as Record<number, number>;
+}
+
 /** How many aired, non-special episodes the signed-in user has ticked off; null when signed out. */
 export async function getWatchedEpisodeCount(showId: number, airedEpisodes: number) {
   const user = await getCurrentUser();

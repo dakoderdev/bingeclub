@@ -5,14 +5,8 @@
     }
   },
   "components/dialog.tsx": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 1
-    },
-    "@typescript-eslint/no-unsafe-return": {
-      "count": 1
-    },
     "jsx-a11y/control-has-associated-label": {
-      "count": 6
+      "count": 3
     }
   },
   "components/logIn.tsx": {

@@ -5,6 +5,8 @@ import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getReviewById } from "@/utils/data/reviews";
 import { StarDisplay } from "@/components/stars";
 import Poster from "@/components/poster";
+import ReviewBody from "@/components/reviewBody";
+import { getCurrentUser } from "@/utils/data/db";
 import { parseId } from "@/utils/show";
 
 type PageProps = {
@@ -17,7 +19,7 @@ type PageProps = {
 export default async function ReviewPage({ params }: PageProps) {
   const { slug, reviewId } = await params;
 
-  const review = await getReviewById(parseId(reviewId) ?? 0);
+  const [review, viewer] = await Promise.all([getReviewById(parseId(reviewId) ?? 0), getCurrentUser()]);
 
   if (!review) {
     return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">Review not found</div>;
@@ -66,9 +68,7 @@ export default async function ReviewPage({ params }: PageProps) {
               </div>
             </div>
           </div>
-          <div className="p-5">
-            <p className="wrap-anywhere min-w-0 text-white/70 text-base leading-relaxed">{review.comment}</p>
-          </div>
+          <ReviewBody reviewId={review.id} text={review.comment ?? ""} rating={review.rating} own={viewer?.id === review.user_id} />
         </article>
       </main>
     </div>

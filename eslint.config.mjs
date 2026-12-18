@@ -12,6 +12,15 @@ const noBackendOutsideDataLayer = {
   message: "Only app/utils/ may talk to the database, TMDB or the auth server. Add a function in app/utils/data/ and call it.",
 };
 
+// Colours come from the theme in app/globals.css, so the whole site matches.
+const offTheme = [
+  { pattern: "(^|\\s)(bg|border)-white($|\\s)", message: "No pure white fills or borders: use bg-solid or border-solid (hover:bg-white is fine)." },
+  { pattern: "-(blue|sky|indigo)-[0-9]", message: "Use the accent colour (text-accent, bg-accent) instead of a blue shade." },
+].flatMap(({ pattern, message }) => [
+  { selector: `Literal[value=/${pattern}/]`, message },
+  { selector: `TemplateElement[value.raw=/${pattern}/]`, message },
+]);
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -34,6 +43,7 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/no-misused-promises": "error",
       "no-alert": "error",
+      "no-restricted-syntax": ["error", ...offTheme],
       // Structure and accessibility.
       "no-restricted-imports": ["error", { patterns: [noDeepRelative, noBackendOutsideDataLayer] }],
       "max-lines": ["error", { max: 200, skipBlankLines: true, skipComments: true }],

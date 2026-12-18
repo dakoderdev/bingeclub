@@ -4,7 +4,8 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries } from "../db/schema";
 import type { ActionResult } from "./actions";
-import { loadSeason, tickAiredEpisodes } from "./progress";
+import { hasTicked, loadSeason, tickAiredEpisodes } from "./progress";
+import { spreadRating } from "./spread";
 import { isBool, isId, isRating, isSeasonNumber, prepareWrite } from "./write";
 
 async function start(showId: number, seasonNumber: number) {
@@ -46,7 +47,10 @@ export async function setSeasonWatched(showId: number, seasonNumber: number, wat
   return { ok: true };
 }
 
-/** Rates a season, or one episode of it when episodeId is given, on the latest entry for it or a new undated one. */
+/**
+ * Rates a season, or one episode of it when episodeId is given, on the latest entry for it or a new undated one.
+ * A season needs one of its episodes ticked; an episode needs to be ticked itself.
+ */
 export async function rateSeasonOrEpisode(showId: number, seasonNumber: number, episodeId: number | null, rating: number): Promise<ActionResult> {
   if (!isRating(rating, 1) || (episodeId !== null && !isId(episodeId))) return { ok: false, reason: "invalid" };
   const ready = await start(showId, seasonNumber);
@@ -58,6 +62,9 @@ export async function rateSeasonOrEpisode(showId: number, seasonNumber: number, 
   const target = episodeId === null ? and(eq(diaryEntries.seasonId, season.id), isNull(diaryEntries.episodeId)) : eq(diaryEntries.episodeId, episodeId);
   const latest = (await db.select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.userId, user.id), target)).orderBy(desc(diaryEntries.createdAt)).limit(1)).at(0);
   if (latest) await db.update(diaryEntries).set({ rating }).where(eq(diaryEntries.id, latest.id));
-  else await db.insert(diaryEntries).values(episodeId === null ? { userId: user.id, showId, seasonId: season.id, rating } : { userId: user.id, showId, episodeId, rating });
+  // Every episode entry is a tick, so an episode without one hasn't been watched.
+  else if (episodeId !== null || !(await hasTicked(user.id, showId, season.id))) return { ok: false, reason: "not-watched" };
+  else await db.insert(diaryEntries).values({ userId: user.id, showId, seasonId: season.id, rating });
+  if (episodeId === null) await spreadRating(user.id, showId, seasonNumber, rating);
   return { ok: true };
 }

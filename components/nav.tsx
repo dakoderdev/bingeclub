@@ -19,7 +19,7 @@ export function Account() {
   }
 
   return (
-    <ul className="flex h-10 sm:gap-1 bg-white p-1 xs:p-2 rounded-full shadow-none sm:shadow-xs sm:shadow-gray-950/10">
+    <ul className="flex h-10 sm:gap-1 bg-solid p-1 xs:p-2 rounded-full shadow-none sm:shadow-xs sm:shadow-gray-950/10">
       <li className="rounded-full w-fit hover:bg-black hover:text-white transition-colors">
         <Link href="/auth/login" className="flex font-medium sm:font-normal items-center w-full h-full py-1 px-4 text-sm sm:text-[0.938rem] text-nowrap">
           Log In

@@ -8,12 +8,16 @@ import { logWatch } from "@/utils/data/actions";
 import { run, type FailReason } from "@/utils/data/run";
 import ActionError from "./actionError";
 import { StarInput } from "./stars";
+import LogScope, { type LogSeason, type Scope } from "./logScope";
 
 export type ShowLogSummary = {
   show_id: number;
   name: string;
   img_vertical: string | null;
-  seasons: number;
+  /** Aired seasons, specials aside. */
+  seasons: LogSeason[];
+  /** Whether the user has ticked any episode. */
+  ticked: boolean;
 };
 
 function LikeButton({ liked, setLiked }: { liked: boolean; setLiked: (l: boolean) => void }) {
@@ -22,7 +26,7 @@ function LikeButton({ liked, setLiked }: { liked: boolean; setLiked: (l: boolean
       type="button"
       onClick={() => setLiked(!liked)}
       className={`group flex flex-col w-12 h-12 items-center justify-center cursor-pointer transition-colors
-        ${liked ? "text-blue-300" : "text-white/10"}`}
+        ${liked ? "text-accent" : "text-white/10"}`}
       aria-pressed={liked}
       aria-label={liked ? "Unlike" : "Like"}
     >
@@ -56,27 +60,37 @@ export default function LogShowDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
 
-  const seasonCount = Math.min(Math.max(Number(show.seasons) || 1, 1), 24);
-
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
   const [error, setError] = useState<FailReason | null>(null);
 
-  // Use useMemo to compute initial state based on props
+  // A finished show is most likely a rewatch; otherwise nothing is ticked until the user says so.
   const initialFormState = useMemo(
     () => ({
-      mode: "date" as "date" | "before",
+      scope: (userChoices.watched ? "show" : "seasons") as Scope,
+      picked: [] as number[],
+      remembersDate: true,
       watchedDate: localToday(),
-      finished: true,
-      seasons: Array(seasonCount).fill(false),
       rating: initialReview?.rating ?? 0,
       liked: !!userChoices.liked,
       thoughts: initialReview?.comment?.trim() ?? "",
     }),
-    [seasonCount, initialReview?.rating, initialReview?.comment, userChoices.liked],
+    [userChoices.watched, initialReview?.rating, initialReview?.comment, userChoices.liked],
   );
 
   const [formState, setFormState] = useState(initialFormState);
+  const set = <K extends keyof typeof formState>(key: K, value: (typeof formState)[K]) => setFormState((prev) => ({ ...prev, [key]: value }));
+
+  const covered = formState.scope === "show" ? show.seasons : formState.scope === "seasons" ? show.seasons.filter((s) => formState.picked.includes(s.number)) : [];
+  const episodeCount = covered.reduce((sum, s) => sum + s.aired, 0);
+  const missingSeasons = formState.scope === "seasons" && formState.picked.length === 0;
+  const lastPicked = formState.picked.at(-1);
+  const summary =
+    formState.scope === "review"
+      ? "Adds a diary entry. Your ticked episodes stay as they are."
+      : missingSeasons
+        ? "Pick the seasons you watched."
+        : `Marks ${episodeCount.toString()} ${episodeCount === 1 ? "episode" : "episodes"} watched${formState.scope === "seasons" && lastPicked !== undefined ? `. Your rating and review go on season ${lastPicked.toString()}` : ""}.`;
 
   useEffect(() => {
     const el = dialogRef.current;
@@ -93,26 +107,20 @@ export default function LogShowDialog({
     return () => el.removeEventListener("close", onDialogClose);
   }, [onClose]);
 
-  const toggleSeason = (index: number) => {
-    setFormState((prev) => ({
-      ...prev,
-      seasons: prev.seasons.map((s, i) => (i === index ? !s : s)),
-    }));
-  };
-
   const requestClose = () => {
     dialogRef.current?.close();
   };
 
   const handleSave = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (saving || savingRef.current) return;
+    if (saving || savingRef.current || missingSeasons) return;
     savingRef.current = true;
     setSaving(true);
     const comment = formState.thoughts.trim() || null;
     const nextUserChoices = {
       saved: userChoices.saved,
-      watched: true,
+      // Finishing ticks every aired episode; anything less is settled by the refresh.
+      watched: formState.scope === "show" || userChoices.watched,
       liked: formState.liked,
     };
 
@@ -123,8 +131,8 @@ export default function LogShowDialog({
       liked: nextUserChoices.liked,
       rating: formState.rating,
       comment,
-      watchedAt: formState.mode === "date" ? formState.watchedDate : null,
-      seasonsWatched: formState.finished ? Array.from({ length: seasonCount }, (_, i) => i + 1) : formState.seasons.some(Boolean) ? formState.seasons.map((s, i) => (s ? i + 1 : null)).filter((n): n is number => n !== null) : null,
+      watchedAt: formState.remembersDate ? formState.watchedDate : null,
+      seasonsWatched: formState.scope === "review" ? null : covered.map((s) => s.number),
       }),
     );
 
@@ -156,45 +164,28 @@ export default function LogShowDialog({
         <button type="button" onClick={requestClose} className="absolute top-3 right-3 text-white/40 hover:text-white text-sm">
           ✕
         </button>
-        <p className="text-lg font-medium pb-2 mb-6 border-b border-white/10 w-full">I watched…</p>
-        <form onSubmit={(ev) => void handleSave(ev)} className="flex flex-col gap-4 text-sm text-white/80 @container">
-          <section className="flex flex-wrap gap-4 justify-between px-4 @lg:px-8">
-            <label className="flex flex-wrap items-center gap-2">
-              <input type="radio" name="watch-mode" className="accent-blue-300" checked={formState.mode === "date"} onChange={() => setFormState((prev) => ({ ...prev, mode: "date" }))} />
-              Watched on
-              <input type="date" max={localToday()} value={formState.watchedDate} onChange={(ev) => setFormState((prev) => ({ ...prev, watchedDate: ev.target.value }))} disabled={formState.mode !== "date"} className="ml-2 bg-neutral-800 border border-white/10 rounded px-2 py-1 text-xs disabled:opacity-40" />
-            </label>
+        <p className="text-lg font-medium pb-2 mb-5 border-b border-white/10 w-full pr-6 truncate">Log {show.name}</p>
+        <form onSubmit={(ev) => void handleSave(ev)} className="flex flex-col gap-4 text-sm text-white/80">
+          <LogScope scope={formState.scope} setScope={(scope) => set("scope", scope)} canReview={show.ticked} seasons={show.seasons} picked={formState.picked} setPicked={(picked) => set("picked", picked)} />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
             <label className="flex items-center gap-2">
-              <input type="radio" name="watch-mode" className="accent-blue-300" checked={formState.mode === "before"} onChange={() => setFormState((prev) => ({ ...prev, mode: "before" }))} />
-              I&apos;ve watched this before
+              Watched on
+              <input type="date" max={localToday()} value={formState.watchedDate} onChange={(ev) => set("watchedDate", ev.target.value)} disabled={!formState.remembersDate} className="bg-neutral-800 border border-white/10 rounded px-2 py-1 disabled:opacity-40" />
             </label>
-            <div className="flex flex-col @md:flex-row w-full gap-4">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" className="accent-blue-300" checked={formState.finished} onChange={() => setFormState((prev) => ({ ...prev, finished: !prev.finished }))} />I finished the show
-              </label>
-              {!formState.finished && (
-                <div className="flex flex-col grow gap-1">
-                  <span className="text-xs text-white/60">Seasons watched:</span>
-                  <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(73px,1fr))]">
-                    {formState.seasons.map((s, i) => (
-                      <label key={i} className="flex items-center gap-2 text-xs">
-                        <input type="checkbox" className="text-nowrap" checked={s} onChange={() => toggleSeason(i)} />
-                        Season {i + 1}
-                      </label>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </section>
-          <textarea maxLength={10_000} value={formState.thoughts} onChange={(ev) => setFormState((prev) => ({ ...prev, thoughts: ev.target.value }))} placeholder="Write your thoughts…" className="min-h-[140px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
+            <label className="flex items-center gap-2 text-white/60">
+              <input type="checkbox" checked={!formState.remembersDate} onChange={() => set("remembersDate", !formState.remembersDate)} />
+              I don&apos;t remember when
+            </label>
+          </div>
+          <textarea maxLength={10_000} value={formState.thoughts} onChange={(ev) => set("thoughts", ev.target.value)} placeholder="Write a review (optional)…" className="min-h-[120px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
+          <p className={`text-xs ${missingSeasons ? "text-white/40" : "text-accent/80"}`} aria-live="polite">{summary}</p>
           <ActionError reason={error} signedOutText="to log your watch." />
           <section className="flex gap-3 items-center flex-wrap">
             <div className="flex-1 min-w-0 h-12 flex items-center justify-left gap-2">
-              <StarInput rating={formState.rating} onRate={(rating) => setFormState((prev) => ({ ...prev, rating: prev.rating === rating ? 0 : rating }))} />
+              <StarInput rating={formState.rating} onRate={(rating) => set("rating", formState.rating === rating ? 0 : rating)} />
             </div>
-            <LikeButton liked={formState.liked} setLiked={(liked) => setFormState((prev) => ({ ...prev, liked }))} />
-            <button type="submit" disabled={saving} className="relative w-24 py-3 px-2 bg-gray-200 text-black font-medium hover:bg-white cursor-pointer transition-colors overflow-hidden rounded-full flex items-center justify-center z-2 save disabled:opacity-50 disabled:cursor-not-allowed">
+            <LikeButton liked={formState.liked} setLiked={(liked) => set("liked", liked)} />
+            <button type="submit" disabled={saving || missingSeasons} className="relative w-24 py-3 px-2 bg-solid text-black font-medium hover:bg-white cursor-pointer transition-colors overflow-hidden rounded-full flex items-center justify-center z-2 save disabled:opacity-50 disabled:cursor-not-allowed">
               {saving ? "…" : "Save"}
             </button>
           </section>

@@ -1,15 +1,16 @@
 "use server";
 
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, library, seasons } from "../db/schema";
-import { airedSeasonCount, fetchShow } from "../tmdb/client";
+import { airedSeasonNumbers, fetchShow } from "../tmdb/client";
 import { ensureSeason } from "./catalog";
 import { getCurrentUser } from "./db";
-import { tickAiredEpisodes } from "./progress";
+import { hasTicked, tickAiredEpisodes, tickWholeShow } from "./progress";
+import { seasonNumberOf, spreadRating } from "./spread";
 import { isBool, isId, isRating, prepareWrite } from "./write";
 
-export type ActionResult = { ok: true } | { ok: false; reason: "signed-out" | "invalid" | "failed" | "review-failed" };
+export type ActionResult = { ok: true } | { ok: false; reason: "signed-out" | "invalid" | "failed" | "review-failed" | "not-watched" };
 
 const MAX_COMMENT_LENGTH = 10_000;
 
@@ -21,44 +22,47 @@ const isWatchDate = (value: unknown): value is string => {
 
 const showLevel = (userId: string, showId: number) => and(eq(diaryEntries.userId, userId), eq(diaryEntries.showId, showId), isNull(diaryEntries.seasonId), isNull(diaryEntries.episodeId));
 
-type Choices = { saved: boolean; watched: boolean; liked: boolean };
+type Choices = { saved: boolean; liked: boolean };
 
-/**
- * Saves Save / Watched / Like for a show. Turning Watched on adds an undated entry;
- * turning it off removes the entries without a written review.
- */
+/** Saves Save and Like for a show. */
 export async function setShowChoices(showId: number, choices: Choices): Promise<ActionResult> {
-  if (!isId(showId) || !isBool(choices.saved) || !isBool(choices.watched) || !isBool(choices.liked)) return { ok: false, reason: "invalid" };
+  if (!isId(showId) || !isBool(choices.saved) || !isBool(choices.liked)) return { ok: false, reason: "invalid" };
   const user = await prepareWrite(showId);
   if (!user) return { ok: false, reason: "signed-out" };
 
-  await database().transaction(async (tx) => {
-    await tx
-      .insert(library)
-      .values({ userId: user.id, showId, saved: choices.saved, liked: choices.liked })
-      .onConflictDoUpdate({ target: [library.userId, library.showId], set: { saved: choices.saved, liked: choices.liked } });
-
-    const mine = and(eq(diaryEntries.userId, user.id), eq(diaryEntries.showId, showId));
-    if (!choices.watched) {
-      await tx.delete(diaryEntries).where(and(mine, isNull(diaryEntries.review)));
-      return;
-    }
-    const existing = await tx.select({ id: diaryEntries.id }).from(diaryEntries).where(mine).limit(1);
-    if (existing.length === 0) await tx.insert(diaryEntries).values({ userId: user.id, showId });
-  });
+  await database()
+    .insert(library)
+    .values({ userId: user.id, showId, saved: choices.saved, liked: choices.liked })
+    .onConflictDoUpdate({ target: [library.userId, library.showId], set: { saved: choices.saved, liked: choices.liked } });
   return { ok: true };
 }
 
-/** Sets the rating (1 to 10 half-stars) on the user's latest entry for the show, or adds an undated one. */
+/**
+ * Marks the show watched by ticking every aired episode, or unmarks it by removing
+ * every entry for it that has no written review, ticks and ratings included.
+ */
+export async function setShowWatched(showId: number, watched: boolean): Promise<ActionResult> {
+  if (!isId(showId) || !isBool(watched)) return { ok: false, reason: "invalid" };
+  const user = await prepareWrite(showId);
+  if (!user) return { ok: false, reason: "signed-out" };
+
+  if (watched) await tickWholeShow(user.id, showId);
+  else await database().delete(diaryEntries).where(and(eq(diaryEntries.userId, user.id), eq(diaryEntries.showId, showId), isNull(diaryEntries.review)));
+  return { ok: true };
+}
+
+/** Sets the rating (1 to 10 half-stars) on the user's latest entry for the show, or adds an undated one. Needs a ticked episode. */
 export async function rateShow(showId: number, rating: number): Promise<ActionResult> {
   if (!isId(showId) || !isRating(rating, 1)) return { ok: false, reason: "invalid" };
   const user = await prepareWrite(showId);
   if (!user) return { ok: false, reason: "signed-out" };
+  if (!(await hasTicked(user.id, showId))) return { ok: false, reason: "not-watched" };
 
   const db = database();
   const latest = (await db.select({ id: diaryEntries.id }).from(diaryEntries).where(showLevel(user.id, showId)).orderBy(desc(diaryEntries.createdAt)).limit(1)).at(0);
   if (latest) await db.update(diaryEntries).set({ rating }).where(eq(diaryEntries.id, latest.id));
   else await db.insert(diaryEntries).values({ userId: user.id, showId, rating });
+  await spreadRating(user.id, showId, null, rating);
   return { ok: true };
 }
 
@@ -69,6 +73,29 @@ export async function deleteEntry(entryId: number): Promise<ActionResult> {
   if (!user) return { ok: false, reason: "signed-out" };
 
   await database().delete(diaryEntries).where(and(eq(diaryEntries.id, entryId), eq(diaryEntries.userId, user.id)));
+  return { ok: true };
+}
+
+/**
+ * Changes the text and rating of one of the user's own reviews; 0 removes the rating.
+ * Adding a rating to a review that had none needs a ticked episode.
+ */
+export async function editReview(entryId: number, text: string, rating: number): Promise<ActionResult> {
+  if (!isId(entryId) || !isRating(rating, 0) || typeof text !== "string" || !text.trim() || text.length > MAX_COMMENT_LENGTH) return { ok: false, reason: "invalid" };
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+
+  const db = database();
+  const mine = and(eq(diaryEntries.id, entryId), eq(diaryEntries.userId, user.id), isNotNull(diaryEntries.review));
+  const entry = (await db.select({ showId: diaryEntries.showId, seasonId: diaryEntries.seasonId, episodeId: diaryEntries.episodeId, rating: diaryEntries.rating }).from(diaryEntries).where(mine)).at(0);
+  if (!entry) return { ok: false, reason: "invalid" };
+  if (rating > 0 && entry.rating === null && !(await hasTicked(user.id, entry.showId, entry.seasonId))) return { ok: false, reason: "not-watched" };
+
+  await db.update(diaryEntries).set({ review: text.trim(), rating: rating > 0 ? rating : null }).where(mine);
+  if (rating > 0 && entry.episodeId === null) {
+    const number = entry.seasonId === null ? null : await seasonNumberOf(entry.seasonId);
+    if (number !== undefined) await spreadRating(user.id, entry.showId, number, rating);
+  }
   return { ok: true };
 }
 
@@ -84,9 +111,9 @@ type WatchLog = {
 
 /**
  * Adds a new diary entry for a watch or rewatch. Watching only some seasons adds one entry
- * per season, with the rating and review on the last one. Finishing the show adds a show
- * entry with the rating and review, plus an entry per season. Either way, the logged
- * seasons' aired episodes are ticked off.
+ * per season, with the rating and review on the last one, and ticks their aired episodes.
+ * Finishing the show adds a show entry and ticks every aired episode. Logging the show
+ * without naming seasons needs an episode ticked already.
  */
 export async function logWatch(log: WatchLog): Promise<ActionResult> {
   const valid =
@@ -102,25 +129,20 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
   const user = await prepareWrite(log.showId);
   if (!user) return { ok: false, reason: "signed-out" };
 
-  const airedSeasons = airedSeasonCount((await fetchShow(log.showId)).seasons);
-  const picked = [...new Set(log.seasonsWatched ?? [])].filter((n) => n <= airedSeasons).sort((a, b) => a - b);
-  const finished = picked.length > 0 && picked.length >= airedSeasons;
-  const wholeShow = picked.length === 0 || finished;
-  // Finishing the show counts every season toward progress; the rating and review stay on the show entry.
-  if (picked.length > 0) await Promise.all(picked.map((n) => ensureSeason(log.showId, n)));
+  const aired = airedSeasonNumbers((await fetchShow(log.showId)).seasons);
+  const picked = [...new Set(log.seasonsWatched ?? [])].filter((n) => aired.includes(n)).sort((a, b) => a - b);
+  const finished = picked.length > 0 && picked.length >= aired.length;
+  if (picked.length === 0 && !(await hasTicked(user.id, log.showId))) return { ok: false, reason: "not-watched" };
+  if (picked.length > 0 && !finished) await Promise.all(picked.map((n) => ensureSeason(log.showId, n)));
 
   const db = database();
-  const seasonIds = picked.length === 0
+  const seasonIds = picked.length === 0 || finished
     ? []
     : (await db.select({ id: seasons.tmdbId, number: seasons.number }).from(seasons).where(eq(seasons.showId, log.showId))).filter((s) => picked.includes(s.number)).sort((a, b) => a.number - b.number).map((s) => s.id);
 
   const base = { userId: user.id, showId: log.showId, watchedOn: log.watchedAt };
   const verdict = { rating: log.rating > 0 ? log.rating : null, review: log.comment?.trim() || null };
-  const entries = finished
-    ? [{ ...base, ...verdict }, ...seasonIds.map((seasonId) => ({ ...base, seasonId }))]
-    : wholeShow
-      ? [{ ...base, ...verdict }]
-      : seasonIds.map((seasonId, i) => ({ ...base, seasonId, ...(i === seasonIds.length - 1 ? verdict : {}) }));
+  const entries = seasonIds.length === 0 ? [{ ...base, ...verdict }] : seasonIds.map((seasonId, i) => ({ ...base, seasonId, ...(i === seasonIds.length - 1 ? verdict : {}) }));
 
   await db.transaction(async (tx) => {
     await tx
@@ -129,7 +151,9 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
       .onConflictDoUpdate({ target: [library.userId, library.showId], set: { saved: log.saved, liked: log.liked } });
     await tx.insert(diaryEntries).values(entries);
   });
-  // Logged seasons count toward progress through their episodes.
+  // Only ticked episodes count as watched.
   if (picked.length > 0) await tickAiredEpisodes(user.id, log.showId, picked, base.watchedOn);
+  // The rating sits on the show entry, or on the last picked season.
+  if (verdict.rating !== null) await spreadRating(user.id, log.showId, seasonIds.length === 0 ? null : (picked.at(-1) ?? null), verdict.rating);
   return { ok: true };
 }

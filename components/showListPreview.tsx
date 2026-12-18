@@ -17,7 +17,7 @@ export default function ShowListPreview({ popularShows }: ShowListProps) {
             </Link>
           ))}
         </div>
-        <Link href="/shows/all?popular=this-week" className="self-center px-6 py-3 bg-white rounded-full text-black">View All</Link>
+        <Link href="/shows/all?popular=this-week" className="self-center px-6 py-3 bg-solid rounded-full text-black">View All</Link>
       </div>
     </section>
   );

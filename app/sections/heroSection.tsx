@@ -51,12 +51,12 @@ export default function Header({ randomShows }: HeroSectionProps) {
     <header className="relative w-full grid lg:grid-cols-2 h-fit bg-linear-to-b from-background to-black/90 sm:px-16">
       <div className="flex flex-col items-center sm:items-start self-center mb-5 lg:mb-16">
         <div className="hidden sm:flex gap-2">
-          <span className="bg-background border border-white/20 shadow-xs shadow-pink-400/15  py-1 px-3 rounded-full">All your favorite shows</span>
+          <span className="bg-background border border-white/20 shadow-xs shadow-pink-400/15  py-1 px-3 rounded-full">All your favorite shows!</span>
         </div>
         <h1 ref={phraseRef} className="text-6xl text-center sm:text-start pt-7 px-3 md:px-0 sm:pt-3 pb-3 md:pb-6 tracking-tighter font-semibold text-balance var(--font-geist-sans) transition-all duration-560">
           {HERO_PHRASES[0]}
         </h1>
-        <Link href={getStartedLink} id="main-button" className="bg-gray-200 text-black mb-3 font-medium relative z-2 hover:bg-white py-3 px-6 rounded-full overflow-hidden transition-colors duration-300">
+        <Link href={getStartedLink} id="main-button" className="bg-solid text-black mb-3 font-medium relative z-2 hover:bg-white py-3 px-6 rounded-full overflow-hidden transition-colors duration-300">
           Get Started
         </Link>
       </div>

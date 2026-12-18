@@ -1,9 +1,9 @@
 import "server-only";
 import { cache } from "react";
-import { and, desc, eq, max } from "drizzle-orm";
+import { and, desc, eq, max, sql } from "drizzle-orm";
 import { database } from "../db";
-import { diaryEntries, library, profiles, shows } from "../db/schema";
-import { imageUrl } from "../tmdb/client";
+import { diaryEntries, episodes, library, profiles, seasons, shows } from "../db/schema";
+import { airedEpisodeCount, fetchShow, imageUrl } from "../tmdb/client";
 import { ensureProfile, getCurrentUser } from "./db";
 import { getUserReviews } from "./reviews";
 import type { ShowCard } from "./shows";
@@ -17,18 +17,32 @@ const card = (s: { id: number; name: string; posterPath: string | null; firstAir
 
 const showColumns = { id: shows.tmdbId, name: shows.name, posterPath: shows.posterPath, firstAirDate: shows.firstAirDate };
 
+/** Whether every aired episode is ticked. TMDB failing counts as not finished. */
+async function isFinished(showId: number, ticked: number) {
+  try {
+    const aired = airedEpisodeCount(await fetchShow(showId));
+    return aired > 0 && ticked >= aired;
+  } catch (error) {
+    console.error(error);
+    return false;
+  }
+}
+
 export const getProfileData = cache(async (userId: string) => {
   const db = database();
   const viewer = await getCurrentUser();
   // Your own profile exists as soon as you look at it.
   if (viewer?.id === userId) await ensureProfile(viewer);
 
-  const [profiles_, watched, shelf, reviews] = await Promise.all([
+  const [profiles_, started, shelf, reviews] = await Promise.all([
     db.select().from(profiles).where(eq(profiles.userId, userId)),
+    // Shows with a ticked episode, and how many non-special episodes are ticked.
     db
-      .select(showColumns)
+      .select({ ...showColumns, ticked: sql<number>`count(distinct ${episodes.tmdbId}) filter (where ${seasons.number} > 0)`.mapWith(Number) })
       .from(diaryEntries)
       .innerJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
+      .innerJoin(episodes, eq(episodes.tmdbId, diaryEntries.episodeId))
+      .innerJoin(seasons, eq(seasons.tmdbId, episodes.seasonId))
       .where(eq(diaryEntries.userId, userId))
       .groupBy(shows.tmdbId)
       .orderBy(desc(max(diaryEntries.createdAt))),
@@ -40,11 +54,13 @@ export const getProfileData = cache(async (userId: string) => {
     getUserReviews(userId, 6),
   ]);
 
+  const finished = await Promise.all(started.map((s) => isFinished(s.id, s.ticked)));
   const profile = profiles_.at(0);
   return {
     viewerId: viewer?.id ?? null,
     profile: profile ? { username: profile.username, profile_picture: profile.avatarUrl, created_at: profile.createdAt.toISOString() } : null,
-    watched: watched.map(card),
+    watched: started.filter((_, i) => finished[i]).map(card),
+    watching: started.filter((_, i) => !finished[i]).map(card),
     saved: shelf.filter((s) => s.saved).map(card),
     liked: shelf.filter((s) => s.liked).map(card),
     reviews,

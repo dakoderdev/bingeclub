@@ -6,7 +6,7 @@ import Reviews from "@/components/reviews";
 import Seasons from "@/components/seasons";
 import Diary from "@/components/diary";
 import { getShowDiary } from "@/utils/data/diary";
-import { getSeasonView, getWatchedEpisodeCount } from "@/utils/data/seasons";
+import { getSeasonView, getTickedPerSeason, getWatchedEpisodeCount } from "@/utils/data/seasons";
 import { getShowActivity, getShowById } from "@/utils/data/shows";
 import Poster from "@/components/poster";
 
@@ -28,7 +28,7 @@ function StreamingSites({ streamingSites }: { streamingSites: { name: string; lo
 return (
     <article className={`${streamingSites.length > 0 ? "block" : "hidden"} self-stretch border-white/10 border-l sm:border sm:self-stretch text-white pl-2 sm:p-2 sm:rounded-2xl justify-center w-fit sm:w-full max-w-80 gap-2 flex flex-col`}>
       <p className="font-medium hidden sm:block font-inter p-1 pb-2 border-b border-white/10 opacity-60">Where to watch</p>
-      <div className="flex justify-center sm:justify-start gap-1.5">
+      <div className="flex flex-wrap justify-center sm:justify-start gap-1.5">
         {streamingSites.flatMap((site) => (site.logo ? [<Image key={site.name} className=" sm:rounded-lg rounded-md w-5 h-5 sm:w-10 sm:h-10" src={site.logo} alt={`${site.name} logo`} title={site.name} width={40} height={40} sizes="40px" />] : []))}
       </div>
     </article>
@@ -44,14 +44,17 @@ export default async function Page({ params, searchParams }: PageProps) {
   const requested = (await searchParams).season;
   const firstSeason = show.seasonList.find((s) => s.number > 0) ?? show.seasonList.at(0);
   const chosen = show.seasonList.find((s) => s.number.toString() === requested) ?? firstSeason;
-  const [activity, seasonView, watchedEpisodes, diary] = await Promise.all([
-    getShowActivity(showId),
+  const [activity, seasonView, watchedEpisodes, diary, tickedPerSeason] = await Promise.all([
+    getShowActivity(showId, show.airedEpisodes),
     chosen ? getSeasonView(showId, chosen.number) : null,
     getWatchedEpisodeCount(showId, show.airedEpisodes),
     getShowDiary(showId),
+    getTickedPerSeason(showId),
   ]);
 
-  const userChoices = activity.choices;
+  // Watched means every aired episode is ticked.
+  const finished = watchedEpisodes !== null && show.airedEpisodes > 0 && watchedEpisodes >= show.airedEpisodes;
+  const userChoices = { ...activity.choices, watched: finished };
   const userRating = activity.rating;
   const usersAverageRating = activity.averageRating;
   const truncatedAverageRating = Math.floor((usersAverageRating / 2) * 10) / 10;
@@ -108,16 +111,19 @@ export default async function Page({ params, searchParams }: PageProps) {
           </span>
         </article>
         <article className="flex flex-col lg:flex-row justify-between gap-4 mb-12">
-          <div>
+          {/* As wide as the description, so a short one keeps the cast list narrow too. */}
+          <div className="w-fit max-w-full min-w-[min(100%,20rem)]">
             <div className="mb-6 sm:mb-4 gap-1 flex justify-center sm:justify-start">
-              <span className="bg-white opacity-80 text-black rounded-full py-0.5 px-3 text-xs">
+              <span className="bg-solid text-black rounded-full py-0.5 px-3 text-xs">
                 {show.seasons} {show.seasons === 1 ? "Season" : "Seasons"}
               </span>
-              <span className="bg-white opacity-80 text-black rounded-full py-0.5 px-3 text-xs">{show.ongoing ? "Ongoing" : "Completed"}</span>
-              <span className={`${show.age_rating ? "block" : "hidden"} bg-white opacity-80 text-black rounded-full py-0.5 px-3 text-xs`}>{show.age_rating}</span>
+              <span className="bg-solid text-black rounded-full py-0.5 px-3 text-xs">{show.ongoing ? "Ongoing" : "Completed"}</span>
+              <span className={`${show.age_rating ? "block" : "hidden"} bg-solid text-black rounded-full py-0.5 px-3 text-xs`}>{show.age_rating}</span>
             </div>
             <h2 className="text-wrap text-lg opacity-80">{show.description ?? "No description"}</h2>
-            <Tab show={{ cast: show.cast, crew: show.crew }} />
+            <div className="w-0 min-w-full">
+              <Tab show={{ cast: show.cast, crew: show.crew }} />
+            </div>
           </div>
           <ShowDetailAside
             showId={show.show_id}
@@ -125,14 +131,16 @@ export default async function Page({ params, searchParams }: PageProps) {
               show_id: show.show_id,
               name: show.name,
               img_vertical: show.img_vertical,
-              seasons: Math.max(show.airedSeasons, 1),
+              seasons: show.seasonList.filter((s) => s.number > 0 && s.aired > 0).map((s) => ({ number: s.number, aired: s.aired, done: (tickedPerSeason[s.number] ?? 0) >= s.aired })),
+              ticked: activity.ticked,
             }}
             userChoices={userChoices}
             userRating={userRating}
+            canRate={activity.ticked}
             initialReview={activity.rating === null ? null : { rating: activity.rating, comment: null }}
           />
         </article>
-        <Seasons showId={show.show_id} seasons={show.seasonList} view={seasonView} progress={{ watched: watchedEpisodes, total: show.airedEpisodes }} />
+        <Seasons showId={show.show_id} seasons={show.seasonList.map((s) => ({ ...s, done: s.aired > 0 && (tickedPerSeason[s.number] ?? 0) >= s.aired }))} view={seasonView} progress={{ watched: watchedEpisodes, total: show.airedEpisodes }} />
         <Diary entries={diary} />
         <Reviews showId={show.show_id} />
       </section>

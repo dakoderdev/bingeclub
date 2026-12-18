@@ -2,6 +2,7 @@ import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, episodes, seasons } from "../db/schema";
+import { airedSeasonNumbers, fetchShow } from "../tmdb/client";
 import { ensureSeason } from "./catalog";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -28,4 +29,20 @@ export async function tickAiredEpisodes(userId: string, showId: number, seasonNu
   const seenIds = new Set(seen.map((s) => s.id));
   const missing = aired.filter((id) => !seenIds.has(id));
   if (missing.length > 0) await db.insert(diaryEntries).values(missing.map((episodeId) => ({ userId, showId, episodeId, watchedOn })));
+}
+
+/** Ticks off every aired episode of the show, specials aside. */
+export async function tickWholeShow(userId: string, showId: number, watchedOn: string | null = null) {
+  await tickAiredEpisodes(userId, showId, airedSeasonNumbers((await fetchShow(showId)).seasons), watchedOn);
+}
+
+/** Whether the user has ticked any episode of the show, or of one season when its id is given. Rating needs one. */
+export async function hasTicked(userId: string, showId: number, seasonId: number | null = null) {
+  const rows = await database()
+    .select({ id: diaryEntries.id })
+    .from(diaryEntries)
+    .innerJoin(episodes, eq(episodes.tmdbId, diaryEntries.episodeId))
+    .where(and(eq(diaryEntries.userId, userId), eq(diaryEntries.showId, showId), seasonId === null ? undefined : eq(episodes.seasonId, seasonId)))
+    .limit(1);
+  return rows.length > 0;
 }

@@ -24,13 +24,13 @@ export default async function Reviews({ showId }: { showId: number }) {
               return (
                 <Link key={review.id} href={`/shows/${showId}/reviews/${review.id}`} className="flex flex-col border border-white/10 bg-neutral-900/20 hover:bg-neutral-900/30 rounded-2xl w-full min-h-54 shadow-sm p-4 shadow-black/80 transition-colors">
                   <div className="flex gap-4 items-center justify-between border-b border-white/5 pb-3 mb-2.5">
-                    <div className="flex gap-3.5 items-center">
-                      <div className="w-8 h-8">
+                    <div className="flex min-w-0 gap-3.5 items-center">
+                      <div className="w-8 h-8 shrink-0">
                         <Image src={user?.profile_picture ?? DEFAULT_PROFILE_PICTURE} alt="User Avatar" width={32} height={32} sizes="32px" className="rounded-full w-full h-full object-cover" />
                       </div>
-                      <div className="font-medium text-white/80">@{user?.username}</div>
+                      <div className="truncate font-medium text-white/80">@{user?.username}</div>
                     </div>
-                    <StarDisplay rating={review.rating} />
+                    <div className="shrink-0"><StarDisplay rating={review.rating} /></div>
                   </div>
                   <div className="flex flex-col justify-between grow">
                     <p className="wrap-anywhere min-w-0 text-white/70 pb-4">{review.comment}</p>

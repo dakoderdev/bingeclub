@@ -23,7 +23,7 @@ export default function Tab({ show }: { show: { cast: string[]; crew: string[] }
     <div className="flex flex-col gap-4 pb-6 sm:pb-0">
       <div className="border-b border-white/10 pt-3 flex gap-2">
         {["Cast", "Crew"].map((tab, index) => (
-          <button key={index} onClick={() => setSelected(index)} className={`${selected === index ? "bg-white text-black opacity-80" : "bg-none text-white opacity-40"} py-1 px-2 hover:opacity-80 hover:bg-white hover:text-black rounded-t-lg transition-all`}>
+          <button key={index} onClick={() => setSelected(index)} className={`${selected === index ? "bg-solid text-black" : "bg-none text-white opacity-40"} py-1 px-2 hover:opacity-80 hover:bg-white hover:text-black rounded-t-lg transition-all`}>
             {tab}
           </button>
         ))}

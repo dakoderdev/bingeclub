@@ -1,9 +1,9 @@
 import "server-only";
 import { cache } from "react";
-import { and, countDistinct, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, gt, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { database } from "../db";
-import { diaryEntries, library, shows } from "../db/schema";
-import { REGION, TmdbError, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary, airedSeasonCount } from "../tmdb/client";
+import { diaryEntries, episodes, library, seasons, shows } from "../db/schema";
+import { REGION, TmdbError, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary, airedEpisodeCount, airedSeasonNumbers } from "../tmdb/client";
 import { getCurrentUser } from "./db";
 import { MAX_ID } from "../show";
 
@@ -56,12 +56,11 @@ export async function getBrowseShows({ q, decade, minStars, since, popular }: Br
   return results.map(fromTmdb);
 }
 
-/** Episodes aired so far, not counting specials (season 0). */
-function airedEpisodes(show: Awaited<ReturnType<typeof fetchShow>>) {
+/** Episodes of one season aired so far, judged by the show's last aired episode. */
+function airedInSeason(show: Awaited<ReturnType<typeof fetchShow>>, number: number, episodeCount: number) {
   const last = show.last_episode_to_air;
-  if (!last || last.season_number === 0) return show.number_of_episodes;
-  const before = show.seasons.filter((s) => s.season_number > 0 && s.season_number < last.season_number).reduce((sum, s) => sum + s.episode_count, 0);
-  return before + last.episode_number;
+  if (!last || number < last.season_number) return last ? episodeCount : 0;
+  return number === last.season_number ? last.episode_number : 0;
 }
 
 /** Full show details from TMDB, or null when TMDB doesn't know the id. */
@@ -74,6 +73,8 @@ export const getShowById = cache(async (id: number) => {
     if (error instanceof TmdbError && error.status === 404) return null;
     throw error;
   }
+  // Announced seasons with no episodes yet are left out.
+  const listed = show.seasons.filter((s) => s.episode_count > 0);
   const directors = show.credits.crew.filter((c) => ["Director", "Executive Producer", "Creator"].includes(c.job));
   return {
     show_id: show.id,
@@ -81,20 +82,23 @@ export const getShowById = cache(async (id: number) => {
     img_vertical: imageUrl(show.poster_path, 500),
     release_year: year(show.first_air_date),
     description: show.overview || null,
-    seasons: show.number_of_seasons,
-    airedSeasons: airedSeasonCount(show.seasons),
+    seasons: listed.filter((s) => s.season_number > 0).length,
+    airedSeasons: airedSeasonNumbers(show.seasons).length,
     ongoing: show.in_production,
     age_rating: show.content_ratings.results.find((r) => r.iso_3166_1 === REGION)?.rating ?? null,
     cast: show.credits.cast.slice(0, 20).map((c) => c.name),
     crew: [...new Set(directors.map((c) => c.name))].slice(0, 20),
-    seasonList: [...show.seasons.filter((s) => s.season_number > 0), ...show.seasons.filter((s) => s.season_number === 0)].map((s) => ({ number: s.season_number, name: s.name, episodeCount: s.episode_count })),
-    airedEpisodes: airedEpisodes(show),
+    seasonList: [...listed.filter((s) => s.season_number > 0), ...listed.filter((s) => s.season_number === 0)].map((s) => ({ number: s.season_number, name: s.name, episodeCount: s.episode_count, aired: airedInSeason(show, s.season_number, s.episode_count) })),
+    airedEpisodes: airedEpisodeCount(show),
     providers: (show["watch/providers"].results[REGION]?.flatrate ?? []).map((p) => ({ name: p.provider_name, logo: imageUrl(p.logo_path, 92) })),
   };
 });
 
-/** Community counts for a show, plus the signed-in user's own choices and latest rating. */
-export async function getShowActivity(showId: number) {
+/**
+ * Community counts for a show, plus the signed-in user's own choices, latest rating and whether they've ticked an episode.
+ * The watched count is people who have ticked every aired episode.
+ */
+export async function getShowActivity(showId: number, airedEpisodes: number) {
   const db = database();
   const user = await getCurrentUser();
   const showLevel = and(eq(diaryEntries.showId, showId), isNull(diaryEntries.seasonId), isNull(diaryEntries.episodeId), isNotNull(diaryEntries.rating));
@@ -106,15 +110,25 @@ export async function getShowActivity(showId: number) {
     .orderBy(diaryEntries.userId, desc(diaryEntries.createdAt))
     .as("latest");
 
-  const [libraryRows, watchedRows, averageRows, own, ownWatch, ownRating] = await Promise.all([
+  const finishers = db
+    .select({ userId: diaryEntries.userId })
+    .from(diaryEntries)
+    .innerJoin(episodes, eq(episodes.tmdbId, diaryEntries.episodeId))
+    .innerJoin(seasons, eq(seasons.tmdbId, episodes.seasonId))
+    .where(and(eq(diaryEntries.showId, showId), gt(seasons.number, 0)))
+    .groupBy(diaryEntries.userId)
+    .having(gte(countDistinct(episodes.tmdbId), airedEpisodes))
+    .as("finishers");
+
+  const [libraryRows, watchedRows, averageRows, own, ownTick, ownRating] = await Promise.all([
     db
       .select({ saved: sql<number>`count(*) filter (where ${library.saved})`.mapWith(Number), liked: sql<number>`count(*) filter (where ${library.liked})`.mapWith(Number) })
       .from(library)
       .where(eq(library.showId, showId)),
-    db.select({ count: countDistinct(diaryEntries.userId) }).from(diaryEntries).where(eq(diaryEntries.showId, showId)),
+    airedEpisodes > 0 ? db.select({ count: count() }).from(finishers) : [],
     db.select({ value: sql<number | null>`avg(${latestRatings.rating})`.mapWith((v: string | null) => (v === null ? null : Number(v))) }).from(latestRatings),
     user ? db.select({ saved: library.saved, liked: library.liked }).from(library).where(and(eq(library.userId, user.id), eq(library.showId, showId))) : [],
-    user ? db.select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.userId, user.id), eq(diaryEntries.showId, showId))).limit(1) : [],
+    user ? db.select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.userId, user.id), eq(diaryEntries.showId, showId), isNotNull(diaryEntries.episodeId))).limit(1) : [],
     user ? db.select({ rating: diaryEntries.rating }).from(diaryEntries).where(and(showLevel, eq(diaryEntries.userId, user.id))).orderBy(desc(diaryEntries.createdAt)).limit(1) : [],
   ]);
 
@@ -124,7 +138,8 @@ export async function getShowActivity(showId: number) {
   return {
     counts: { saved: libraryCounts?.saved ?? 0, watched: watched?.count ?? 0, liked: libraryCounts?.liked ?? 0 },
     averageRating: average?.value ?? 0,
-    choices: { saved: own[0]?.saved ?? false, watched: ownWatch.length > 0, liked: own[0]?.liked ?? false },
+    choices: { saved: own[0]?.saved ?? false, liked: own[0]?.liked ?? false },
+    ticked: ownTick.length > 0,
     rating: ownRating[0]?.rating ?? null,
   };
 }
