@@ -4,7 +4,7 @@ import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries } from "../db/schema";
 import type { ActionResult } from "./actions";
-import { hasTicked, loadSeason, tickAiredEpisodes } from "./progress";
+import { dropOrphanRatings, hasTicked, loadSeason, tickAiredEpisodes } from "./progress";
 import { spreadRating } from "./spread";
 import { isBool, isId, isRating, isSeasonNumber, prepareWrite } from "./write";
 
@@ -26,8 +26,10 @@ export async function setEpisodeWatched(showId: number, seasonNumber: number, ep
 
   const db = database();
   const mine = and(eq(diaryEntries.userId, ready.user.id), eq(diaryEntries.episodeId, episodeId));
-  if (!watched) await db.delete(diaryEntries).where(and(mine, isNull(diaryEntries.review)));
-  else if ((await db.select({ id: diaryEntries.id }).from(diaryEntries).where(mine).limit(1)).length === 0) await db.insert(diaryEntries).values({ userId: ready.user.id, showId, episodeId });
+  if (!watched) {
+    await db.delete(diaryEntries).where(and(mine, isNull(diaryEntries.review)));
+    await dropOrphanRatings(ready.user.id, showId);
+  } else if ((await db.select({ id: diaryEntries.id }).from(diaryEntries).where(mine).limit(1)).length === 0) await db.insert(diaryEntries).values({ userId: ready.user.id, showId, episodeId });
   return { ok: true };
 }
 
@@ -44,6 +46,7 @@ export async function setSeasonWatched(showId: number, seasonNumber: number, wat
     return { ok: true };
   }
   if (ids.length > 0) await database().delete(diaryEntries).where(and(eq(diaryEntries.userId, user.id), inArray(diaryEntries.episodeId, ids), isNull(diaryEntries.review)));
+  await dropOrphanRatings(user.id, showId);
   return { ok: true };
 }
 

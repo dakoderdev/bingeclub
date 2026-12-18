@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, notInArray } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, episodes, seasons } from "../db/schema";
 import { airedSeasonNumbers, fetchShow } from "../tmdb/client";
@@ -45,4 +45,24 @@ export async function hasTicked(userId: string, showId: number, seasonId: number
     .where(and(eq(diaryEntries.userId, userId), eq(diaryEntries.showId, showId), seasonId === null ? undefined : eq(episodes.seasonId, seasonId)))
     .limit(1);
   return rows.length > 0;
+}
+
+/**
+ * Removes season and show ratings left without a ticked episode behind them. Entries with a written
+ * review are kept as they are. A dated watch stays in the diary and only loses its rating.
+ */
+export async function dropOrphanRatings(userId: string, showId: number) {
+  const db = database();
+  const ticked = await db
+    .selectDistinct({ seasonId: episodes.seasonId })
+    .from(diaryEntries)
+    .innerJoin(episodes, eq(episodes.tmdbId, diaryEntries.episodeId))
+    .where(and(eq(diaryEntries.userId, userId), eq(diaryEntries.showId, showId)));
+  const seasonIds = ticked.map((t) => t.seasonId);
+
+  const rated = and(eq(diaryEntries.userId, userId), eq(diaryEntries.showId, showId), isNull(diaryEntries.episodeId), isNotNull(diaryEntries.rating), isNull(diaryEntries.review));
+  // With nothing ticked, every rating goes. Otherwise only those of seasons with no ticks.
+  const orphaned = seasonIds.length === 0 ? rated : and(rated, isNotNull(diaryEntries.seasonId), notInArray(diaryEntries.seasonId, seasonIds));
+  await db.delete(diaryEntries).where(and(orphaned, isNull(diaryEntries.watchedOn)));
+  await db.update(diaryEntries).set({ rating: null }).where(orphaned);
 }

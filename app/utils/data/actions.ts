@@ -6,7 +6,7 @@ import { diaryEntries, library, seasons } from "../db/schema";
 import { airedSeasonNumbers, fetchShow } from "../tmdb/client";
 import { ensureSeason } from "./catalog";
 import { getCurrentUser } from "./db";
-import { hasTicked, tickAiredEpisodes, tickWholeShow } from "./progress";
+import { dropOrphanRatings, hasTicked, tickAiredEpisodes, tickWholeShow } from "./progress";
 import { seasonNumberOf, spreadRating } from "./spread";
 import { isBool, isId, isRating, prepareWrite } from "./write";
 
@@ -72,7 +72,13 @@ export async function deleteEntry(entryId: number): Promise<ActionResult> {
   const user = await getCurrentUser();
   if (!user) return { ok: false, reason: "signed-out" };
 
-  await database().delete(diaryEntries).where(and(eq(diaryEntries.id, entryId), eq(diaryEntries.userId, user.id)));
+  const removed = await database()
+    .delete(diaryEntries)
+    .where(and(eq(diaryEntries.id, entryId), eq(diaryEntries.userId, user.id)))
+    .returning({ showId: diaryEntries.showId, episodeId: diaryEntries.episodeId });
+  // Deleting a rated episode unticks it.
+  const gone = removed.at(0);
+  if (gone && gone.episodeId !== null) await dropOrphanRatings(user.id, gone.showId);
   return { ok: true };
 }
 

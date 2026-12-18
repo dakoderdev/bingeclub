@@ -12,7 +12,7 @@ function applyEdit(view: SeasonView | null, edit: Edit): SeasonView | null {
   // Another season may have been opened while this was saving.
   if (view?.number !== edit.season) return view;
   if ("rating" in edit && edit.episodeId === null) return { ...view, seasonRating: edit.rating };
-  return {
+  const next = {
     ...view,
     episodes: view.episodes.map((e) => {
       if (edit.episodeId === null ? !e.aired : e.id !== edit.episodeId) return e;
@@ -20,6 +20,8 @@ function applyEdit(view: SeasonView | null, edit: Edit): SeasonView | null {
       return { ...e, watched: edit.watched, rating: edit.watched ? e.rating : null };
     }),
   };
+  // Unticking a season's last episode takes its rating with it.
+  return next.episodes.some((e) => e.watched) ? next : { ...next, seasonRating: null };
 }
 
 /** The season as it will look once everything the user just clicked is saved. Failed edits are undone. */
