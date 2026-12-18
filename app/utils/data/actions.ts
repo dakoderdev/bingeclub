@@ -5,6 +5,7 @@ import { database } from "../db";
 import { diaryEntries, library, seasons } from "../db/schema";
 import { airedSeasonCount, fetchShow } from "../tmdb/client";
 import { ensureSeason } from "./catalog";
+import { getCurrentUser } from "./db";
 import { tickAiredEpisodes } from "./progress";
 import { isBool, isId, isRating, prepareWrite } from "./write";
 
@@ -58,6 +59,16 @@ export async function rateShow(showId: number, rating: number): Promise<ActionRe
   const latest = (await db.select({ id: diaryEntries.id }).from(diaryEntries).where(showLevel(user.id, showId)).orderBy(desc(diaryEntries.createdAt)).limit(1)).at(0);
   if (latest) await db.update(diaryEntries).set({ rating }).where(eq(diaryEntries.id, latest.id));
   else await db.insert(diaryEntries).values({ userId: user.id, showId, rating });
+  return { ok: true };
+}
+
+/** Deletes one of the user's own diary entries, with its rating and review. */
+export async function deleteEntry(entryId: number): Promise<ActionResult> {
+  if (!isId(entryId)) return { ok: false, reason: "invalid" };
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+
+  await database().delete(diaryEntries).where(and(eq(diaryEntries.id, entryId), eq(diaryEntries.userId, user.id)));
   return { ok: true };
 }
 

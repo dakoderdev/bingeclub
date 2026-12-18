@@ -4,6 +4,8 @@ import ShowDetailAside from "@/components/showDetailAside";
 import Tab from "@/components/tab";
 import Reviews from "@/components/reviews";
 import Seasons from "@/components/seasons";
+import Diary from "@/components/diary";
+import { getShowDiary } from "@/utils/data/diary";
 import { getSeasonView, getWatchedEpisodeCount } from "@/utils/data/seasons";
 import { getShowActivity, getShowById } from "@/utils/data/shows";
 import Poster from "@/components/poster";
@@ -42,10 +44,11 @@ export default async function Page({ params, searchParams }: PageProps) {
   const requested = (await searchParams).season;
   const firstSeason = show.seasonList.find((s) => s.number > 0) ?? show.seasonList.at(0);
   const chosen = show.seasonList.find((s) => s.number.toString() === requested) ?? firstSeason;
-  const [activity, seasonView, watchedEpisodes] = await Promise.all([
+  const [activity, seasonView, watchedEpisodes, diary] = await Promise.all([
     getShowActivity(showId),
     chosen ? getSeasonView(showId, chosen.number) : null,
     getWatchedEpisodeCount(showId, show.airedEpisodes),
+    getShowDiary(showId),
   ]);
 
   const userChoices = activity.choices;
@@ -130,6 +133,7 @@ export default async function Page({ params, searchParams }: PageProps) {
           />
         </article>
         <Seasons showId={show.show_id} seasons={show.seasonList} view={seasonView} progress={{ watched: watchedEpisodes, total: show.airedEpisodes }} />
+        <Diary entries={diary} />
         <Reviews showId={show.show_id} />
       </section>
     </main>
