@@ -155,20 +155,9 @@ export default function ShowDetailAside({ showId, show, userChoices, userRating,
       <Ratings showId={showId} userRating={userRating} onResult={report} />
       <ActionError reason={error} signedOutText="to track and rate shows." />
       <LogShowDialog key={logOpen ? `${show.show_id}-open` : "closed"} open={logOpen} onClose={() => setLogOpen(false)} show={show} userChoices={choices} initialReview={initialReview} onSaved={(nextChoices) => setChoices(nextChoices)} />
-      <article className="bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 p-2 rounded-2xl text-white/80 justify-center grid grid-cols-2 sm:flex w-full max-w-80 flex-col items-stretch">
-        <button type="button" className="text-sm sm:text-xs hover:bg-neutral-200/10 py-3 px-3 sm:py-1 transition-colors rounded-lg text-center">
-          Show your activity
-        </button>
-        <button type="button" onClick={() => setLogOpen(true)} className="text-sm sm:text-xs hover:bg-neutral-200/10 py-3 px-3 sm:py-1 transition-colors rounded-lg text-center">
-          Review or log…
-        </button>
-        <button type="button" className="text-sm sm:text-xs hover:bg-neutral-200/10 py-3 px-3 sm:py-1 transition-colors rounded-lg text-center">
-          Add to lists...
-        </button>
-        <button type="button" className="text-sm sm:text-xs hover:bg-neutral-200/10 py-3 px-3 sm:py-1 transition-colors rounded-lg text-center">
-          Share
-        </button>
-      </article>
+      <button type="button" onClick={() => setLogOpen(true)} className="w-full max-w-80 rounded-2xl border border-white/10 bg-neutral-900/70 py-3 text-sm text-white/80 shadow-sm shadow-black/80 transition-colors hover:bg-neutral-800/80 hover:text-white">
+        Review or log…
+      </button>
     </aside>
   );
 }

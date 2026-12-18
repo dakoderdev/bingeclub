@@ -4,11 +4,6 @@
       "count": 1
     }
   },
-  "app/shows/[slug]/reviews/[reviewId]/page.tsx": {
-    "jsx-a11y/control-has-associated-label": {
-      "count": 1
-    }
-  },
   "components/dialog.tsx": {
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 1

@@ -3,11 +3,14 @@ import Image from "next/image";
 import ShowDetailAside from "@/components/showDetailAside";
 import Tab from "@/components/tab";
 import Reviews from "@/components/reviews";
+import Seasons from "@/components/seasons";
+import { getSeasonView, getWatchedEpisodeCount } from "@/utils/data/seasons";
 import { getShowActivity, getShowById } from "@/utils/data/shows";
 import Poster from "@/components/poster";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
 export async function generateMetadata({ params }: PageProps) {
@@ -30,13 +33,20 @@ return (
   );
 }
 
-export default async function Page({ params }: PageProps) {
+export default async function Page({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const showId = parseId(slug) ?? 0;
   const show = await getShowById(showId);
   if (!show) return <div>Show not found</div>;
 
-  const activity = await getShowActivity(showId);
+  const requested = (await searchParams).season;
+  const firstSeason = show.seasonList.find((s) => s.number > 0) ?? show.seasonList.at(0);
+  const chosen = show.seasonList.find((s) => s.number.toString() === requested) ?? firstSeason;
+  const [activity, seasonView, watchedEpisodes] = await Promise.all([
+    getShowActivity(showId),
+    chosen ? getSeasonView(showId, chosen.number) : null,
+    getWatchedEpisodeCount(showId, show.airedEpisodes),
+  ]);
 
   const userChoices = activity.choices;
   const userRating = activity.rating;
@@ -119,6 +129,7 @@ export default async function Page({ params }: PageProps) {
             initialReview={activity.rating === null ? null : { rating: activity.rating, comment: null }}
           />
         </article>
+        <Seasons showId={show.show_id} seasons={show.seasonList} view={seasonView} progress={{ watched: watchedEpisodes, total: show.airedEpisodes }} />
         <Reviews showId={show.show_id} />
       </section>
     </main>

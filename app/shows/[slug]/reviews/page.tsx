@@ -1,7 +1,7 @@
 import { parseId } from "@/utils/show";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft, Heart, MessageSquare } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getShowReviews } from "@/utils/data/reviews";
 import { getShowById } from "@/utils/data/shows";
@@ -45,16 +45,6 @@ function ReviewCard({ review, showId }: { review: ReviewItem; showId: string }) 
         <StarDisplay rating={review.rating} />
       </div>
       <p className="wrap-anywhere min-w-0 text-white/70 leading-relaxed grow">{review.comment}</p>
-      <div className="flex self-end gap-3 pt-4">
-        <span className="flex gap-1 items-center text-white/45">
-          <MessageSquare size={14} />
-          <span className="text-sm">0</span>
-        </span>
-        <span className="flex gap-1 items-center text-white/45">
-          <Heart size={14} />
-          <span className="text-sm">0</span>
-        </span>
-      </div>
     </Link>
   );
 }

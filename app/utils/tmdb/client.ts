@@ -14,7 +14,7 @@ export type TmdbShowSummary = {
   genre_ids?: number[];
 };
 
-export type TmdbSeasonSummary = { id: number; name: string; season_number: number; episode_count: number };
+export type TmdbSeasonSummary = { id: number; name: string; season_number: number; episode_count: number; air_date: string | null };
 
 type Provider = { provider_id: number; provider_name: string; logo_path: string };
 
@@ -23,6 +23,8 @@ export type TmdbShow = TmdbShowSummary & {
   status: string;
   in_production: boolean;
   number_of_seasons: number;
+  number_of_episodes: number;
+  last_episode_to_air: { season_number: number; episode_number: number } | null;
   seasons: TmdbSeasonSummary[];
   credits: { cast: { name: string }[]; crew: { name: string; job: string }[] };
   content_ratings: { results: { iso_3166_1: string; rating: string }[] };

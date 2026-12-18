@@ -4,30 +4,19 @@ import { and, desc, eq, isNull } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, library, seasons } from "../db/schema";
 import { fetchShow } from "../tmdb/client";
-import { ensureSeason, ensureShow } from "./catalog";
-import { ensureProfile, getCurrentUser } from "./db";
-import { MAX_ID } from "../show";
+import { ensureSeason } from "./catalog";
+import { tickAiredEpisodes } from "./progress";
+import { isBool, isId, isRating, prepareWrite } from "./write";
 
 export type ActionResult = { ok: true } | { ok: false; reason: "signed-out" | "invalid" | "failed" | "review-failed" };
 
 const MAX_COMMENT_LENGTH = 10_000;
 
-const isId = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 0 && value <= MAX_ID;
-const isRating = (value: unknown, min: number): value is number => typeof value === "number" && Number.isInteger(value) && value >= min && value <= 10;
-const isBool = (value: unknown): value is boolean => typeof value === "boolean";
 /** A YYYY-MM-DD date no later than tomorrow (UTC), so every time zone's "today" passes. */
 const isWatchDate = (value: unknown): value is string => {
   if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) return false;
   return value >= "1900-01-01" && Date.parse(value) <= Date.now() + 24 * 60 * 60 * 1000;
 };
-
-/** The signed-in user, with their profile and the show's row in place. */
-async function prepare(showId: number) {
-  const user = await getCurrentUser();
-  if (!user) return null;
-  await Promise.all([ensureProfile(user), ensureShow(showId)]);
-  return user;
-}
 
 const showLevel = (userId: string, showId: number) => and(eq(diaryEntries.userId, userId), eq(diaryEntries.showId, showId), isNull(diaryEntries.seasonId), isNull(diaryEntries.episodeId));
 
@@ -39,7 +28,7 @@ type Choices = { saved: boolean; watched: boolean; liked: boolean };
  */
 export async function setShowChoices(showId: number, choices: Choices): Promise<ActionResult> {
   if (!isId(showId) || !isBool(choices.saved) || !isBool(choices.watched) || !isBool(choices.liked)) return { ok: false, reason: "invalid" };
-  const user = await prepare(showId);
+  const user = await prepareWrite(showId);
   if (!user) return { ok: false, reason: "signed-out" };
 
   await database().transaction(async (tx) => {
@@ -62,7 +51,7 @@ export async function setShowChoices(showId: number, choices: Choices): Promise<
 /** Sets the rating (1 to 10 half-stars) on the user's latest entry for the show, or adds an undated one. */
 export async function rateShow(showId: number, rating: number): Promise<ActionResult> {
   if (!isId(showId) || !isRating(rating, 1)) return { ok: false, reason: "invalid" };
-  const user = await prepare(showId);
+  const user = await prepareWrite(showId);
   if (!user) return { ok: false, reason: "signed-out" };
 
   const db = database();
@@ -84,7 +73,9 @@ type WatchLog = {
 
 /**
  * Adds a new diary entry for a watch or rewatch. Watching only some seasons adds one entry
- * per season, with the rating and review on the last one.
+ * per season, with the rating and review on the last one. Finishing the show adds a show
+ * entry with the rating and review, plus an entry per season. Either way, the logged
+ * seasons' aired episodes are ticked off.
  */
 export async function logWatch(log: WatchLog): Promise<ActionResult> {
   const valid =
@@ -97,22 +88,28 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
     (log.seasonsWatched === null || (Array.isArray(log.seasonsWatched) && log.seasonsWatched.length <= 100 && log.seasonsWatched.every(isId)));
   if (!valid) return { ok: false, reason: "invalid" };
 
-  const user = await prepare(log.showId);
+  const user = await prepareWrite(log.showId);
   if (!user) return { ok: false, reason: "signed-out" };
 
   const { number_of_seasons } = await fetchShow(log.showId);
   const picked = [...new Set(log.seasonsWatched ?? [])].filter((n) => n <= number_of_seasons).sort((a, b) => a - b);
-  const wholeShow = picked.length === 0 || picked.length >= number_of_seasons;
-  if (!wholeShow) await Promise.all(picked.map((n) => ensureSeason(log.showId, n)));
+  const finished = picked.length > 0 && picked.length >= number_of_seasons;
+  const wholeShow = picked.length === 0 || finished;
+  // Finishing the show counts every season toward progress; the rating and review stay on the show entry.
+  if (picked.length > 0) await Promise.all(picked.map((n) => ensureSeason(log.showId, n)));
 
   const db = database();
-  const seasonIds = wholeShow
+  const seasonIds = picked.length === 0
     ? []
     : (await db.select({ id: seasons.tmdbId, number: seasons.number }).from(seasons).where(eq(seasons.showId, log.showId))).filter((s) => picked.includes(s.number)).sort((a, b) => a.number - b.number).map((s) => s.id);
 
   const base = { userId: user.id, showId: log.showId, watchedOn: log.watchedAt };
   const verdict = { rating: log.rating > 0 ? log.rating : null, review: log.comment?.trim() || null };
-  const entries = wholeShow ? [{ ...base, ...verdict }] : seasonIds.map((seasonId, i) => ({ ...base, seasonId, ...(i === seasonIds.length - 1 ? verdict : {}) }));
+  const entries = finished
+    ? [{ ...base, ...verdict }, ...seasonIds.map((seasonId) => ({ ...base, seasonId }))]
+    : wholeShow
+      ? [{ ...base, ...verdict }]
+      : seasonIds.map((seasonId, i) => ({ ...base, seasonId, ...(i === seasonIds.length - 1 ? verdict : {}) }));
 
   await db.transaction(async (tx) => {
     await tx
@@ -121,5 +118,7 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
       .onConflictDoUpdate({ target: [library.userId, library.showId], set: { saved: log.saved, liked: log.liked } });
     await tx.insert(diaryEntries).values(entries);
   });
+  // Logged seasons count toward progress through their episodes.
+  if (picked.length > 0) await tickAiredEpisodes(user.id, log.showId, picked, base.watchedOn);
   return { ok: true };
 }

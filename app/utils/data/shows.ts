@@ -56,6 +56,14 @@ export async function getBrowseShows({ q, decade, minStars, since, popular }: Br
   return results.map(fromTmdb);
 }
 
+/** Episodes aired so far, not counting specials (season 0). */
+function airedEpisodes(show: Awaited<ReturnType<typeof fetchShow>>) {
+  const last = show.last_episode_to_air;
+  if (!last || last.season_number === 0) return show.number_of_episodes;
+  const before = show.seasons.filter((s) => s.season_number > 0 && s.season_number < last.season_number).reduce((sum, s) => sum + s.episode_count, 0);
+  return before + last.episode_number;
+}
+
 /** Full show details from TMDB, or null when TMDB doesn't know the id. */
 export const getShowById = cache(async (id: number) => {
   if (!Number.isInteger(id) || id <= 0 || id > MAX_ID) return null;
@@ -78,6 +86,8 @@ export const getShowById = cache(async (id: number) => {
     age_rating: show.content_ratings.results.find((r) => r.iso_3166_1 === REGION)?.rating ?? null,
     cast: show.credits.cast.slice(0, 20).map((c) => c.name),
     crew: [...new Set(directors.map((c) => c.name))].slice(0, 20),
+    seasonList: [...show.seasons.filter((s) => s.season_number > 0), ...show.seasons.filter((s) => s.season_number === 0)].map((s) => ({ number: s.season_number, name: s.name, episodeCount: s.episode_count })),
+    airedEpisodes: airedEpisodes(show),
     providers: (show["watch/providers"].results[REGION]?.flatrate ?? []).map((p) => ({ name: p.provider_name, logo: imageUrl(p.logo_path, 92) })),
   };
 });
