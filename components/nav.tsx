@@ -2,9 +2,10 @@
 import { useAccount } from "@/utils/auth/client";
 import Link from "next/link";
 import Form from "next/form";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import AccountMenu from "./accountMenu";
 
 export function Account() {
@@ -32,6 +33,7 @@ export function Account() {
 
 export default function Nav() {
   const pathname = usePathname();
+  const [searching, setSearching] = useState(false);
   return (
     <nav className="z-999 shadow-xs sm:shadow-none sm:backdrop-blur-none flex w-full px-3.5 fixed font-inter top-3.5 text-black ring-inset justify-between left-1/2 -translate-x-1/2 items-center">
       <Link href="/" className="group flex justify-center items-center h-10 w-10 bg-neutral-700/40 backdrop-blur-sm rounded-full shadow-none shadow-xs shadow-gray-950/10 self-stretch text-white">
@@ -50,10 +52,31 @@ export default function Nav() {
             </Link>
           </li>
         </ul>
-        {/* Phones have no room for the field, so they get a button to the search on the shows page. */}
-        <Link href="/shows" aria-label="Search shows" className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-700/40 text-white backdrop-blur-sm sm:hidden">
+        {/* Phones have no room for the field, so a button opens it over the nav. */}
+        <button type="button" onClick={() => setSearching(true)} aria-label="Search shows" aria-expanded={searching} className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-700/40 text-white backdrop-blur-sm sm:hidden">
           <Search size={18} />
-        </Link>
+        </button>
+        {searching && (
+          <Form
+            action="/shows/all"
+            role="search"
+            onSubmit={() => {
+              if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+              setSearching(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setSearching(false);
+            }}
+            className="absolute inset-x-3.5 top-0 flex h-10 items-center gap-2 rounded-full bg-neutral-800 pl-4 text-white shadow-md shadow-black/50 sm:hidden"
+          >
+            <Search size={16} aria-hidden className="shrink-0 text-white/50" />
+            {/* 16px text stops iOS zooming in on focus. */}
+            <input type="search" name="q" autoFocus required maxLength={100} enterKeyHint="search" aria-label="Search shows" placeholder="Search shows" className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none" />
+            <button type="button" onClick={() => setSearching(false)} aria-label="Close search" className="flex h-10 w-10 shrink-0 items-center justify-center text-white/60">
+              <X size={18} />
+            </button>
+          </Form>
+        )}
         <Form action="/shows/all" role="search" className="hidden h-10 items-center gap-2 rounded-full bg-neutral-700/40 px-4 text-white backdrop-blur-sm focus-within:outline-1 focus-within:outline-white/30 sm:flex">
           <Search size={16} aria-hidden className="shrink-0 text-white/50" />
           <input type="search" name="q" required maxLength={100} aria-label="Search shows" placeholder="Search" className="w-40 bg-transparent text-sm outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none sm:text-[0.938rem]" />

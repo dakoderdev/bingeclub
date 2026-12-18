@@ -11,7 +11,11 @@ export default function ShowsBrowseFilters() {
   const [rating, setRating] = useState("");
   const [popular, setPopular] = useState("");
 
-  function applyFilters() {
+  function applyFilters(e: React.FormEvent) {
+    e.preventDefault();
+    // Puts the phone keyboard away so the results are visible.
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+
     const sp = new URLSearchParams();
 
     if (searchQuery) sp.set("q", searchQuery);
@@ -23,25 +27,19 @@ export default function ShowsBrowseFilters() {
     router.push(query ? `/shows/all?${query}` : "/shows/all");
   }
 
-  function handleKeyDown(e: React.KeyboardEvent) {
-    if (e.key === "Enter") {
-      applyFilters();
-    }
-  }
-
   const hasActiveFilters = year || rating || popular;
 
   return (
     <div className="flex flex-col gap-3 w-full max-w-2xl">
-      <div className="relative flex items-center">
+      <form role="search" onSubmit={applyFilters} className="relative flex items-center">
         <div className="z-10 absolute left-4 text-neutral-500">
           <Search size={20} />
         </div>
-        <input type="text" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} onKeyDown={handleKeyDown} placeholder="Search shows..." className="w-full py-4 pl-12 pr-32 rounded-full border border-white/10 bg-neutral-900/60 backdrop-blur-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/25 transition-colors" />
-        <button type="button" onClick={applyFilters} className="absolute right-2 px-5 py-2 rounded-full bg-solid text-black text-sm font-medium hover:bg-white/90 transition-colors">
+        <input type="search" enterKeyHint="search" aria-label="Search shows" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} placeholder="Search shows..." className="w-full py-4 pl-12 pr-32 rounded-full border border-white/10 bg-neutral-900/60 backdrop-blur-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/25 transition-colors [&::-webkit-search-cancel-button]:appearance-none" />
+        <button type="submit" className="absolute right-2 px-5 py-2 rounded-full bg-solid text-black text-sm font-medium hover:bg-white/90 transition-colors">
           Search
         </button>
-      </div>
+      </form>
       <div className="flex flex-wrap items-center gap-3 px-2">
         <span className="text-sm text-white/60 hidden sm:inline-block">Filters:</span>
 

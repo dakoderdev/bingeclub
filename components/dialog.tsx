@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { logWatch } from "@/utils/data/actions";
 import { run, type FailReason } from "@/utils/data/run";
 import ActionError from "./actionError";
+import { LIKE_PATH } from "./icons";
 import { StarInput } from "./stars";
 import LogScope, { type LogSeason, type Scope } from "./logScope";
 
@@ -32,7 +33,7 @@ function LikeButton({ liked, setLiked }: { liked: boolean; setLiked: (l: boolean
     >
       <svg className={`${liked ? "" : "stroke-[0.5px] stroke-white/10"} group-hover:scale-105 transition-all group-active:scale-110 w-6 h-6`} viewBox="0 0 24 24" fill="currentColor">
         <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-        <path d="M6.979 3.074a6 6 0 0 1 4.988 1.425l.037 .033l.034 -.03a6 6 0 0 1 4.733 -1.44l.246 .036a6 6 0 0 1 3.364 10.008l-.18 .185l-.048 .041l-7.45 7.379a1 1 0 0 1 -1.313 .082l-.094 -.082l-7.493 -7.422a6 6 0 0 1 3.176 -10.215z" />
+        <path d={LIKE_PATH} />
       </svg>
     </button>
   );

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { rateShow, setShowChoices, setShowWatched, type ActionResult } from "@/utils/data/actions";
 import { run, type FailReason } from "@/utils/data/run";
 import ActionError from "./actionError";
+import { LIKE_PATH, SAVE_PATH } from "./icons";
 import ConfirmDialog from "./confirmDialog";
 import LogShowDialog, { type ShowLogSummary } from "./dialog";
 import { StarInput } from "./stars";
@@ -91,8 +92,8 @@ export function MainButtons({
           >
             <svg className={`${isSelected ? "" : "stroke-[0.5px] stroke-white/10"} sm:group-hover:scale-105 transition-all text-inherit group-hover:active:scale-110 w-14 h-14 sm:w-[2.7rem] sm:h-[2.7rem]`} width={44} height={44} viewBox="0 0 24 24" fill="currentColor">
               <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-              {label === "Save" && <path d="M14 2a5 5 0 0 1 5 5v14a1 1 0 0 1 -1.555 .832l-5.445 -3.63l-5.444 3.63a1 1 0 0 1 -1.55 -.72l-.006 -.112v-14a5 5 0 0 1 5 -5h4z" />}
-              {label === "Like" && <path d="M6.979 3.074a6 6 0 0 1 4.988 1.425l.037 .033l.034 -.03a6 6 0 0 1 4.733 -1.44l.246 .036a6 6 0 0 1 3.364 10.008l-.18 .185l-.048 .041l-7.45 7.379a1 1 0 0 1 -1.313 .082l-.094 -.082l-7.493 -7.422a6 6 0 0 1 3.176 -10.215z" />}
+              {label === "Save" && <path d={SAVE_PATH} />}
+              {label === "Like" && <path d={LIKE_PATH} />}
             </svg>
             <p className={`${isSelected ? "text-accent/90 rounded-sm" : "text-white/80"} text-xs self-stretch text-center`}>{label}</p>
           </button>

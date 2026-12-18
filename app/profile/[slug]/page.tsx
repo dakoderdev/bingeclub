@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Heart, MessageSquare } from "lucide-react";
 import { EyeIcon } from "@/components/watchButton";
+import { CommentIcon, LikeIcon, SaveIcon } from "@/components/icons";
 import LogoutButton from "@/components/logOutButton";
 import ProgressRing from "@/components/progressRing";
 import ProfileName from "@/components/profileName";
@@ -124,9 +124,9 @@ export default async function Page({ params }: PageProps) {
         <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <StatCard label="Watching" value={watchingShows.length} icon={<ProgressRing value={0.65} width={22} height={22} />} />
           <StatCard label="Finished" value={watchedShows.length} icon={<EyeIcon size={22} />} />
-          <StatCard label="Saved" value={savedShows.length} icon={<Bookmark size={22} />} />
-          <StatCard label="Liked" value={likedShows.length} icon={<Heart size={22} />} />
-          <StatCard label="Reviews" value={reviews.length} icon={<MessageSquare size={22} />} />
+          <StatCard label="Saved" value={savedShows.length} icon={<SaveIcon size={22} />} />
+          <StatCard label="Liked" value={likedShows.length} icon={<LikeIcon size={22} />} />
+          <StatCard label="Reviews" value={reviews.length} icon={<CommentIcon size={22} />} />
         </section>
 
         <div className="grid lg:grid-cols-[1fr_22rem] gap-8 items-start">
