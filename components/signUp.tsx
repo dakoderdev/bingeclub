@@ -7,7 +7,6 @@ export default function SignUp() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
 
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -18,28 +17,15 @@ export default function SignUp() {
     setLoading(true);
     setError(null);
 
-    const { error, signedIn } = await signUp(username, email, password);
-
-    if (error) setError(error);
-    else if (signedIn) {
-      router.push("/");
-      router.refresh();
+    const error = await signUp(username, email, password);
+    if (error) {
+      setError(error);
+      setLoading(false);
       return;
-    } else setSuccess(true);
-
-    setLoading(false);
+    }
+    router.push("/");
+    router.refresh();
   };
-
-  if (success) {
-    return (
-      <div className="flex items-center justify-center">
-        <div className="border border-white/10 rounded-2xl p-10 flex flex-col items-center gap-3 max-w-xs w-full text-center">
-          <p className="text-white text-sm">Check your email to confirm your account.</p>
-          <p className="text-white/40 text-xs">{email}</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="flex flex-col items-stretch gap-8 w-full max-w-xs">

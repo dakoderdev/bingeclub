@@ -3,7 +3,7 @@ import ShowDetailAside from "@/components/showDetailAside";
 import Tab from "@/components/tab";
 import Reviews from "@/components/reviews";
 import { getShowActivity, getShowById } from "@/utils/data/shows";
-import { POSTER_FALLBACK, toStringArray } from "@/utils/show";
+import { POSTER_FALLBACK } from "@/utils/show";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -11,23 +11,19 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
-  const { data: show } = await getShowById(parseInt(slug));
-  
+  const show = await getShowById(Number(slug));
+
   return {
     title: show?.name || "Show",
   };
 }
 
-export function StreamingSites({ streamingSites }: { streamingSites: string[] }) {
-  const toFileName = (name: string) => name.toLowerCase().replace(/ /g, "_");
-
+function StreamingSites({ streamingSites }: { streamingSites: { name: string; logo: string | null }[] }) {
 return (
     <article className={`${streamingSites.length > 0 ? "block" : "hidden"} self-stretch border-white/10 border-l sm:border sm:self-stretch text-white pl-2 sm:p-2 sm:rounded-2xl justify-center w-fit sm:w-full max-w-80 gap-2 flex flex-col`}>
       <p className="font-medium hidden sm:block font-inter p-1 pb-2 border-b border-white/10 opacity-60">Where to watch</p>
       <div className="flex justify-center sm:justify-start gap-1.5">
-        {streamingSites.map((site, index) => (
-          <Image key={index} className=" sm:rounded-lg rounded-md w-5 h-5 sm:w-10 sm:h-10" src={`/streaming_sites/${toFileName(site)}.png`} alt={`${site} Logo`} width={40} height={40} sizes="40px" />
-        ))}
+        {streamingSites.flatMap((site) => (site.logo ? [<Image key={site.name} className=" sm:rounded-lg rounded-md w-5 h-5 sm:w-10 sm:h-10" src={site.logo} alt={`${site.name} logo`} title={site.name} width={40} height={40} sizes="40px" />] : []))}
       </div>
     </article>
   );
@@ -35,14 +31,14 @@ return (
 
 export default async function Page({ params }: PageProps) {
   const { slug } = await params;
-  const showId = parseInt(slug);
-  const { data: show } = await getShowById(showId);
+  const showId = Number(slug);
+  const show = await getShowById(showId);
   if (!show) return <div>Show not found</div>;
 
   const activity = await getShowActivity(showId);
 
   const userChoices = activity.choices;
-  const userRating = activity.review?.rating ?? null;
+  const userRating = activity.rating;
   const usersAverageRating = activity.averageRating;
   const truncatedAverageRating = Math.floor((usersAverageRating / 2) * 10) / 10;
 
@@ -83,7 +79,7 @@ export default async function Page({ params }: PageProps) {
               <span className="text-xs opacity-40 text-inter text-center">{counts.liked}</span>
             </div>
           </article>
-          <StreamingSites streamingSites={toStringArray(show.streaming_sites)} />
+          <StreamingSites streamingSites={show.providers} />
         </div>
       </section>
       <section>
@@ -106,8 +102,8 @@ export default async function Page({ params }: PageProps) {
               <span className="bg-white opacity-80 text-black rounded-full py-0.5 px-3 text-xs">{show.ongoing ? "Ongoing" : "Completed"}</span>
               <span className={`${show.age_rating ? "block" : "hidden"} bg-white opacity-80 text-black rounded-full py-0.5 px-3 text-xs`}>{show.age_rating}</span>
             </div>
-            <h2 className="text-wrap text-lg opacity-80">{show?.description ?? "No description"}</h2>
-            <Tab show={{ cast: toStringArray(show.cast), crew: toStringArray(show.crew) }} />
+            <h2 className="text-wrap text-lg opacity-80">{show.description ?? "No description"}</h2>
+            <Tab show={{ cast: show.cast, crew: show.crew }} />
           </div>
           <ShowDetailAside
             showId={show.show_id}
@@ -115,11 +111,11 @@ export default async function Page({ params }: PageProps) {
               show_id: show.show_id,
               name: show.name,
               img_vertical: show.img_vertical ?? POSTER_FALLBACK,
-              seasons: show.seasons ?? 1,
+              seasons: Math.max(show.seasons, 1),
             }}
             userChoices={userChoices}
             userRating={userRating}
-            initialReview={activity.review}
+            initialReview={activity.rating === null ? null : { rating: activity.rating, comment: null }}
           />
         </article>
         <Reviews showId={show.show_id} />

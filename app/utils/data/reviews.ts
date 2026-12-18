@@ -1,73 +1,78 @@
+import "server-only";
 import { cache } from "react";
-import { db } from "./db";
+import { and, desc, eq, isNotNull, type SQL } from "drizzle-orm";
+import { database } from "../db";
+import { diaryEntries, profiles, shows } from "../db/schema";
+import { imageUrl } from "../tmdb/client";
 
-type GetReviews = {
-  isComment: boolean;
-  limit: number;
-  uniquePerUser?: boolean;
-};
+// A review is a diary entry with written text.
 
-/** Newest reviews across all shows. */
-export const getReviews = cache(async ({ isComment, limit, uniquePerUser = false }: GetReviews) => {
-  const supabase = await db();
+async function selectReviews(where: SQL | undefined, limit?: number) {
+  const query = database()
+    .select({
+      id: diaryEntries.id,
+      userId: diaryEntries.userId,
+      rating: diaryEntries.rating,
+      comment: diaryEntries.review,
+      createdAt: diaryEntries.createdAt,
+      username: profiles.username,
+      avatarUrl: profiles.avatarUrl,
+      showId: shows.tmdbId,
+      showName: shows.name,
+      posterPath: shows.posterPath,
+      firstAirDate: shows.firstAirDate,
+    })
+    .from(diaryEntries)
+    .innerJoin(profiles, eq(profiles.userId, diaryEntries.userId))
+    .innerJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
+    .where(and(isNotNull(diaryEntries.review), where))
+    .orderBy(desc(diaryEntries.createdAt));
+  const rows = limit === undefined ? await query : await query.limit(limit);
 
-  const query = supabase
-    .from("reviews")
-    .select("id, show_id, user_id, rating, comment, users(username, profile_picture), shows(name)")
-    .order("created_at", { ascending: false })
-    .limit(uniquePerUser ? limit * 4 : limit);
+  return rows.map((r) => ({
+    id: r.id,
+    show_id: r.showId,
+    user_id: r.userId,
+    rating: r.rating ?? 0,
+    comment: r.comment,
+    created_at: r.createdAt.toISOString(),
+    users: { username: r.username, profile_picture: r.avatarUrl },
+    shows: { show_id: r.showId, name: r.showName, img_vertical: imageUrl(r.posterPath), release_year: r.firstAirDate ? Number(r.firstAirDate.slice(0, 4)) : null },
+  }));
+}
 
-  const { data } = isComment ? await query.filter("comment", "not.is", null) : await query;
+export type Review = Awaited<ReturnType<typeof selectReviews>>[number];
 
-  if (!data || !uniquePerUser) return data || [];
-
-  const seenUserIds = new Set<string>();
-  return data
-    .filter((review) => {
-      if (seenUserIds.has(review.user_id)) return false;
-      seenUserIds.add(review.user_id);
+/** Newest reviews across all shows, optionally one per user. */
+export const getReviews = cache(async ({ limit, uniquePerUser = false }: { limit: number; uniquePerUser?: boolean }) => {
+  const rows = await selectReviews(undefined, uniquePerUser ? limit * 4 : limit);
+  if (!uniquePerUser) return rows;
+  const seen = new Set<string>();
+  return rows
+    .filter((r) => {
+      if (seen.has(r.user_id)) return false;
+      seen.add(r.user_id);
       return true;
     })
     .slice(0, limit);
 });
 
 /** The few newest reviews shown on a show's page. */
-export async function getShowReviewsPreview(showId: number) {
-  const supabase = await db();
-  const { data } = await supabase.from("reviews").select("id, rating, comment, users(username, profile_picture)").eq("show_id", showId).limit(4).order("created_at", { ascending: false });
-  return data ?? [];
+export function getShowReviewsPreview(showId: number) {
+  return selectReviews(eq(diaryEntries.showId, showId), 4);
 }
 
-/** Every written review of a show, newest first. */
-export async function getShowReviews(showId: number) {
-  const supabase = await db();
-  const { data } = await supabase.from("reviews").select("id, rating, comment, created_at, users(username, profile_picture)").eq("show_id", showId).filter("comment", "not.is", null).order("created_at", { ascending: false });
-  return data ?? [];
+/** Every review of a show, newest first. */
+export function getShowReviews(showId: number) {
+  return selectReviews(eq(diaryEntries.showId, showId));
+}
+
+/** A user's newest reviews. */
+export function getUserReviews(userId: string, limit: number) {
+  return selectReviews(eq(diaryEntries.userId, userId), limit);
 }
 
 export async function getReviewById(id: number) {
-  const supabase = await db();
-  const { data } = await supabase
-    .from("reviews")
-    .select(
-      `
-    id,
-    rating,
-    comment,
-    created_at,
-    users:user_id (
-      username,
-      profile_picture
-    ),
-    shows:show_id (
-      show_id,
-      name,
-      img_vertical,
-      release_year
-    )
-  `,
-    )
-    .eq("id", id)
-    .single();
-  return data;
+  if (!Number.isInteger(id) || id <= 0) return null;
+  return (await selectReviews(eq(diaryEntries.id, id))).at(0) ?? null;
 }

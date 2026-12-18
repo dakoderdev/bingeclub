@@ -1,21 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getBrowseData } from "@/utils/data/shows";
+import { getBrowseShows, type ShowCard } from "@/utils/data/shows";
 import { POSTER_FALLBACK } from "@/utils/show";
 
-type Show = {
-  show_id: number;
-  name: string;
-  img_vertical: string | null;
-  release_year: number | null;
-};
+type Show = ShowCard;
 
 type ShowListProps = {
   shows: Show[],
   timeframe: string;
 };
 
-export function ShowListAll({ shows, timeframe = "this week" }: ShowListProps) {
+function ShowListAll({ shows, timeframe = "this week" }: ShowListProps) {
   let modifiedTimeframe = timeframe.replaceAll("-", " ");
   modifiedTimeframe = modifiedTimeframe === "all time" ? "of all time" : modifiedTimeframe;
   return (
@@ -49,103 +44,42 @@ export function ShowListAll({ shows, timeframe = "this week" }: ShowListProps) {
   );
 }
 
-type Filters = {
-  q: string | null;
-  year: string | null;
-  rating: string | null;
-  popular: string | null;
-};
-
 type PageProps = {
-  searchParams?: Record<string, string | string[] | undefined>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-function getFilters(
-  searchParams: Record<string, string | string[] | undefined> | undefined
-): Filters {
-  const get = (v: string | string[] | undefined) =>
-    Array.isArray(v) ? v[0] : v ?? null;
+const POPULAR_DAYS: Partial<Record<string, number>> = { "this-week": 7, "this-month": 30, "this-year": 365 };
 
+function readFilters(params: Record<string, string | string[] | undefined>) {
+  const get = (key: string) => {
+    const value = params[key];
+    return (Array.isArray(value) ? value[0] : value) ?? null;
+  };
+  const number = (key: string) => {
+    const value = Number(get(key) ?? NaN);
+    return Number.isFinite(value) ? value : null;
+  };
+  const popular = get("popular");
+  const days = popular ? POPULAR_DAYS[popular] : undefined;
   return {
-    q: get(searchParams?.q),
-    year: get(searchParams?.year),
-    rating: get(searchParams?.rating),
-    popular: get(searchParams?.popular),
+    popular,
+    filters: {
+      q: get("q")?.trim() || null,
+      decade: number("year"),
+      minStars: number("rating"),
+      since: days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null,
+      popular: popular !== null,
+    },
   };
-}
-
-function getFromDate(popular: string | null) {
-  if (!popular) return null;
-
-  const map: Record<string, number> = {
-    "this-week": 7,
-    "this-month": 30,
-    "this-year": 365,
-  };
-
-  const days = map[popular];
-  if (!days) return null;
-
-  const d = new Date();
-  d.setDate(d.getDate() - days);
-  return d.toISOString();
 }
 
 export default async function Page({ searchParams }: PageProps) {
-  const resolvedSearchParams = await searchParams;
-  const filters = getFilters(resolvedSearchParams);
-
-  const fromDate = getFromDate(filters.popular);
-  const { shows, ratings, interactions } = await getBrowseData(fromDate);
-
-  const ratingMap = ratings.reduce((acc, r) => {
-    const current = acc[r.show_id] ?? { sum: 0, count: 0 };
-    current.sum += r.rating;
-    current.count += 1;
-    acc[r.show_id] = current;
-    return acc;
-  }, {} as Partial<Record<number, { sum: number; count: number }>>);
-
-  const popularityMap = interactions.reduce((acc, r) => {
-    if (r.show_id !== null) acc[r.show_id] = (acc[r.show_id] ?? 0) + 1;
-    return acc;
-  }, {} as Partial<Record<number, number>>);
-
-  let result = [...shows];
-
-  if (filters.q) {
-    const query = filters.q.toLowerCase();
-    result = result.filter((s) =>
-      s.name.toLowerCase().includes(query)
-    );
-  }
-
-  if (filters.popular) {
-    result.sort(
-      (a, b) =>
-        (popularityMap[b.show_id] ?? 0) -
-        (popularityMap[a.show_id] ?? 0)
-    );
-  }
-
-  if (filters.year) {
-    const base = Number(filters.year);
-    result = result.filter(
-      (s) => s.release_year !== null && s.release_year >= base && s.release_year < base + 10
-    );
-  }
-
-  if (filters.rating) {
-    const min = Number(filters.rating) * 2;
-    result = result.filter((s) => {
-      const r = ratingMap[s.show_id];
-      return r && r.sum / r.count >= min;
-    });
-  }
+  const { popular, filters } = readFilters(await searchParams);
+  const shows = await getBrowseShows(filters);
 
   return (
     <section className="flex justify-center items-center gap-4 w-full py-4 sm:px-12 md:px-17">
-      <ShowListAll shows={result} timeframe={filters.popular ?? "this week"} />
+      <ShowListAll shows={shows} timeframe={popular ?? "this week"} />
     </section>
   );
 }

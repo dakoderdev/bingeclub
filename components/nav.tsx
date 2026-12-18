@@ -1,6 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
-import { watchAccount } from "@/utils/auth/client";
+import { useAccount } from "@/utils/auth/client";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -8,27 +7,13 @@ import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 
 export function Account() {
   const router = useRouter();
-  const [userId, setUserId] = useState<string | null>(null);
-  const [profilePicture, setProfilePicture] = useState<string | null>(null);
-  const signedIn = userId !== null;
+  const account = useAccount();
 
-  useEffect(
-    () =>
-      watchAccount((account) => {
-        setUserId(account?.userId ?? null);
-        setProfilePicture(account?.profilePicture ?? null);
-      }),
-    [],
-  );
-
-  const goToProfile = () => {
-    if (userId) router.push(`/profile/${userId}`);
-  };
-
-  if (signedIn) {
+  if (account) {
+    const goToProfile = () => router.push(`/profile/${account.userId}`);
     return (
       <button type="button" className="items-center h-10 w-10" onClick={goToProfile}>
-        <Image src={profilePicture ?? DEFAULT_PROFILE_PICTURE} alt="User Avatar" width={32} height={32} sizes="32px" className="rounded-full w-full h-full object-cover ring ring-neutral-100/20" />
+        <Image src={account.image ?? DEFAULT_PROFILE_PICTURE} alt="User Avatar" width={32} height={32} sizes="32px" className="rounded-full w-full h-full object-cover ring ring-neutral-100/20" />
       </button>
     );
   }

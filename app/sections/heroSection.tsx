@@ -1,8 +1,8 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { hasSession } from "@/utils/auth/client";
+import { useEffect, useRef } from "react";
+import { useAccount } from "@/utils/auth/client";
 import { POSTER_FALLBACK } from "@/utils/show";
 interface HeroSectionProps {
   randomShows: Array<{ show_id: number; img_vertical: string | null }>;
@@ -12,7 +12,7 @@ const HERO_PHRASES = ["Keep track of shows you've watched!", "Save the shows tha
 
 export default function Header({ randomShows }: HeroSectionProps) {
   const phraseRef = useRef<HTMLHeadingElement>(null);
-  const [getStartedLink, setGetStartedLink] = useState("/auth/signup");
+  const getStartedLink = useAccount() ? "/shows" : "/auth/signup";
 
   useEffect(() => {
     const phraseChange = (opacity: number, y: number) => {
@@ -41,16 +41,6 @@ export default function Header({ randomShows }: HeroSectionProps) {
         phraseChange(1, 0);
       }, 560);
     }, 8000);
-
-    const checkUser = async () => {
-      if (await hasSession()) {
-        setGetStartedLink("/shows");
-      } else {
-        setGetStartedLink("/auth/signup");
-      }
-    };
-
-    void checkUser();
 
     return () => {
       clearInterval(intervalId);

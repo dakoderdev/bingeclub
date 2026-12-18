@@ -1,4 +1,4 @@
-import { getShows, getTop10Shows } from "@/utils/data/shows";
+import { getPopularShows, getShows } from "@/utils/data/shows";
 import { getReviews } from "@/utils/data/reviews";
 import ShowListTop10 from "@/components/showListTop10";
 import HeroSection from "./sections/heroSection";
@@ -22,8 +22,8 @@ const shuffleAndSlice = <T,>(array: T[], amount: number): T[] => {
 export default async function Page() {
   const [heroPool, top10Data, reviews] = await Promise.all([
     getShows(HERO_RANDOM_POOL),
-    getTop10Shows(),
-    getReviews({ isComment: true, limit: 3, uniquePerUser: true })
+    getPopularShows(10),
+    getReviews({ limit: 3, uniquePerUser: true })
   ]);
 
   const randomShows = shuffleAndSlice(heroPool, 3);
@@ -32,8 +32,8 @@ export default async function Page() {
     <>
       <HeroSection randomShows={randomShows} />
       <SponsorSection />
-      <ShowListTop10 bestShows={top10Data || []} />
-      <ReviewSection reviews={reviews || []} />
+      <ShowListTop10 bestShows={top10Data} />
+      <ReviewSection reviews={reviews} />
     </>
   );
 }

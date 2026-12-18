@@ -1,82 +1,112 @@
+import "server-only";
 import { cache } from "react";
-import { db, getCurrentUser } from "./db";
+import { and, count, countDistinct, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import { database } from "../db";
+import { diaryEntries, library, shows } from "../db/schema";
+import { REGION, TmdbError, discoverShows, fetchShow, imageUrl, popularShows, searchShows, trendingShows, type TmdbShowSummary } from "../tmdb/client";
+import { getCurrentUser } from "./db";
 
-export const getShows = cache(async (limit: number = 10) => {
-  const supabase = await db();
-  const { data } = await supabase.from("shows").select("show_id, img_vertical").limit(limit);
-  return data ?? [];
+export type ShowCard = { show_id: number; name: string; img_vertical: string | null; release_year: number | null };
+
+const year = (date: string | null | undefined) => (date ? Number(date.slice(0, 4)) : null);
+
+const fromTmdb = (s: TmdbShowSummary): ShowCard => ({ show_id: s.id, name: s.name, img_vertical: imageUrl(s.poster_path), release_year: year(s.first_air_date) });
+
+/** A pool of popular shows from TMDB, for the home page hero. */
+export const getShows = cache(async (limit: number = 10) => (await popularShows()).slice(0, limit).map(fromTmdb));
+
+/** Shows most logged by our users since a date, topped up from TMDB's popular list when there are too few. */
+export const getPopularShows = cache(async (limit: number, since: Date | null = null) => {
+  const logged = await database()
+    .select({ id: shows.tmdbId, name: shows.name, posterPath: shows.posterPath, firstAirDate: shows.firstAirDate })
+    .from(diaryEntries)
+    .innerJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
+    .where(since ? gte(diaryEntries.createdAt, since) : undefined)
+    .groupBy(shows.tmdbId)
+    .orderBy(desc(count()))
+    .limit(limit);
+
+  const result: ShowCard[] = logged.map((s) => ({ show_id: s.id, name: s.name, img_vertical: imageUrl(s.posterPath), release_year: year(s.firstAirDate) }));
+  if (result.length >= limit) return result;
+
+  const seen = new Set(result.map((s) => s.show_id));
+  const fill = (since ? await trendingShows() : await popularShows()).filter((s) => !seen.has(s.id)).map(fromTmdb);
+  return [...result, ...fill].slice(0, limit);
 });
 
+export type BrowseFilters = { q: string | null; decade: number | null; minStars: number | null; since: Date | null; popular: boolean };
+
+/** Shows for the browse page: a search, a filtered list, or the most popular. */
+export async function getBrowseShows({ q, decade, minStars, since, popular }: BrowseFilters) {
+  const inDecade = (s: ShowCard) => decade === null || (s.release_year !== null && s.release_year >= decade && s.release_year < decade + 10);
+  if (q) return (await searchShows(q)).map(fromTmdb).filter(inDecade);
+  if (popular && decade === null && minStars === null) return getPopularShows(40, since);
+  const results = await discoverShows({
+    fromYear: decade ?? undefined,
+    toYear: decade === null ? undefined : decade + 9,
+    minScore: minStars === null ? undefined : minStars * 2,
+  });
+  return results.map(fromTmdb);
+}
+
+/** Full show details from TMDB, or null when TMDB doesn't know the id. */
 export const getShowById = cache(async (id: number) => {
-  const supabase = await db();
-  return supabase.from("shows").select("*").eq("show_id", id).single();
-});
-
-export const getTop10Shows = cache(async () => {
-  const supabase = await db();
-  const { data } = await supabase
-    .from("most_watched_shows")
-    .select(
-      `
-    show_id,
-    watch_count,
-    shows!inner (
-      name,
-      img_vertical
-    )
-  `,
-    )
-    .limit(10);
-  return (data ?? []).flatMap((row) => (row.show_id === null ? [] : [{ ...row, show_id: row.show_id }]));
-});
-
-/** The most watched shows, in order. */
-export async function getPopularShows(limit: number) {
-  const supabase = await db();
-  const { data: watchedData } = await supabase.from("most_watched_shows").select("show_id, watch_count").order("watch_count", { ascending: false }).limit(limit);
-  const topShowIds = watchedData?.flatMap((r) => (r.show_id === null ? [] : [r.show_id])) ?? [];
-
-  const { data: popularShows } = await supabase.from("shows").select("show_id, name, img_vertical").in("show_id", topShowIds);
-  return topShowIds.map((id) => popularShows?.find((show) => show.show_id === id)).filter((s): s is NonNullable<typeof s> => s != null);
-}
-
-/** Shows, ratings and watch records for the browse page. */
-export async function getBrowseData(watchedSince: string | null) {
-  const supabase = await db();
-  const watched = supabase.from("show_interaction").select("show_id, created_at").eq("watched", true);
-
-  const [{ data: shows }, { data: ratings }, { data: interactions }] = await Promise.all([
-    supabase.from("shows").select("show_id, name, img_vertical, release_year").limit(48),
-    supabase.from("reviews").select("show_id, rating"),
-    watchedSince ? watched.gte("created_at", watchedSince) : watched,
-  ]);
-
-  return { shows: shows ?? [], ratings: ratings ?? [], interactions: interactions ?? [] };
-}
-
-/** Community counts for a show, plus the signed-in user's own choices and review. */
-export async function getShowActivity(showId: number) {
-  const supabase = await db();
-  const user = await getCurrentUser();
-  const countWhere = (column: "saved" | "watched" | "liked") => supabase.from("show_interaction").select("*", { count: "exact", head: true }).eq("show_id", showId).eq(column, true);
-
-  const [saved, watched, liked, interaction, review, average] = await Promise.all([
-    countWhere("saved"),
-    countWhere("watched"),
-    countWhere("liked"),
-    user ? supabase.from("show_interaction").select("saved, watched, liked").eq("show_id", showId).eq("user_id", user.id).single() : Promise.resolve({ data: null }),
-    user ? supabase.from("reviews").select("rating, comment").eq("show_id", showId).eq("user_id", user.id).single() : Promise.resolve({ data: null }),
-    supabase.from("show_avg_ratings").select("avg_rating").eq("show_id", showId).single(),
-  ]);
-
+  if (!Number.isInteger(id) || id <= 0) return null;
+  let show;
+  try {
+    show = await fetchShow(id);
+  } catch (error) {
+    if (error instanceof TmdbError && error.status === 404) return null;
+    throw error;
+  }
+  const directors = show.credits.crew.filter((c) => ["Director", "Executive Producer", "Creator"].includes(c.job));
   return {
-    counts: { saved: saved.count ?? 0, watched: watched.count ?? 0, liked: liked.count ?? 0 },
-    averageRating: average.data?.avg_rating ?? 0,
-    choices: {
-      saved: interaction.data?.saved ?? false,
-      watched: interaction.data?.watched ?? false,
-      liked: interaction.data?.liked ?? false,
-    },
-    review: review.data,
+    show_id: show.id,
+    name: show.name,
+    img_vertical: imageUrl(show.poster_path, 500),
+    release_year: year(show.first_air_date),
+    description: show.overview || null,
+    seasons: show.number_of_seasons,
+    ongoing: show.in_production,
+    age_rating: show.content_ratings.results.find((r) => r.iso_3166_1 === REGION)?.rating ?? null,
+    cast: show.credits.cast.slice(0, 20).map((c) => c.name),
+    crew: [...new Set(directors.map((c) => c.name))].slice(0, 20),
+    providers: (show["watch/providers"].results[REGION]?.flatrate ?? []).map((p) => ({ name: p.provider_name, logo: imageUrl(p.logo_path, 92) })),
+  };
+});
+
+/** Community counts for a show, plus the signed-in user's own choices and latest rating. */
+export async function getShowActivity(showId: number) {
+  const db = database();
+  const user = await getCurrentUser();
+  const showLevel = and(eq(diaryEntries.showId, showId), isNull(diaryEntries.seasonId), isNull(diaryEntries.episodeId), isNotNull(diaryEntries.rating));
+
+  const latestRatings = db
+    .selectDistinctOn([diaryEntries.userId], { rating: diaryEntries.rating })
+    .from(diaryEntries)
+    .where(showLevel)
+    .orderBy(diaryEntries.userId, desc(diaryEntries.createdAt))
+    .as("latest");
+
+  const [libraryRows, watchedRows, averageRows, own, ownWatch, ownRating] = await Promise.all([
+    db
+      .select({ saved: sql<number>`count(*) filter (where ${library.saved})`.mapWith(Number), liked: sql<number>`count(*) filter (where ${library.liked})`.mapWith(Number) })
+      .from(library)
+      .where(eq(library.showId, showId)),
+    db.select({ count: countDistinct(diaryEntries.userId) }).from(diaryEntries).where(eq(diaryEntries.showId, showId)),
+    db.select({ value: sql<number | null>`avg(${latestRatings.rating})`.mapWith((v: string | null) => (v === null ? null : Number(v))) }).from(latestRatings),
+    user ? db.select({ saved: library.saved, liked: library.liked }).from(library).where(and(eq(library.userId, user.id), eq(library.showId, showId))) : [],
+    user ? db.select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.userId, user.id), eq(diaryEntries.showId, showId))).limit(1) : [],
+    user ? db.select({ rating: diaryEntries.rating }).from(diaryEntries).where(and(showLevel, eq(diaryEntries.userId, user.id))).orderBy(desc(diaryEntries.createdAt)).limit(1) : [],
+  ]);
+
+  const libraryCounts = libraryRows.at(0);
+  const watched = watchedRows.at(0);
+  const average = averageRows.at(0);
+  return {
+    counts: { saved: libraryCounts?.saved ?? 0, watched: watched?.count ?? 0, liked: libraryCounts?.liked ?? 0 },
+    averageRating: average?.value ?? 0,
+    choices: { saved: own[0]?.saved ?? false, watched: ownWatch.length > 0, liked: own[0]?.liked ?? false },
+    rating: ownRating[0]?.rating ?? null,
   };
 }

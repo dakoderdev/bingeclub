@@ -1,17 +1,36 @@
+import "server-only";
 import { cache } from "react";
-import { cookies } from "next/headers";
-import { createClient } from "@/utils/supabase/server";
-
-/** Server-side database client for the current request. */
-export async function db() {
-  return createClient(await cookies());
-}
+import { eq } from "drizzle-orm";
+import { neonAuth } from "../auth/neonServer";
+import { database } from "../db";
+import { profiles } from "../db/schema";
 
 /** The signed-in user for this request, or null. */
 export const getCurrentUser = cache(async () => {
-  const supabase = await db();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
+  const { data } = await neonAuth.getSession();
+  return data?.user ?? null;
 });
+
+type User = NonNullable<Awaited<ReturnType<typeof getCurrentUser>>>;
+
+function baseUsername(user: User) {
+  const raw = user.name || user.email.split("@")[0] || "user";
+  return raw.toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 24) || "user";
+}
+
+/** Creates the user's profile the first time it's needed. Usernames get a number added when taken. */
+export async function ensureProfile(user: User) {
+  const db = database();
+  const existing = await db.select({ userId: profiles.userId }).from(profiles).where(eq(profiles.userId, user.id));
+  if (existing.length > 0) return;
+
+  const base = baseUsername(user);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const username = attempt === 0 ? base : `${base}${Math.floor(1000 + Math.random() * 9000).toString()}`;
+    const inserted = await db.insert(profiles).values({ userId: user.id, username, avatarUrl: user.image ?? null }).onConflictDoNothing().returning({ userId: profiles.userId });
+    if (inserted.length > 0) return;
+    const created = await db.select({ userId: profiles.userId }).from(profiles).where(eq(profiles.userId, user.id));
+    if (created.length > 0) return;
+  }
+  throw new Error("Couldn't pick a free username");
+}

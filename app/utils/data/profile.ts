@@ -1,30 +1,52 @@
+import "server-only";
 import { cache } from "react";
-import { db, getCurrentUser } from "./db";
+import { and, desc, eq, max } from "drizzle-orm";
+import { database } from "../db";
+import { diaryEntries, library, profiles, shows } from "../db/schema";
+import { imageUrl } from "../tmdb/client";
+import { ensureProfile, getCurrentUser } from "./db";
+import { getUserReviews } from "./reviews";
+import type { ShowCard } from "./shows";
+
+const card = (s: { id: number; name: string; posterPath: string | null; firstAirDate: string | null }): ShowCard => ({
+  show_id: s.id,
+  name: s.name,
+  img_vertical: imageUrl(s.posterPath),
+  release_year: s.firstAirDate ? Number(s.firstAirDate.slice(0, 4)) : null,
+});
+
+const showColumns = { id: shows.tmdbId, name: shows.name, posterPath: shows.posterPath, firstAirDate: shows.firstAirDate };
 
 export const getProfileData = cache(async (userId: string) => {
-  const supabase = await db();
+  const db = database();
   const viewer = await getCurrentUser();
+  // Your own profile exists as soon as you look at it.
+  if (viewer?.id === userId) await ensureProfile(viewer);
 
-  const [profileRes, interactionsRes, reviewsRes] = await Promise.all([
-    supabase.from("users").select("username, profile_picture, created_at").eq("user_id", userId).single(),
-    supabase
-      .from("show_interaction")
-      .select("saved, watched, liked, created_at, shows(show_id, name, img_vertical)")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false }),
-    supabase
-      .from("reviews")
-      .select("id, rating, comment, created_at, shows(show_id, name, img_vertical)")
-      .eq("user_id", userId)
-      .filter("comment", "not.is", null)
-      .order("created_at", { ascending: false })
-      .limit(6),
+  const [profiles_, watched, shelf, reviews] = await Promise.all([
+    db.select().from(profiles).where(eq(profiles.userId, userId)),
+    db
+      .select(showColumns)
+      .from(diaryEntries)
+      .innerJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
+      .where(eq(diaryEntries.userId, userId))
+      .groupBy(shows.tmdbId)
+      .orderBy(desc(max(diaryEntries.createdAt))),
+    db
+      .select({ ...showColumns, saved: library.saved, liked: library.liked })
+      .from(library)
+      .innerJoin(shows, eq(shows.tmdbId, library.showId))
+      .where(and(eq(library.userId, userId))),
+    getUserReviews(userId, 6),
   ]);
 
+  const profile = profiles_.at(0);
   return {
     viewerId: viewer?.id ?? null,
-    profile: profileRes.data,
-    interactions: interactionsRes.data ?? [],
-    reviews: reviewsRes.data ?? [],
+    profile: profile ? { username: profile.username, profile_picture: profile.avatarUrl, created_at: profile.createdAt.toISOString() } : null,
+    watched: watched.map(card),
+    saved: shelf.filter((s) => s.saved).map(card),
+    liked: shelf.filter((s) => s.liked).map(card),
+    reviews,
   };
 });

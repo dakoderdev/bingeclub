@@ -1,6 +1,11 @@
 "use server";
 
-import { db, getCurrentUser } from "./db";
+import { and, desc, eq, isNull } from "drizzle-orm";
+import { database } from "../db";
+import { diaryEntries, library, seasons } from "../db/schema";
+import { fetchShow } from "../tmdb/client";
+import { ensureSeason, ensureShow } from "./catalog";
+import { ensureProfile, getCurrentUser } from "./db";
 
 export type ActionResult = { ok: true } | { ok: false; reason: "signed-out" | "invalid" | "failed" | "review-failed" };
 
@@ -9,39 +14,56 @@ const MAX_COMMENT_LENGTH = 10_000;
 const isId = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 0;
 const isRating = (value: unknown, min: number): value is number => typeof value === "number" && Number.isInteger(value) && value >= min && value <= 10;
 const isBool = (value: unknown): value is boolean => typeof value === "boolean";
-const isDate = (value: unknown) => typeof value === "string" && !Number.isNaN(Date.parse(value));
+const isDate = (value: unknown): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value));
+
+/** The signed-in user, with their profile and the show's row in place. */
+async function prepare(showId: number) {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  await Promise.all([ensureProfile(user), ensureShow(showId)]);
+  return user;
+}
+
+const showLevel = (userId: string, showId: number) => and(eq(diaryEntries.userId, userId), eq(diaryEntries.showId, showId), isNull(diaryEntries.seasonId), isNull(diaryEntries.episodeId));
 
 type Choices = { saved: boolean; watched: boolean; liked: boolean };
 
-/** Saves the signed-in user's Save / Watched / Like choices for a show. */
+/**
+ * Saves Save / Watched / Like for a show. Turning Watched on adds an undated entry;
+ * turning it off removes the entries without a written review.
+ */
 export async function setShowChoices(showId: number, choices: Choices): Promise<ActionResult> {
   if (!isId(showId) || !isBool(choices.saved) || !isBool(choices.watched) || !isBool(choices.liked)) return { ok: false, reason: "invalid" };
-  const user = await getCurrentUser();
+  const user = await prepare(showId);
   if (!user) return { ok: false, reason: "signed-out" };
 
-  const supabase = await db();
-  const { error } = await supabase
-    .from("show_interaction")
-    .upsert({ show_id: showId, user_id: user.id, saved: choices.saved, watched: choices.watched, liked: choices.liked }, { onConflict: "show_id,user_id" });
-  if (error) {
-    console.error("setShowChoices:", error.message);
-    return { ok: false, reason: "failed" };
-  }
+  await database().transaction(async (tx) => {
+    await tx
+      .insert(library)
+      .values({ userId: user.id, showId, saved: choices.saved, liked: choices.liked })
+      .onConflictDoUpdate({ target: [library.userId, library.showId], set: { saved: choices.saved, liked: choices.liked } });
+
+    const mine = and(eq(diaryEntries.userId, user.id), eq(diaryEntries.showId, showId));
+    if (!choices.watched) {
+      await tx.delete(diaryEntries).where(and(mine, isNull(diaryEntries.review)));
+      return;
+    }
+    const existing = await tx.select({ id: diaryEntries.id }).from(diaryEntries).where(mine).limit(1);
+    if (existing.length === 0) await tx.insert(diaryEntries).values({ userId: user.id, showId });
+  });
   return { ok: true };
 }
 
-/** Saves the signed-in user's star rating (1 to 10 half-stars) for a show. */
+/** Sets the rating (1 to 10 half-stars) on the user's latest entry for the show, or adds an undated one. */
 export async function rateShow(showId: number, rating: number): Promise<ActionResult> {
   if (!isId(showId) || !isRating(rating, 1)) return { ok: false, reason: "invalid" };
-  const user = await getCurrentUser();
+  const user = await prepare(showId);
   if (!user) return { ok: false, reason: "signed-out" };
 
-  const supabase = await db();
-  const { error } = await supabase.from("reviews").upsert({ show_id: showId, user_id: user.id, rating }, { onConflict: "show_id,user_id" });
-  if (error) {
-    console.error("rateShow:", error.message);
-    return { ok: false, reason: "failed" };
-  }
+  const db = database();
+  const latest = (await db.select({ id: diaryEntries.id }).from(diaryEntries).where(showLevel(user.id, showId)).orderBy(desc(diaryEntries.createdAt)).limit(1)).at(0);
+  if (latest) await db.update(diaryEntries).set({ rating }).where(eq(diaryEntries.id, latest.id));
+  else await db.insert(diaryEntries).values({ userId: user.id, showId, rating });
   return { ok: true };
 }
 
@@ -55,7 +77,10 @@ type WatchLog = {
   seasonsWatched: number[] | null;
 };
 
-/** Marks a show watched and, when there is a rating or comment, saves the review. */
+/**
+ * Adds a new diary entry for a watch or rewatch. Watching only some seasons adds one entry
+ * per season, with the rating and review on the last one.
+ */
 export async function logWatch(log: WatchLog): Promise<ActionResult> {
   const valid =
     isId(log.showId) &&
@@ -64,37 +89,32 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
     isRating(log.rating, 0) &&
     (log.comment === null || (typeof log.comment === "string" && log.comment.length <= MAX_COMMENT_LENGTH)) &&
     (log.watchedAt === null || isDate(log.watchedAt)) &&
-    (log.seasonsWatched === null || (Array.isArray(log.seasonsWatched) && log.seasonsWatched.every(isId)));
+    (log.seasonsWatched === null || (Array.isArray(log.seasonsWatched) && log.seasonsWatched.length <= 100 && log.seasonsWatched.every(isId)));
   if (!valid) return { ok: false, reason: "invalid" };
 
-  const user = await getCurrentUser();
+  const user = await prepare(log.showId);
   if (!user) return { ok: false, reason: "signed-out" };
 
-  const supabase = await db();
-  const { error: interactionError } = await supabase
-    .from("show_interaction")
-    .upsert({ show_id: log.showId, user_id: user.id, saved: log.saved, watched: true, liked: log.liked }, { onConflict: "show_id,user_id" });
-  if (interactionError) {
-    console.error("logWatch:", interactionError.message);
-    return { ok: false, reason: "failed" };
-  }
+  const { number_of_seasons } = await fetchShow(log.showId);
+  const picked = [...new Set(log.seasonsWatched ?? [])].filter((n) => n <= number_of_seasons).sort((a, b) => a - b);
+  const wholeShow = picked.length === 0 || picked.length >= number_of_seasons;
+  if (!wholeShow) await Promise.all(picked.map((n) => ensureSeason(log.showId, n)));
 
-  if (log.rating > 0 || log.comment !== null) {
-    const { error: reviewError } = await supabase.from("reviews").upsert(
-      {
-        show_id: log.showId,
-        user_id: user.id,
-        rating: log.rating,
-        comment: log.comment,
-        watched_at: log.watchedAt,
-        seasons_watched: log.seasonsWatched,
-      },
-      { onConflict: "show_id,user_id" },
-    );
-    if (reviewError) {
-      console.error("logWatch:", reviewError.message);
-      return { ok: false, reason: "review-failed" };
-    }
-  }
+  const db = database();
+  const seasonIds = wholeShow
+    ? []
+    : (await db.select({ id: seasons.tmdbId, number: seasons.number }).from(seasons).where(eq(seasons.showId, log.showId))).filter((s) => picked.includes(s.number)).sort((a, b) => a.number - b.number).map((s) => s.id);
+
+  const base = { userId: user.id, showId: log.showId, watchedOn: log.watchedAt?.slice(0, 10) ?? null };
+  const verdict = { rating: log.rating > 0 ? log.rating : null, review: log.comment?.trim() || null };
+  const entries = wholeShow ? [{ ...base, ...verdict }] : seasonIds.map((seasonId, i) => ({ ...base, seasonId, ...(i === seasonIds.length - 1 ? verdict : {}) }));
+
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(library)
+      .values({ userId: user.id, showId: log.showId, saved: log.saved, liked: log.liked })
+      .onConflictDoUpdate({ target: [library.userId, library.showId], set: { saved: log.saved, liked: log.liked } });
+    await tx.insert(diaryEntries).values(entries);
+  });
   return { ok: true };
 }

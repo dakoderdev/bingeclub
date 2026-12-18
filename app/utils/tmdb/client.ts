@@ -1,8 +1,10 @@
 import "server-only";
 
 const API = "https://api.themoviedb.org/3";
-
 const HOUR = 60 * 60;
+
+/** Country used for age ratings and streaming providers. */
+export const REGION = "US";
 
 export type TmdbShowSummary = {
   id: number;
@@ -13,11 +15,17 @@ export type TmdbShowSummary = {
 
 export type TmdbSeasonSummary = { id: number; name: string; season_number: number; episode_count: number };
 
+type Provider = { provider_id: number; provider_name: string; logo_path: string };
+
 export type TmdbShow = TmdbShowSummary & {
   overview: string;
   status: string;
-  genres: { id: number; name: string }[];
+  in_production: boolean;
+  number_of_seasons: number;
   seasons: TmdbSeasonSummary[];
+  credits: { cast: { name: string }[]; crew: { name: string; job: string }[] };
+  content_ratings: { results: { iso_3166_1: string; rating: string }[] };
+  "watch/providers": { results: Partial<Record<string, { flatrate?: Provider[] }>> };
 };
 
 export type TmdbSeason = {
@@ -29,6 +37,16 @@ export type TmdbSeason = {
 
 type Page = { results: TmdbShowSummary[] };
 
+/** Thrown when TMDB answers with an error status. */
+export class TmdbError extends Error {
+  constructor(
+    readonly path: string,
+    readonly status: number,
+  ) {
+    super(`TMDB ${path} failed with ${status.toString()}`);
+  }
+}
+
 async function get<T>(path: string, revalidate: number, params: Record<string, string> = {}): Promise<T> {
   const token = process.env.TMDB_TOKEN;
   if (!token) throw new Error("TMDB_TOKEN is not set");
@@ -36,7 +54,7 @@ async function get<T>(path: string, revalidate: number, params: Record<string, s
   const url = new URL(API + path);
   url.search = new URLSearchParams(params).toString();
   const response = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, next: { revalidate } });
-  if (!response.ok) throw new Error(`TMDB ${path} failed with ${response.status.toString()}`);
+  if (!response.ok) throw new TmdbError(path, response.status);
   // Trusted to match TMDB's documented shape; not validated at runtime.
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
   const body: T = await response.json();
@@ -51,14 +69,28 @@ export async function popularShows() {
   return (await get<Page>("/tv/popular", 6 * HOUR)).results;
 }
 
+export async function trendingShows() {
+  return (await get<Page>("/trending/tv/week", 6 * HOUR)).results;
+}
+
+/** Popular shows filtered by first-air year range and minimum TMDB score (0 to 10). */
+export async function discoverShows({ fromYear, toYear, minScore }: { fromYear?: number; toYear?: number; minScore?: number }) {
+  const params: Record<string, string> = { sort_by: "popularity.desc" };
+  if (fromYear !== undefined) params["first_air_date.gte"] = `${fromYear.toString()}-01-01`;
+  if (toYear !== undefined) params["first_air_date.lte"] = `${toYear.toString()}-12-31`;
+  if (minScore !== undefined) Object.assign(params, { "vote_average.gte": minScore.toString(), "vote_count.gte": "100" });
+  return (await get<Page>("/discover/tv", 6 * HOUR, params)).results;
+}
+
+/** Show details with cast, crew, age ratings and streaming providers. */
 export function fetchShow(id: number) {
-  return get<TmdbShow>(`/tv/${id.toString()}`, HOUR);
+  return get<TmdbShow>(`/tv/${id.toString()}`, HOUR, { append_to_response: "credits,content_ratings,watch/providers" });
 }
 
 export function fetchSeason(showId: number, seasonNumber: number) {
   return get<TmdbSeason>(`/tv/${showId.toString()}/season/${seasonNumber.toString()}`, HOUR);
 }
 
-export function posterUrl(path: string | null, width: 185 | 342 | 500 = 342) {
+export function imageUrl(path: string | null, width: 92 | 185 | 342 | 500 = 342) {
   return path ? `https://image.tmdb.org/t/p/w${width.toString()}${path}` : null;
 }

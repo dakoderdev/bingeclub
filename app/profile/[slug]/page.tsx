@@ -5,49 +5,16 @@ import LogoutButton from "@/components/logOutButton";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getProfileData } from "@/utils/data/profile";
 import { StarDisplay } from "@/components/stars";
+import type { Review } from "@/utils/data/reviews";
+import type { ShowCard } from "@/utils/data/shows";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
-type ShowSummary = {
-  show_id: number;
-  name: string;
-  img_vertical: string | null;
-};
+type ShowSummary = ShowCard;
 
-type InteractionRow = {
-  saved: boolean | null;
-  watched: boolean | null;
-  liked: boolean | null;
-  created_at: string;
-  shows: ShowSummary | ShowSummary[] | null;
-};
-
-type ReviewRow = {
-  id: number;
-  rating: number;
-  comment: string | null;
-  created_at: string;
-  shows: ShowSummary | ShowSummary[] | null;
-};
-
-function firstRelation<T>(value: T | T[] | null): T | null {
-  return Array.isArray(value) ? (value[0] ?? null) : value;
-}
-
-function uniqueShows(rows: InteractionRow[], key: "saved" | "watched" | "liked") {
-  const seen = new Set<number>();
-  return rows
-    .filter((row) => row[key])
-    .map((row) => firstRelation(row.shows))
-    .filter((show): show is ShowSummary => Boolean(show?.show_id))
-    .filter((show) => {
-      if (seen.has(show.show_id)) return false;
-      seen.add(show.show_id);
-      return true;
-    });
-}
+type ReviewRow = Review;
 
 function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
   return (
@@ -97,8 +64,7 @@ function ShowShelf({ title, shows, emptyText }: { title: string; shows: ShowSumm
 }
 
 function ReviewCard({ review }: { review: ReviewRow }) {
-  const show = firstRelation(review.shows);
-  if (!show) return null;
+  const show = review.shows;
 
   return (
     <Link href={`/shows/${show.show_id}/reviews/${review.id}`} className="border border-white/10 bg-neutral-900/35 hover:bg-neutral-900/55 rounded-2xl p-4 transition-colors flex gap-4">
@@ -127,15 +93,12 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function Page({ params }: PageProps) {
   const { slug } = await params;
-  const { viewerId, profile, interactions, reviews } = await getProfileData(slug);
+  const { viewerId, profile, watched: watchedShows, saved: savedShows, liked: likedShows, reviews } = await getProfileData(slug);
 
   if (!profile) {
     return <div className="min-h-dvh grid place-items-center text-white/70">Profile not found</div>;
   }
 
-  const watchedShows = uniqueShows(interactions, "watched");
-  const savedShows = uniqueShows(interactions, "saved");
-  const likedShows = uniqueShows(interactions, "liked");
   const joinedDate = new Date(profile.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
   const isOwnProfile = viewerId === slug;
 

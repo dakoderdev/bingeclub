@@ -4,18 +4,7 @@ import Link from "next/link";
 import { useState, useMemo } from "react";
 import { POSTER_FALLBACK } from "@/utils/show";
 
-type ShowRow = { name: string; img_vertical: string | null };
-
-type ShowItem = {
-  show_id: number;
-  watch_count: number | null;
-  /** Supabase may type embedded relations as an object or a one-element array. */
-  shows: ShowRow | ShowRow[];
-};
-
-function resolveShow(shows: ShowRow | ShowRow[]): ShowRow {
-  return Array.isArray(shows) ? shows[0]! : shows;
-}
+type ShowItem = { show_id: number; name: string; img_vertical: string | null };
 
 type ShowListProps = {
   bestShows: ShowItem[];
@@ -43,7 +32,7 @@ export default function ShowListTop10({ bestShows }: ShowListProps) {
             <div key={groupIndex} className="grid grid-cols-2 gap-2">
               {group.map((item, index) => {
                 const globalIndex = groupIndex * 4 + index;
-                const showData = resolveShow(item.shows);
+                const showData = item;
                 return (
                   <Link key={item.show_id} href={`/shows/${item.show_id}`} className="group relative cursor-pointer w-full aspect-[2/3] shadow-md shadow-black/30 rounded-2xl overflow-hidden before:inset-0 before:absolute before:pointer-events-none before:ring-0 before:sm:ring-2 before:ring-inset before:ring-white/10 before:bg-linear-30 before:from-black/60 before:to-transparent before:to-70% before:rounded-2xl">
                     <Image src={showData.img_vertical ?? POSTER_FALLBACK} width={256} height={384} sizes="256px" alt={showData.name} className="object-cover w-full h-full" />
@@ -71,7 +60,7 @@ export default function ShowListTop10({ bestShows }: ShowListProps) {
                 <div key={groupIndex} className="w-full shrink-0 grid grid-cols-4 gap-2 md:gap-3">
                   {group.map((item, index) => {
                     const globalIndex = groupIndex * 4 + index;
-                    const showData = resolveShow(item.shows);
+                    const showData = item;
                     return (
                       <Link key={item.show_id} href={`/shows/${item.show_id}`} className="group relative cursor-pointer w-full aspect-[2/3] shadow-md shadow-black/30 rounded-xl md:rounded-2xl overflow-hidden before:inset-0 before:absolute before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:bg-linear-30 before:from-black/60 before:to-transparent before:to-70% before:rounded-2xl">
                         <Image src={showData.img_vertical ?? POSTER_FALLBACK} width={256} height={384} sizes="256px" alt={showData.name} className="object-cover w-full h-full" />

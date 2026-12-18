@@ -4,6 +4,7 @@ import { ArrowLeft, Heart, MessageCircle, MoreHorizontal, ThumbsUp } from "lucid
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getReviewById } from "@/utils/data/reviews";
 import { StarDisplay } from "@/components/stars";
+import { POSTER_FALLBACK } from "@/utils/show";
 
 const mockComments = [
   {
@@ -88,8 +89,8 @@ export default async function ReviewPage({ params }: PageProps) {
     return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">Review not found</div>;
   }
 
-  const user = Array.isArray(review.users) ? review.users[0] : review.users;
-  const show = Array.isArray(review.shows) ? review.shows[0] : review.shows;
+  const user = review.users;
+  const show = review.shows;
 
   const reviewDate = new Date(review.created_at).toLocaleDateString();
 
@@ -109,7 +110,7 @@ export default async function ReviewPage({ params }: PageProps) {
       <main className="max-w-2xl mx-auto px-4 py-6">
         <div className="flex gap-4 pl-1 transition-colors mb-3 group">
           <div className="relative w-10 aspect-2/3 rounded-md overflow-hidden shrink-0">
-            <Image src={show.img_vertical} alt={show.name} fill className="object-cover" />
+            <Image src={show.img_vertical ?? POSTER_FALLBACK} alt={show.name} fill sizes="40px" className="object-cover" />
           </div>
           <div className="flex flex-col justify-center">
             <h2 className="text-white font-semibold text-lg transition-colors">{show.name}</h2>
@@ -120,7 +121,7 @@ export default async function ReviewPage({ params }: PageProps) {
           <div className="p-5 border-b border-white/5">
             <div className="flex items-start justify-between gap-4">
               <div className="flex gap-3 items-center">
-                <Image src={user.profile_picture} alt={user.username} width={44} height={44} className="rounded-full object-cover ring ring-white/10" />
+                <Image src={user.profile_picture ?? DEFAULT_PROFILE_PICTURE} alt={user.username} width={44} height={44} className="rounded-full object-cover ring ring-white/10" />
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="text-white font-medium">@{user.username}</span>

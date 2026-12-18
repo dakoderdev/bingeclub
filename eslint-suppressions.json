@@ -1,26 +1,10 @@
 {
-  "app/page.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "app/sections/sponsorSection.tsx": {
     "@typescript-eslint/no-unsafe-type-assertion": {
       "count": 1
     }
   },
-  "app/shows/[slug]/page.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "app/shows/[slug]/reviews/[reviewId]/page.tsx": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 6
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
-      "count": 7
-    },
     "jsx-a11y/control-has-associated-label": {
       "count": 1
     }
@@ -55,9 +39,6 @@
     }
   },
   "components/showListTop10.tsx": {
-    "@typescript-eslint/no-non-null-assertion": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
     }

@@ -1,89 +1,44 @@
-import { createClient } from "@/utils/supabase/client";
+import { createAuthClient } from "@neon/auth/next";
 
-/** Browser-side sign-in, sign-up and session helpers. */
+/** Browser-side sign-in, sign-up and session helpers, through the app's /api/auth proxy. */
 
-const client = () => createClient();
+const authClient = createAuthClient();
 
 const UNREACHABLE = "Couldn't reach the server. Check your connection and try again.";
 
-/** Returns an error message, or null on success. */
-export async function signInWithPassword(email: string, password: string) {
+async function attempt(call: () => Promise<{ error: { message?: string } | null }>) {
   try {
-    const { error } = await client().auth.signInWithPassword({ email, password });
-    return error?.message ?? null;
+    const { error } = await call();
+    return error ? (error.message ?? "Something went wrong. Try again.") : null;
   } catch {
     return UNREACHABLE;
   }
 }
 
-/** `signedIn` is false when the account still needs its email confirmed. */
-export async function signUp(username: string, email: string, password: string) {
-  try {
-    const { data, error } = await client().auth.signUp({
-      email,
-      password,
-      options: { data: { username }, emailRedirectTo: window.location.origin },
-    });
-    return { error: error?.message ?? null, signedIn: data.session !== null };
-  } catch {
-    return { error: UNREACHABLE, signedIn: false };
-  }
+/** Returns an error message, or null on success. */
+export function signInWithPassword(email: string, password: string) {
+  return attempt(() => authClient.signIn.email({ email, password }));
+}
+
+/** Returns an error message, or null once signed in. */
+export function signUp(username: string, email: string, password: string) {
+  return attempt(() => authClient.signUp.email({ email, password, name: username }));
 }
 
 /** Returns an error message, or null when the redirect to Google starts. */
-export async function signInWithGoogle() {
-  try {
-    const { error } = await client().auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
-    return error?.message ?? null;
-  } catch {
-    return UNREACHABLE;
-  }
+export function signInWithGoogle() {
+  return attempt(() => authClient.signIn.social({ provider: "google", callbackURL: window.location.origin }));
 }
 
 /** Returns an error message, or null on success. */
-export async function signOut() {
-  try {
-    const { error } = await client().auth.signOut();
-    return error?.message ?? null;
-  } catch {
-    return UNREACHABLE;
-  }
+export function signOut() {
+  return attempt(() => authClient.signOut());
 }
 
-export async function hasSession() {
-  try {
-    const { data } = await client().auth.getSession();
-    return data.session !== null;
-  } catch {
-    return false;
-  }
-}
+export type Account = { userId: string; image: string | null };
 
-export type Account = { userId: string; profilePicture: string | null };
-
-/** Calls back with the signed-in account (or null) now and on every sign-in or sign-out. Returns a function that stops watching. */
-export function watchAccount(onChange: (account: Account | null) => void) {
-  const supabase = client();
-  let active = true;
-
-  async function load(userId: string | null) {
-    if (!userId) {
-      if (active) onChange(null);
-      return;
-    }
-    const { data } = await supabase.from("users").select("profile_picture").eq("user_id", userId).single();
-    if (active) onChange({ userId, profilePicture: data?.profile_picture ?? null });
-  }
-
-  void supabase.auth.getUser().then(({ data: { user }, error }) => load(user && !error ? user.id : null));
-
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-    // Supabase advises against awaiting other calls inside this callback, so defer them.
-    setTimeout(() => void load(session?.user.id ?? null), 0);
-  });
-
-  return () => {
-    active = false;
-    data.subscription.unsubscribe();
-  };
+/** The signed-in account, or null; updates on sign-in and sign-out. */
+export function useAccount(): Account | null {
+  const { data } = authClient.useSession();
+  return data ? { userId: data.user.id, image: data.user.image ?? null } : null;
 }

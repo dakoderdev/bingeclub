@@ -1,12 +1,11 @@
-import type { NextRequest } from "next/server";
-import { updateSession } from "@/utils/supabase/proxy";
+import { neonAuth } from "@/utils/auth/neonServer";
 
-export async function proxy(request: NextRequest) {
-  return updateSession(request);
-}
+// Keeps the login session fresh and finishes Google sign-in. Every page is public.
+export default neonAuth.middleware({
+  loginUrl: "/auth/login",
+  publicRoutes: ["/", "/shows", "/profile", "/auth/login", "/auth/signup", "/api/health"],
+});
 
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-  ],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)"],
 };
