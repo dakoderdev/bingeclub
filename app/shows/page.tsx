@@ -8,7 +8,7 @@ import { GENRES } from "@/utils/genres";
 export default async function Page() {
   const [popularShows, genreRows] = await Promise.all([
     getPopularShows(4),
-    Promise.all(GENRES.map(async (genre) => ({ genre, shows: await getBrowseShows({ genreId: genre.id }) }))),
+    Promise.all(GENRES.map(async (genre) => ({ genre, shows: (await getBrowseShows({ genreId: genre.id })).shows }))),
   ]);
 
   return (

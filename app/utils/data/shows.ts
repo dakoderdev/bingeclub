@@ -3,7 +3,7 @@ import { cache } from "react";
 import { and, count, countDistinct, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, episodes, library, seasons, shows } from "../db/schema";
-import { REGION, TmdbError, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary, airedEpisodeCount, airedSeasonNumbers } from "../tmdb/client";
+import { REGION, TmdbError, MAX_PAGE, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary, airedEpisodeCount, airedSeasonNumbers } from "../tmdb/client";
 import { getCurrentUser } from "./db";
 import { MAX_ID } from "../show";
 
@@ -36,7 +36,7 @@ export const getPopularShows = cache(async (limit: number, since: Date | null = 
   if (result.length >= limit) return result;
 
   const seen = new Set(result.map((s) => s.show_id));
-  const suggestions = fill === "trending" ? await trendingShows() : await discoverShows({});
+  const suggestions = fill === "trending" ? await trendingShows() : (await discoverShows({})).results;
   const rest = suggestions.filter((s) => !seen.has(s.id)).map(fromTmdb);
   return [...result, ...rest].slice(0, limit);
 });
@@ -51,24 +51,53 @@ export type BrowseFilters = {
   popular?: boolean;
   /** Counts popularity from this date. */
   since?: Date | null;
+  page?: number;
+  perPage?: 20 | 40;
 };
+
+const SEARCH_PAGES = 10;
+
+/**
+ * The first 200 or so search results. TMDB repeats shows across its search pages and can't filter by decade,
+ * so they are collected before being split into pages. Otherwise pages would come out uneven.
+ */
+async function searchAll(query: string) {
+  const first = await searchShows(query);
+  const others = Math.max(Math.min(first.total_pages, SEARCH_PAGES) - 1, 0);
+  const rest = await Promise.all(Array.from({ length: others }, (_, i) => searchShows(query, i + 2)));
+  const unique = new Map([first, ...rest].flatMap((p) => p.results).map((s) => [s.id, fromTmdb(s)]));
+  return [...unique.values()];
+}
 
 const YEAR = 365 * 24 * 60 * 60 * 1000;
 
 /** Shows for the browse page and the rows that link to it: a search, a filtered list, or the most popular. */
-export async function getBrowseShows({ q = null, decade = null, minStars = null, genreId = null, isNew = false, popular = false, since = null }: BrowseFilters) {
+export async function getBrowseShows({ q = null, decade = null, minStars = null, genreId = null, isNew = false, popular = false, since = null, page = 1, perPage = 20 }: BrowseFilters) {
   const inDecade = (s: ShowCard) => decade === null || (s.release_year !== null && s.release_year >= decade && s.release_year < decade + 10);
-  if (q) return (await searchShows(q.slice(0, 100))).map(fromTmdb).filter(inDecade);
+  // TMDB pages hold 20 shows, so a page of 40 joins two of them.
+  const perRequest = perPage / 20;
+  const first = (Math.min(page, MAX_PAGE / perRequest) - 1) * perRequest + 1;
+  const paged = async (fetchPage: (page: number) => ReturnType<typeof searchShows>) => {
+    const pages = await Promise.all(Array.from({ length: perRequest }, (_, i) => fetchPage(first + i)));
+    // A show can move between TMDB pages and turn up twice.
+    const unique = new Map(pages.flatMap((p) => p.results).map((s) => [s.id, fromTmdb(s)]));
+    return { shows: [...unique.values()], totalPages: Math.ceil(Math.min(pages[0].total_pages, MAX_PAGE) / perRequest) };
+  };
+  if (q) {
+    const found = (await searchAll(q.slice(0, 100))).filter(inDecade);
+    const totalPages = Math.ceil(found.length / perPage);
+    return { shows: found.slice((page - 1) * perPage, page * perPage), totalPages };
+  }
   const unfiltered = decade === null && minStars === null && genreId === null && !isNew;
-  if (popular && unfiltered) return getPopularShows(40, since, since ? "trending" : "all-time");
+  if (popular && unfiltered) return { shows: await getPopularShows(40, since, since ? "trending" : "all-time"), totalPages: 1 };
   const decadeStart = decade === null ? undefined : `${decade.toString()}-01-01`;
-  const results = await discoverShows({
+  const discover = {
     fromDate: isNew ? new Date(Date.now() - YEAR).toISOString().slice(0, 10) : decadeStart,
     toDate: decade === null ? undefined : `${(decade + 9).toString()}-12-31`,
     minScore: minStars === null ? undefined : minStars * 2,
     genreId: genreId ?? undefined,
-  });
-  return results.map(fromTmdb);
+  };
+  return paged((n) => discoverShows({ ...discover, page: n }));
 }
 
 /** Episodes of one season aired so far, judged by the show's last aired episode. */

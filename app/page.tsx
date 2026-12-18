@@ -25,8 +25,8 @@ export default async function Page() {
     getShows(HERO_RANDOM_POOL),
     getPopularShows(10),
     getReviews({ limit: 3, uniquePerUser: true }),
-    getBrowseShows({ minStars: 4 }),
-    getBrowseShows({ isNew: true }),
+    getBrowseShows({ minStars: 4 }).then((r) => r.shows),
+    getBrowseShows({ isNew: true }).then((r) => r.shows),
   ]);
 
   const randomShows = shuffleAndSlice(heroPool, 3);

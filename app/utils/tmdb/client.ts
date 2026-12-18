@@ -38,7 +38,10 @@ export type TmdbSeason = {
   episodes: { id: number; name: string; episode_number: number; air_date: string | null }[];
 };
 
-type Page = { results: TmdbShowSummary[] };
+type Page = { results: TmdbShowSummary[]; total_pages: number };
+
+// TMDB refuses page numbers above this.
+export const MAX_PAGE = 500;
 
 // The site suggests series, not talk, news, reality, soap, kids or documentary programmes.
 // Search and shows people have logged are not filtered.
@@ -68,8 +71,8 @@ async function get<T>(path: string, revalidate: number, params: Record<string, s
   return body;
 }
 
-export async function searchShows(query: string) {
-  return (await get<Page>("/search/tv", HOUR, { query })).results;
+export function searchShows(query: string, page = 1) {
+  return get<Page>("/search/tv", HOUR, { query, page: page.toString() });
 }
 
 /** This week's trending series. Takes three pages so enough are left after filtering. */
@@ -79,16 +82,16 @@ export async function trendingShows() {
   return [...unique.values()].filter((s) => !s.genre_ids?.some((genre) => HIDDEN_GENRES.includes(genre)));
 }
 
-type DiscoverFilters = { fromDate?: string; toDate?: string; minScore?: number; genreId?: number };
+type DiscoverFilters = { fromDate?: string; toDate?: string; minScore?: number; genreId?: number; page?: number };
 
 /** Popular scripted series and miniseries, filtered by first-air date (YYYY-MM-DD), minimum TMDB score (0 to 10) and genre. */
-export async function discoverShows({ fromDate, toDate, minScore, genreId }: DiscoverFilters) {
-  const params: Record<string, string> = { sort_by: "popularity.desc", with_type: "4|2", without_genres: HIDDEN_GENRES.join(","), "vote_count.gte": "100" };
+export async function discoverShows({ fromDate, toDate, minScore, genreId, page = 1 }: DiscoverFilters) {
+  const params: Record<string, string> = { sort_by: "popularity.desc", with_type: "4|2", without_genres: HIDDEN_GENRES.join(","), "vote_count.gte": "100", page: page.toString() };
   if (fromDate !== undefined) params["first_air_date.gte"] = fromDate;
   if (toDate !== undefined) params["first_air_date.lte"] = toDate;
   if (minScore !== undefined) params["vote_average.gte"] = minScore.toString();
   if (genreId !== undefined) params.with_genres = genreId.toString();
-  return (await get<Page>("/discover/tv", 6 * HOUR, params)).results;
+  return get<Page>("/discover/tv", 6 * HOUR, params);
 }
 
 /** Show details with cast, crew, age ratings and streaming providers. */
