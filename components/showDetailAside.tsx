@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { rateShow, setShowChoices, setShowWatched, type ActionResult } from "@/utils/data/actions";
 import { run, type FailReason } from "@/utils/data/run";
@@ -11,10 +11,6 @@ import WatchButton, { type WatchProgress, type WatchStatus } from "./watchButton
 
 type UserChoices = { saved: boolean; watched: boolean; liked: boolean };
 
-function sameUserChoices(left: UserChoices, right: UserChoices) {
-  return left.saved === right.saved && left.watched === right.watched && left.liked === right.liked;
-}
-
 export function MainButtons({
   showId,
   choices,
@@ -25,12 +21,12 @@ export function MainButtons({
 }: {
   showId: number;
   choices: UserChoices;
-  setChoices: (update: UserChoices | ((previous: UserChoices) => UserChoices)) => void;
+  setChoices: (next: UserChoices) => void;
   progress: WatchProgress;
   onStart: () => void;
   onResult: (result: ActionResult) => void;
 }) {
-  const [pending, setPending] = useState<keyof UserChoices | null>(null);
+  const [, startTransition] = useTransition();
   const [confirming, setConfirming] = useState<"finish" | "unmark" | null>(null);
   const router = useRouter();
 
@@ -39,33 +35,21 @@ export function MainButtons({
   const remaining = Math.max(progress.aired - progress.ticked, 0);
 
   const handleWatch = () => {
-    if (pending) return;
     if (status === "none") onStart();
     // Both change many ticks at once, so they ask first.
     else setConfirming(status === "watching" ? "finish" : "unmark");
   };
 
-  const handleToggle = async (label: string) => {
-    if (pending) return;
-    const column = label.toLowerCase() === "save" ? "saved" : label.toLowerCase() === "watched" ? "watched" : "liked";
-
-    const key = column as keyof UserChoices;
-    const oldValue = choices[key];
-    const newValue = !oldValue;
-    const nextChoices = { ...choices, [key]: newValue };
-
-    setPending(key);
-    setChoices(nextChoices);
-
-    const result = await run(() => (key === "watched" ? setShowWatched(showId, newValue) : setShowChoices(showId, { saved: nextChoices.saved, liked: nextChoices.liked })));
-    onResult(result);
-
-    if (!result.ok) {
-      setChoices((prev) => ({ ...prev, [key]: oldValue }));
-    } else {
-      router.refresh();
-    }
-    setPending(null);
+  const handleToggle = (key: keyof UserChoices) => {
+    const next = { ...choices, [key]: !choices[key] };
+    startTransition(async () => {
+      setChoices(next);
+      const result = await run(() => (key === "watched" ? setShowWatched(showId, next.watched) : setShowChoices(showId, { saved: next.saved, liked: next.liked })));
+      startTransition(() => {
+        onResult(result);
+        if (result.ok) router.refresh();
+      });
+    });
   };
 
   return (
@@ -79,7 +63,7 @@ export function MainButtons({
       onCancel={() => setConfirming(null)}
       onConfirm={() => {
         setConfirming(null);
-        void handleToggle("Watched");
+        handleToggle("watched");
       }}
     />
     <ConfirmDialog
@@ -90,19 +74,18 @@ export function MainButtons({
       onCancel={() => setConfirming(null)}
       onConfirm={() => {
         setConfirming(null);
-        void handleToggle("Watched");
+        handleToggle("watched");
       }}
     />
     <article className="place-items-center lg:w-fit h-fit p-4 pt-2.5 pb-3.5 gap-3 bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 rounded-2xl grid grid-cols-3 w-full max-w-80 font-inter">
       {(["Save", "Watched", "Like"] as const).map((label) => {
-        if (label === "Watched") return <WatchButton key={label} status={status} progress={progress} pending={pending === "watched"} disabled={pending !== null} onClick={handleWatch} />;
+        if (label === "Watched") return <WatchButton key={label} status={status} progress={progress} onClick={handleWatch} />;
         const isSelected = label === "Save" ? choices.saved : choices.liked;
         return (
           <button
             key={label}
             type="button"
-            onClick={() => void handleToggle(label)}
-            disabled={pending !== null}
+            onClick={() => handleToggle(label === "Save" ? "saved" : "liked")}
             className={`group flex flex-col w-12 gap-0.5 items-center justify-center cursor-pointer transition-colors
               ${isSelected ? "text-accent" : "text-white/10"}`}
           >
@@ -122,51 +105,28 @@ export function MainButtons({
 
 export function Ratings({ showId, userRating, canRate, onUnwatched, onResult }: { showId: number; userRating: number | null; canRate: boolean; onUnwatched: (rating: number) => void; onResult: (result: ActionResult) => void }) {
   const router = useRouter();
-  const currentServerRating = userRating || 0;
-  const [ratingState, setRatingState] = useState({
-    value: currentServerRating,
-    serverValue: currentServerRating,
-  });
-  const [pending, setPending] = useState(false);
-  let rating = ratingState.value;
+  const [rating, showRating] = useOptimistic(userRating ?? 0);
+  const [, startTransition] = useTransition();
 
-  if (ratingState.serverValue !== currentServerRating) {
-    rating = currentServerRating;
-    setRatingState({
-      value: currentServerRating,
-      serverValue: currentServerRating,
-    });
-  }
-
-  const setRating = (value: number) => {
-    setRatingState((previous) => ({ ...previous, value }));
-  };
-
-  const handleRate = async (newRating: number) => {
-    if (pending) return;
+  const handleRate = (newRating: number) => {
     // With nothing ticked, ask what was watched first: the log menu takes the rating from here.
     if (!canRate) {
       onUnwatched(newRating);
       return;
     }
-    const previousRating = rating;
-    setPending(true);
-    setRating(newRating);
-
-    const result = await run(() => rateShow(showId, newRating));
-    onResult(result);
-
-    if (!result.ok) {
-      setRating(previousRating);
-    } else {
-      router.refresh();
-    }
-    setPending(false);
+    startTransition(async () => {
+      showRating(newRating);
+      const result = await run(() => rateShow(showId, newRating));
+      startTransition(() => {
+        onResult(result);
+        if (result.ok) router.refresh();
+      });
+    });
   };
   return (
     <article className="bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 p-4 rounded-2xl text-white/80 justify-center gap-2 flex w-full max-w-80 items-center">
       <span className="text-xs">Stars:</span>
-      <StarInput rating={rating} onRate={(value) => void handleRate(value)} disabled={pending} starClassName="w-10 h-10 sm:w-6 sm:h-6" />
+      <StarInput rating={rating} onRate={handleRate} starClassName="w-10 h-10 sm:w-6 sm:h-6" />
     </article>
   );
 }
@@ -177,26 +137,7 @@ export default function ShowDetailAside({ showId, show, userChoices, progress, u
   const [startRating, setStartRating] = useState<number | null>(null);
   const [error, setError] = useState<FailReason | null>(null);
   const report = (result: ActionResult) => setError(result.ok ? null : result.reason);
-  const [choicesState, setChoicesState] = useState({
-    value: userChoices,
-    serverValue: userChoices,
-  });
-  let choices = choicesState.value;
-
-  if (!sameUserChoices(choicesState.serverValue, userChoices)) {
-    choices = userChoices;
-    setChoicesState({
-      value: userChoices,
-      serverValue: userChoices,
-    });
-  }
-
-  const setChoices = (update: UserChoices | ((previous: UserChoices) => UserChoices)) => {
-    setChoicesState((previous) => ({
-      ...previous,
-      value: typeof update === "function" ? update(previous.value) : update,
-    }));
-  };
+  const [choices, setChoices] = useOptimistic(userChoices);
 
   return (
     <aside className="shrink-0 flex flex-col items-center md:items-stretch gap-3 sm:gap-2 pt-2">
@@ -209,7 +150,7 @@ export default function ShowDetailAside({ showId, show, userChoices, progress, u
       <LogShowDialog key={logOpen ? `${show.show_id}-open` : "closed"} open={logOpen} onClose={() => {
         setLogOpen(false);
         setStartRating(null);
-      }} show={show} userChoices={choices} initialReview={startRating === null ? initialReview : { rating: startRating, comment: null }} onSaved={(nextChoices) => setChoices(nextChoices)} />
+      }} show={show} userChoices={choices} initialReview={startRating === null ? initialReview : { rating: startRating, comment: null }} onSaved={setChoices} />
       <button type="button" onClick={() => setLogOpen(true)} className="w-full max-w-80 rounded-2xl border border-white/10 bg-neutral-900/70 py-3 text-sm text-white/80 shadow-sm shadow-black/80 transition-colors hover:bg-neutral-800/80 hover:text-white">
         Review or log…
       </button>

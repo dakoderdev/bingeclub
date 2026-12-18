@@ -1,13 +1,11 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
 import type { SeasonView } from "@/utils/data/seasons";
-import { rateSeasonOrEpisode, setEpisodeWatched, setSeasonWatched } from "@/utils/data/episodes";
-import { run, type FailReason } from "@/utils/data/run";
-import type { ActionResult } from "@/utils/data/actions";
 import ActionError from "./actionError";
+import LinkPending from "./linkPending";
+import { useSeasonEdits } from "./useSeasonEdits";
 import { StarInput } from "./stars";
 import ProgressRing from "./progressRing";
 
@@ -35,24 +33,16 @@ function Progress({ watched, total }: { watched: number; total: number }) {
   );
 }
 
-export default function Seasons({ showId, seasons, view, progress }: SeasonsProps) {
-  const router = useRouter();
-  const [pending, setPending] = useState<string | null>(null);
-  const [error, setError] = useState<FailReason | null>(null);
+export default function Seasons({ showId, seasons, view: savedView, progress }: SeasonsProps) {
+  const { view, error, tick, rate } = useSeasonEdits(showId, savedView);
   // Remembering which season was expanded collapses the list again when another season is picked.
   const [expandedSeason, setExpandedSeason] = useState<number | null>(null);
 
   if (seasons.length === 0) return null;
 
-  const act = async (key: string, action: () => Promise<ActionResult>) => {
-    if (pending) return;
-    setPending(key);
-    const result = await run(action);
-    setError(result.ok ? null : result.reason);
-    if (result.ok) router.refresh();
-    setPending(null);
-  };
-
+  const tickedIn = (v: SeasonView | null) => v?.episodes.filter((e) => e.aired && e.watched).length ?? 0;
+  // Ticks made just now, which the server's counts don't include yet.
+  const unsaved = tickedIn(view) - tickedIn(savedView);
   const airedEpisodes = view?.episodes.filter((e) => e.aired) ?? [];
   const seasonDone = (airedEpisodes.length > 0 && airedEpisodes.every((e) => e.watched));
   const canRateSeason = view?.episodes.some((e) => e.watched) ?? false;
@@ -64,7 +54,7 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
     <section className="mb-12 flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-3">
         <h2 className="text-3xl font-medium">Seasons</h2>
-        {progress.watched !== null && <Progress watched={progress.watched} total={progress.total} />}
+        {progress.watched !== null && <Progress watched={progress.watched + (view?.number === 0 ? 0 : unsaved)} total={progress.total} />}
       </div>
 
       {/* One scrolling row on phones, faded at the edge to show there's more; wrapped rows from sm up. */}
@@ -72,7 +62,8 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
         {seasons.map((s) => {
           const current = s.number === view?.number;
           // Same rule as the show: every aired episode ticked is finished, some ticked is watching.
-          const status = s.aired > 0 && s.ticked >= s.aired ? "Finished" : s.ticked > 0 ? "Watching" : null;
+          const ticked = s.ticked + (current ? unsaved : 0);
+          const status = s.aired > 0 && ticked >= s.aired ? "Finished" : ticked > 0 ? "Watching" : null;
           const iconColour = current ? "" : "text-accent";
           return (
             <Link
@@ -81,12 +72,14 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
               scroll={false}
               aria-current={current ? "page" : undefined}
               title={status ?? undefined}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm border transition-colors ${current ? "bg-solid text-black border-solid" : status === "Finished" ? "border-accent/60 bg-accent/15 text-white hover:bg-accent/25" : "border-white/15 text-white/60 hover:text-white"}`}
+              className={`shrink-0 rounded-full px-3 py-1 text-sm border transition-colors ${current ? "bg-solid text-black border-solid" : status === "Finished" ? "border-accent/60 bg-accent/15 text-white hover:bg-accent/25" : "border-white/15 text-white/60 hover:text-white"}`}
             >
+              <LinkPending>
               {status === "Finished" && <Check size={14} aria-hidden="true" className={iconColour} />}
-              {status === "Watching" && <ProgressRing value={s.ticked / s.aired} width={14} height={14} className={iconColour} />}
+              {status === "Watching" && <ProgressRing value={ticked / s.aired} width={14} height={14} className={iconColour} />}
               {s.number === 0 ? "Specials" : `Season ${s.number.toString()}`}
               {status && <span className="sr-only">, {status}</span>}
+              </LinkPending>
             </Link>
           );
         })}
@@ -99,9 +92,9 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 text-sm text-white/60">
               <span title={canRateSeason ? undefined : "Tick an episode of this season to rate it"}>Rate {view.number === 0 ? "the specials" : "this season"}</span>
-              <StarInput rating={view.seasonRating ?? 0} disabled={pending !== null || !canRateSeason} starClassName={`w-5 h-5 ${canRateSeason ? "" : "opacity-40"}`} onRate={(rating) => void act("season-rating", () => rateSeasonOrEpisode(showId, view.number, null, rating))} />
+              <StarInput rating={view.seasonRating ?? 0} disabled={!canRateSeason} starClassName={`w-5 h-5 ${canRateSeason ? "" : "opacity-40"}`} onRate={(rating) => rate(view.number, null, rating)} />
             </div>
-            <button type="button" disabled={pending !== null || airedEpisodes.length === 0} onClick={() => void act("season", () => setSeasonWatched(showId, view.number, !seasonDone))} className="rounded-full border border-white/15 px-4 py-1.5 text-sm text-white/80 hover:border-white/30 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+            <button type="button" disabled={airedEpisodes.length === 0} onClick={() => tick(view.number, null, !seasonDone)} className="rounded-full border border-white/15 px-4 py-1.5 text-sm text-white/80 hover:border-white/30 hover:text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
               {seasonDone ? "Unmark season" : "Mark season watched"}
             </button>
           </div>
@@ -118,15 +111,15 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
                     <p className="truncate text-white/85">{e.name || `Episode ${e.number.toString()}`}</p>
                     <p className="text-xs text-white/40">{e.airDate ? (e.aired ? formatDate(e.airDate) : `Airs ${formatDate(e.airDate)}`) : "Air date unknown"}</p>
                   </div>
-                  {e.watched && <StarInput rating={e.rating ?? 0} disabled={pending !== null} starClassName="w-4 h-4" onRate={(rating) => void act(`rate-${e.id.toString()}`, () => rateSeasonOrEpisode(showId, view.number, e.id, rating))} />}
+                  {e.watched && <StarInput rating={e.rating ?? 0} starClassName="w-4 h-4" onRate={(rating) => rate(view.number, e.id, rating)} />}
                   <button
                     type="button"
                     aria-pressed={ticked}
                     aria-label={`${ticked ? "Unmark" : "Mark"} episode ${e.number.toString()} watched`}
                     title={e.aired ? undefined : "Hasn't aired yet"}
-                    disabled={pending !== null || !e.aired}
-                    onClick={() => void act(`ep-${e.id.toString()}`, () => setEpisodeWatched(showId, view.number, e.id, !e.watched))}
-                    className={`grid h-8 w-8 place-items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${ticked ? "border-accent bg-accent text-black" : "border-white/20 text-white/40 hover:border-white/50"} ${pending === `ep-${e.id.toString()}` ? "animate-pulse" : ""}`}
+                    disabled={!e.aired}
+                    onClick={() => tick(view.number, e.id, !e.watched)}
+                    className={`grid h-8 w-8 place-items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${ticked ? "border-accent bg-accent text-black" : "border-white/20 text-white/40 hover:border-white/50"}`}
                   >
                     <Check size={16} />
                   </button>

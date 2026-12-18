@@ -20,7 +20,7 @@ export function EyeIcon({ className, size = 24 }: { className?: string; size?: n
 const TEXT: Record<WatchStatus, string> = { none: "Watch", watching: "Watching", "caught-up": "Finished", watched: "Finished" };
 
 /** The ring means in progress and the eye means finished, here and everywhere else they appear. Caught up on a show still airing shows as finished. */
-export default function WatchButton({ status, progress, pending, disabled, onClick }: { status: WatchStatus; progress: WatchProgress; pending: boolean; disabled: boolean; onClick: () => void }) {
+export default function WatchButton({ status, progress, onClick }: { status: WatchStatus; progress: WatchProgress; onClick: () => void }) {
   const active = status !== "none";
   const hint = {
     none: "Log what you've watched",
@@ -31,11 +31,11 @@ export default function WatchButton({ status, progress, pending, disabled, onCli
   const iconClass = "sm:group-hover:scale-105 transition-all group-hover:active:scale-110 w-14 h-14 sm:w-[2.7rem] sm:h-[2.7rem]";
 
   return (
-    <button type="button" onClick={onClick} disabled={disabled} title={hint} aria-label={`${TEXT[status]}. ${hint}`} className={`group flex flex-col w-12 gap-0.5 items-center justify-center cursor-pointer transition-colors ${active ? "text-accent" : "text-white/10"}`}>
+    <button type="button" onClick={onClick} title={hint} aria-label={`${TEXT[status]}. ${hint}`} className={`group flex flex-col w-12 gap-0.5 items-center justify-center cursor-pointer transition-colors ${active ? "text-accent" : "text-white/10"}`}>
       {status === "watching" ? (
-        <ProgressRing value={progress.ticked / Math.max(progress.aired, 1)} width={44} height={44} className={`${iconClass} ${pending ? "animate-pulse" : ""}`} />
+        <ProgressRing value={progress.ticked / Math.max(progress.aired, 1)} width={44} height={44} className={iconClass} />
       ) : (
-        <svg className={`${active ? "" : "stroke-[0.5px] stroke-white/10"} ${iconClass} ${pending ? "animate-pulse" : ""}`} width={44} height={44} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <svg className={`${active ? "" : "stroke-[0.5px] stroke-white/10"} ${iconClass}`} width={44} height={44} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
           <path d={EYE_PATH} />
         </svg>
       )}

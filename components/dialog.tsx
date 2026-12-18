@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Poster from "./poster";
 import { localToday } from "@/utils/date";
 import { useRouter } from "next/navigation";
@@ -144,9 +144,12 @@ export default function LogShowDialog({
     }
     setError(null);
 
-    onSaved?.(nextUserChoices);
     setSaving(false);
-    router.refresh();
+    // Shown until the refresh brings the saved values.
+    startTransition(() => {
+      onSaved?.(nextUserChoices);
+      router.refresh();
+    });
     requestClose();
   };
 
