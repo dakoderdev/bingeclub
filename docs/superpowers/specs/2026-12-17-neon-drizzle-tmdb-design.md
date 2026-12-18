@@ -13,7 +13,7 @@ Showboxd is becoming a real app: Letterboxd for TV. Supabase pauses when idle, t
 Comments, review likes, custom lists, image uploads, visual redesign.
 
 ## Anti-goals
-Losing existing users' data. Mirroring TMDB's catalog. Letting anyone write another user's rows.
+Mirroring TMDB's catalog. Letting anyone write another user's rows.
 
 ## Approaches
 | Question | Options | Chosen |
@@ -49,16 +49,16 @@ Losing existing users' data. Mirroring TMDB's catalog. Letting anyone write anot
 ## Access
 Supabase's access rules go away. Every write goes through a server function that takes the user from the session, never from input. Database credentials stay on the server.
 
-## Migration, in order
-1. Back up Supabase (data and structure).
-2. Add the Drizzle schema and migrations; create a Neon development branch.
-3. Add the TMDB client.
-4. Import existing data. Shows are matched to TMDB by name and year, with unmatched ones reviewed by hand. Each review becomes a diary entry; watched flags without a review become undated entries; recorded seasons become season entries; saved and liked go to `library`.
-5. Switch `app/utils/data/` to Drizzle and TMDB.
-6. Switch login to Neon Auth, keeping email and Google. Existing users are matched by email; password users may need a reset.
-7. Remove Supabase, including the keep-alive workflow.
+## Order of work
+The database starts empty. No accounts, reviews, watch history or catalog are carried over from Supabase (decided 2026-12-17).
 
-Steps 5 and 6 go live together, since user ids come from the login system.
+1. Add the Drizzle schema and migrations.
+2. Add the TMDB client.
+3. Switch `app/utils/data/` to Drizzle and TMDB.
+4. Switch login to Neon Auth, keeping email and Google. Everyone signs up again, and sign-up logs them straight in.
+5. Remove Supabase, including the keep-alive workflow.
+
+Steps 3 and 4 go live together, since user ids come from the login system.
 
 ## Left to the builder
 File layout, caching mechanism, index choices, and confirming Neon Auth, Drizzle and TMDB behavior against their current documentation and terms.
