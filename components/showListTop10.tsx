@@ -1,8 +1,7 @@
 "use client";
-import Image from "next/image";
 import Link from "next/link";
 import { useState, useMemo } from "react";
-import { POSTER_FALLBACK } from "@/utils/show";
+import Poster from "@/components/poster";
 
 type ShowItem = { show_id: number; name: string; img_vertical: string | null };
 
@@ -35,7 +34,7 @@ export default function ShowListTop10({ bestShows }: ShowListProps) {
                 const showData = item;
                 return (
                   <Link key={item.show_id} href={`/shows/${item.show_id}`} className="group relative cursor-pointer w-full aspect-[2/3] shadow-md shadow-black/30 rounded-2xl overflow-hidden before:inset-0 before:absolute before:pointer-events-none before:ring-0 before:sm:ring-2 before:ring-inset before:ring-white/10 before:bg-linear-30 before:from-black/60 before:to-transparent before:to-70% before:rounded-2xl">
-                    <Image src={showData.img_vertical ?? POSTER_FALLBACK} width={256} height={384} sizes="256px" alt={showData.name} className="object-cover w-full h-full" />
+                    <Poster src={showData.img_vertical} width={500} height={750} sizes="(min-width: 768px) 25vw, 50vw" name={showData.name} className="object-cover w-full h-full" />
                     <p className="absolute bottom-1 left-2 text-7xl font-semibold drop-shadow-sm bg-linear-to-t from-neutral-300 to-foreground bg-clip-text text-transparent group-hover:-translate-y-1 transition-transform">{globalIndex + 1}</p>
                   </Link>
                 );
@@ -63,7 +62,7 @@ export default function ShowListTop10({ bestShows }: ShowListProps) {
                     const showData = item;
                     return (
                       <Link key={item.show_id} href={`/shows/${item.show_id}`} className="group relative cursor-pointer w-full aspect-[2/3] shadow-md shadow-black/30 rounded-xl md:rounded-2xl overflow-hidden before:inset-0 before:absolute before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:bg-linear-30 before:from-black/60 before:to-transparent before:to-70% before:rounded-2xl">
-                        <Image src={showData.img_vertical ?? POSTER_FALLBACK} width={256} height={384} sizes="256px" alt={showData.name} className="object-cover w-full h-full" />
+                        <Poster src={showData.img_vertical} width={500} height={750} sizes="(min-width: 768px) 25vw, 50vw" name={showData.name} className="object-cover w-full h-full" />
                         <p className="absolute bottom-2 left-3.5 text-6xl sm:text-7xl md:text-8xl font-semibold drop-shadow-sm bg-linear-to-t from-neutral-300 to-foreground bg-clip-text text-transparent drop-shadow-black/40 group-hover:-translate-y-1 transition-transform">{globalIndex + 1}</p>
                       </Link>
                     );

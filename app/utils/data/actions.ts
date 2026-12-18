@@ -6,15 +6,20 @@ import { diaryEntries, library, seasons } from "../db/schema";
 import { fetchShow } from "../tmdb/client";
 import { ensureSeason, ensureShow } from "./catalog";
 import { ensureProfile, getCurrentUser } from "./db";
+import { MAX_ID } from "../show";
 
 export type ActionResult = { ok: true } | { ok: false; reason: "signed-out" | "invalid" | "failed" | "review-failed" };
 
 const MAX_COMMENT_LENGTH = 10_000;
 
-const isId = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 0;
+const isId = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value > 0 && value <= MAX_ID;
 const isRating = (value: unknown, min: number): value is number => typeof value === "number" && Number.isInteger(value) && value >= min && value <= 10;
 const isBool = (value: unknown): value is boolean => typeof value === "boolean";
-const isDate = (value: unknown): value is string => typeof value === "string" && !Number.isNaN(Date.parse(value));
+/** A YYYY-MM-DD date no later than tomorrow (UTC), so every time zone's "today" passes. */
+const isWatchDate = (value: unknown): value is string => {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) return false;
+  return value >= "1900-01-01" && Date.parse(value) <= Date.now() + 24 * 60 * 60 * 1000;
+};
 
 /** The signed-in user, with their profile and the show's row in place. */
 async function prepare(showId: number) {
@@ -88,7 +93,7 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
     isBool(log.liked) &&
     isRating(log.rating, 0) &&
     (log.comment === null || (typeof log.comment === "string" && log.comment.length <= MAX_COMMENT_LENGTH)) &&
-    (log.watchedAt === null || isDate(log.watchedAt)) &&
+    (log.watchedAt === null || isWatchDate(log.watchedAt)) &&
     (log.seasonsWatched === null || (Array.isArray(log.seasonsWatched) && log.seasonsWatched.length <= 100 && log.seasonsWatched.every(isId)));
   if (!valid) return { ok: false, reason: "invalid" };
 
@@ -105,7 +110,7 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
     ? []
     : (await db.select({ id: seasons.tmdbId, number: seasons.number }).from(seasons).where(eq(seasons.showId, log.showId))).filter((s) => picked.includes(s.number)).sort((a, b) => a.number - b.number).map((s) => s.id);
 
-  const base = { userId: user.id, showId: log.showId, watchedOn: log.watchedAt?.slice(0, 10) ?? null };
+  const base = { userId: user.id, showId: log.showId, watchedOn: log.watchedAt };
   const verdict = { rating: log.rating > 0 ? log.rating : null, review: log.comment?.trim() || null };
   const entries = wholeShow ? [{ ...base, ...verdict }] : seasonIds.map((seasonId, i) => ({ ...base, seasonId, ...(i === seasonIds.length - 1 ? verdict : {}) }));
 

@@ -1,7 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { getBrowseShows, type ShowCard } from "@/utils/data/shows";
-import { POSTER_FALLBACK } from "@/utils/show";
+import Poster from "@/components/poster";
 
 type Show = ShowCard;
 
@@ -29,12 +28,12 @@ function ShowListAll({ shows, timeframe = "this week" }: ShowListProps) {
             href={`/shows/${show.show_id}`}
             className="relative w-full min-h-64 aspect-2/3 shadow-md shadow-black/30 rounded-xl overflow-hidden before:absolute before:inset-0 before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:rounded-xl"
           >
-            <Image
-              src={show.img_vertical ?? POSTER_FALLBACK}
+            <Poster
+              src={show.img_vertical}
               width={184}
               height={272}
               sizes="184px"
-              alt={show.name}
+              name={show.name}
               className="object-cover w-full h-full"
             />
           </Link>
@@ -60,7 +59,7 @@ function readFilters(params: Record<string, string | string[] | undefined>) {
     return Number.isFinite(value) ? value : null;
   };
   const popular = get("popular");
-  const days = popular ? POPULAR_DAYS[popular] : undefined;
+  const days = popular && Object.hasOwn(POPULAR_DAYS, popular) ? POPULAR_DAYS[popular] : undefined;
   return {
     popular,
     filters: {

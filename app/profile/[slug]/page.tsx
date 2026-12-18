@@ -76,7 +76,7 @@ function ReviewCard({ review }: { review: ReviewRow }) {
           <h3 className="font-medium text-white/85 truncate">{show.name}</h3>
           <StarDisplay rating={review.rating} starClassName="w-4 h-4" />
         </div>
-        <p className="text-sm text-white/60 line-clamp-3">{review.comment}</p>
+        <p className="wrap-anywhere min-w-0 text-sm text-white/60 line-clamp-3">{review.comment}</p>
       </div>
     </Link>
   );

@@ -4,6 +4,9 @@ import { and, desc, eq, isNotNull, type SQL } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, profiles, shows } from "../db/schema";
 import { imageUrl } from "../tmdb/client";
+import { MAX_ID } from "../show";
+
+const validId = (id: number) => Number.isInteger(id) && id > 0 && id <= MAX_ID;
 
 // A review is a diary entry with written text.
 
@@ -58,12 +61,14 @@ export const getReviews = cache(async ({ limit, uniquePerUser = false }: { limit
 });
 
 /** The few newest reviews shown on a show's page. */
-export function getShowReviewsPreview(showId: number) {
+export async function getShowReviewsPreview(showId: number) {
+  if (!validId(showId)) return [];
   return selectReviews(eq(diaryEntries.showId, showId), 4);
 }
 
 /** Every review of a show, newest first. */
-export function getShowReviews(showId: number) {
+export async function getShowReviews(showId: number) {
+  if (!validId(showId)) return [];
   return selectReviews(eq(diaryEntries.showId, showId));
 }
 
@@ -73,6 +78,6 @@ export function getUserReviews(userId: string, limit: number) {
 }
 
 export async function getReviewById(id: number) {
-  if (!Number.isInteger(id) || id <= 0) return null;
+  if (!validId(id)) return null;
   return (await selectReviews(eq(diaryEntries.id, id))).at(0) ?? null;
 }

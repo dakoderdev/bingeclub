@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import Image from "next/image";
+import Poster from "./poster";
+import { localToday } from "@/utils/date";
 import { useRouter } from "next/navigation";
 import { logWatch } from "@/utils/data/actions";
 import { run, type FailReason } from "@/utils/data/run";
@@ -11,7 +12,7 @@ import { StarInput } from "./stars";
 export type ShowLogSummary = {
   show_id: number;
   name: string;
-  img_vertical: string;
+  img_vertical: string | null;
   seasons: number;
 };
 
@@ -58,13 +59,14 @@ export default function LogShowDialog({
   const seasonCount = Math.min(Math.max(Number(show.seasons) || 1, 1), 24);
 
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [error, setError] = useState<FailReason | null>(null);
 
   // Use useMemo to compute initial state based on props
   const initialFormState = useMemo(
     () => ({
       mode: "date" as "date" | "before",
-      watchedDate: new Date().toISOString().split("T")[0],
+      watchedDate: localToday(),
       finished: true,
       seasons: Array(seasonCount).fill(false),
       rating: initialReview?.rating ?? 0,
@@ -104,11 +106,10 @@ export default function LogShowDialog({
 
   const handleSave = async (e?: FormEvent) => {
     e?.preventDefault();
-    if (saving) return;
-
+    if (saving || savingRef.current) return;
+    savingRef.current = true;
     setSaving(true);
     const comment = formState.thoughts.trim() || null;
-    const today = new Date().toISOString().split("T")[0];
     const nextUserChoices = {
       saved: userChoices.saved,
       watched: true,
@@ -122,12 +123,13 @@ export default function LogShowDialog({
       liked: nextUserChoices.liked,
       rating: formState.rating,
       comment,
-      watchedAt: formState.mode === "date" ? (formState.watchedDate === today ? new Date().toISOString() : new Date(formState.watchedDate).toISOString()) : null,
+      watchedAt: formState.mode === "date" ? formState.watchedDate : null,
       seasonsWatched: formState.finished ? Array.from({ length: seasonCount }, (_, i) => i + 1) : formState.seasons.some(Boolean) ? formState.seasons.map((s, i) => (s ? i + 1 : null)).filter((n): n is number => n !== null) : null,
       }),
     );
 
     if (!result.ok) {
+      savingRef.current = false;
       setSaving(false);
       setError(result.reason);
       return;
@@ -160,7 +162,7 @@ export default function LogShowDialog({
             <label className="flex flex-wrap items-center gap-2">
               <input type="radio" name="watch-mode" className="accent-blue-300" checked={formState.mode === "date"} onChange={() => setFormState((prev) => ({ ...prev, mode: "date" }))} />
               Watched on
-              <input type="date" value={formState.watchedDate} onChange={(ev) => setFormState((prev) => ({ ...prev, watchedDate: ev.target.value }))} disabled={formState.mode !== "date"} className="ml-2 bg-neutral-800 border border-white/10 rounded px-2 py-1 text-xs disabled:opacity-40" />
+              <input type="date" max={localToday()} value={formState.watchedDate} onChange={(ev) => setFormState((prev) => ({ ...prev, watchedDate: ev.target.value }))} disabled={formState.mode !== "date"} className="ml-2 bg-neutral-800 border border-white/10 rounded px-2 py-1 text-xs disabled:opacity-40" />
             </label>
             <label className="flex items-center gap-2">
               <input type="radio" name="watch-mode" className="accent-blue-300" checked={formState.mode === "before"} onChange={() => setFormState((prev) => ({ ...prev, mode: "before" }))} />
@@ -185,7 +187,7 @@ export default function LogShowDialog({
               )}
             </div>
           </section>
-          <textarea value={formState.thoughts} onChange={(ev) => setFormState((prev) => ({ ...prev, thoughts: ev.target.value }))} placeholder="Write your thoughts…" className="min-h-[140px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
+          <textarea maxLength={10_000} value={formState.thoughts} onChange={(ev) => setFormState((prev) => ({ ...prev, thoughts: ev.target.value }))} placeholder="Write your thoughts…" className="min-h-[140px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
           <ActionError reason={error} signedOutText="to log your watch." />
           <section className="flex gap-3 items-center flex-wrap">
             <div className="flex-1 min-w-0 h-12 flex items-center justify-left gap-2">
@@ -199,7 +201,7 @@ export default function LogShowDialog({
         </form>
       </div>
       <figure className="relative hidden lg:block w-fit h-fit -ml-6 before:inset-0 before:absolute -translate-x-1/8 rotate-3 before:ring-2 before:ring-inset before:ring-white/10 before:rounded-xl shadow-md shadow-black/30">
-        <Image className="rounded-xl object-cover" src={show.img_vertical} alt={show.name} width={200} height={300} sizes="200px" />
+        <Poster className="rounded-xl object-cover w-[200px] h-[300px]" src={show.img_vertical} name={show.name} width={200} height={300} sizes="200px" />
       </figure>
     </dialog>
   );

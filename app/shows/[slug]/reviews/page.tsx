@@ -1,3 +1,4 @@
+import { parseId } from "@/utils/show";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Heart, MessageSquare } from "lucide-react";
@@ -43,7 +44,7 @@ function ReviewCard({ review, showId }: { review: ReviewItem; showId: string }) 
         </div>
         <StarDisplay rating={review.rating} />
       </div>
-      <p className="text-white/70 leading-relaxed grow">{review.comment}</p>
+      <p className="wrap-anywhere min-w-0 text-white/70 leading-relaxed grow">{review.comment}</p>
       <div className="flex self-end gap-3 pt-4">
         <span className="flex gap-1 items-center text-white/45">
           <MessageSquare size={14} />
@@ -60,7 +61,7 @@ function ReviewCard({ review, showId }: { review: ReviewItem; showId: string }) 
 
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
-  const show = await getShowById(Number(slug));
+  const show = await getShowById(parseId(slug) ?? 0);
 
   return {
     title: show?.name ? `${show.name} Reviews` : "Reviews",
@@ -69,7 +70,7 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function ShowReviewsPage({ params }: PageProps) {
   const { slug } = await params;
-  const showId = Number(slug);
+  const showId = parseId(slug) ?? 0;
   const [show, data] = await Promise.all([getShowById(showId), getShowReviews(showId)]);
 
   if (!show) {

@@ -3,6 +3,7 @@ import { useState } from "react";
 
 export function TabArray({ array }: { array: string[] }) {
   const newArray = array || [];
+  if (newArray.length === 0) return <p className="text-xs text-white/40">Nobody listed yet.</p>;
   return (
     <div className="flex flex-wrap gap-2">
       {newArray.map((person, index) => (

@@ -1,9 +1,10 @@
+import { parseId } from "@/utils/show";
 import Image from "next/image";
 import ShowDetailAside from "@/components/showDetailAside";
 import Tab from "@/components/tab";
 import Reviews from "@/components/reviews";
 import { getShowActivity, getShowById } from "@/utils/data/shows";
-import { POSTER_FALLBACK } from "@/utils/show";
+import Poster from "@/components/poster";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -11,7 +12,7 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
-  const show = await getShowById(Number(slug));
+  const show = await getShowById(parseId(slug) ?? 0);
 
   return {
     title: show?.name || "Show",
@@ -31,7 +32,7 @@ return (
 
 export default async function Page({ params }: PageProps) {
   const { slug } = await params;
-  const showId = Number(slug);
+  const showId = parseId(slug) ?? 0;
   const show = await getShowById(showId);
   if (!show) return <div>Show not found</div>;
 
@@ -53,7 +54,7 @@ export default async function Page({ params }: PageProps) {
     <main className="flex flex-col sm:flex-row gap-4 px-8 sm:px-12  md:px-17 sm:pb-2 min-h-[200vh] font-geist">
       <section className="sm:sticky top-2 flex flex-col items-center sm:items-stretch gap-2 h-fit">
         <figure className="relative w-fit h-fit -mt-5 sm:mt-0 before:inset-0 before:absolute before:ring-2 before:ring-inset before:ring-white/10 before:rounded-2xl shadow-md shadow-black/30">
-          <Image className="rounded-2xl object-cover min-w-72 md:min-w-80 h-120" src={show.img_vertical ?? POSTER_FALLBACK} alt={show.name} width={320} height={480} sizes="320px" />
+          <Poster className="rounded-2xl object-cover min-w-72 md:min-w-80 h-120" src={show.img_vertical} name={show.name} width={320} height={480} sizes="320px" />
         </figure>
         <div className="flex sm:flex-col justify-between items-center sm:items-stretch gap-3 sm:gap-2 h-fit sm:w-full">
           <article className="flex gap-2 justify-center">
@@ -86,7 +87,7 @@ export default async function Page({ params }: PageProps) {
         <article className="sm:pb-4 flex justify-center sm:justify-start items-baseline flex-wrap flex-row gap-x-4 lg:gap-x-6 sm:items-end sm:border-b border-white/10 mb-2">
           <h1 className="text-6xl text-center sm:text-start md:text-7xl font-semibold tracking-tighter text-wrap wrap-anywhere">{show.name}</h1>
           <span className="text-3xl flex gap-2 items-center pb-1">
-            {truncatedAverageRating}
+            {usersAverageRating > 0 ? truncatedAverageRating : "–"}
             <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#fff">
               <path stroke="none" d="M0 0h24v24H0z" fill="none" />
               <path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z" />
@@ -110,7 +111,7 @@ export default async function Page({ params }: PageProps) {
             show={{
               show_id: show.show_id,
               name: show.name,
-              img_vertical: show.img_vertical ?? POSTER_FALLBACK,
+              img_vertical: show.img_vertical,
               seasons: Math.max(show.seasons, 1),
             }}
             userChoices={userChoices}

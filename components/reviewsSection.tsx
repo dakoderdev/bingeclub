@@ -35,7 +35,7 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
         <StarDisplay rating={review.rating} />
       </div>
       <div className="flex flex-col justify-between grow">
-        <p className="text-white/70 pb-4 text-base ">{review.comment}</p>
+        <p className="wrap-anywhere min-w-0 text-white/70 pb-4 text-base ">{review.comment}</p>
         <span className="flex w-full justify-center gap-2 text-white/40 text-sm italic">- {show.name} -</span>
       </div>
     </Link>

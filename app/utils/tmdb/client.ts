@@ -91,6 +91,6 @@ export function fetchSeason(showId: number, seasonNumber: number) {
   return get<TmdbSeason>(`/tv/${showId.toString()}/season/${seasonNumber.toString()}`, HOUR);
 }
 
-export function imageUrl(path: string | null, width: 92 | 185 | 342 | 500 = 342) {
+export function imageUrl(path: string | null, width: 92 | 185 | 342 | 500 | 780 = 500) {
   return path ? `https://image.tmdb.org/t/p/w${width.toString()}${path}` : null;
 }

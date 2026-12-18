@@ -4,7 +4,8 @@ import { ArrowLeft, Heart, MessageCircle, MoreHorizontal, ThumbsUp } from "lucid
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getReviewById } from "@/utils/data/reviews";
 import { StarDisplay } from "@/components/stars";
-import { POSTER_FALLBACK } from "@/utils/show";
+import Poster from "@/components/poster";
+import { parseId } from "@/utils/show";
 
 const mockComments = [
   {
@@ -83,7 +84,7 @@ type PageProps = {
 export default async function ReviewPage({ params }: PageProps) {
   const { slug, reviewId } = await params;
 
-  const review = await getReviewById(Number(reviewId));
+  const review = await getReviewById(parseId(reviewId) ?? 0);
 
   if (!review) {
     return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">Review not found</div>;
@@ -110,7 +111,7 @@ export default async function ReviewPage({ params }: PageProps) {
       <main className="max-w-2xl mx-auto px-4 py-6">
         <div className="flex gap-4 pl-1 transition-colors mb-3 group">
           <div className="relative w-10 aspect-2/3 rounded-md overflow-hidden shrink-0">
-            <Image src={show.img_vertical ?? POSTER_FALLBACK} alt={show.name} fill sizes="40px" className="object-cover" />
+            <Poster src={show.img_vertical} name={show.name} fill sizes="40px" className="object-cover" />
           </div>
           <div className="flex flex-col justify-center">
             <h2 className="text-white font-semibold text-lg transition-colors">{show.name}</h2>
@@ -138,7 +139,7 @@ export default async function ReviewPage({ params }: PageProps) {
             </div>
           </div>
           <div className="p-5">
-            <p className="text-white/70 text-base leading-relaxed">{review.comment}</p>
+            <p className="wrap-anywhere min-w-0 text-white/70 text-base leading-relaxed">{review.comment}</p>
           </div>
           <div className="px-5 py-4 border-t border-white/5 flex items-center gap-6">
             <button className="flex items-center gap-2 text-white/40 hover:text-red-400 transition-colors group">

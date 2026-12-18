@@ -34,7 +34,7 @@ export default async function Reviews({ showId }: { showId: number }) {
                     <StarDisplay rating={review.rating} />
                   </div>
                   <div className="flex flex-col justify-between grow">
-                    <p className="text-white/70 pb-4">{review.comment}</p>
+                    <p className="wrap-anywhere min-w-0 text-white/70 pb-4">{review.comment}</p>
                     <div className="flex self-end gap-2">
                       <span className="flex gap-1 items-center px-0.5 text-white/50 hover:text-white/80 transition-colors">
                         <MessageSquare size={14} />
