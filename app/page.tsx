@@ -1,9 +1,10 @@
-import { getPopularShows, getShows } from "@/utils/data/shows";
+import { getBrowseShows, getPopularShows, getShows } from "@/utils/data/shows";
 import { getReviews } from "@/utils/data/reviews";
 import ShowListTop10 from "@/components/showListTop10";
 import HeroSection from "./sections/heroSection";
 import SponsorSection from "./sections/sponsorSection";
 import ReviewSection from "@/components/reviewsSection";
+import ShowRow from "@/components/showRow";
 
 const HERO_RANDOM_POOL = 24;
 
@@ -20,10 +21,12 @@ const shuffleAndSlice = <T,>(array: T[], amount: number): T[] => {
 };
 
 export default async function Page() {
-  const [heroPool, top10Data, reviews] = await Promise.all([
+  const [heroPool, top10Data, reviews, highlyRated, newShows] = await Promise.all([
     getShows(HERO_RANDOM_POOL),
     getPopularShows(10),
-    getReviews({ limit: 3, uniquePerUser: true })
+    getReviews({ limit: 3, uniquePerUser: true }),
+    getBrowseShows({ minStars: 4 }),
+    getBrowseShows({ isNew: true }),
   ]);
 
   const randomShows = shuffleAndSlice(heroPool, 3);
@@ -34,6 +37,10 @@ export default async function Page() {
       <SponsorSection />
       <ShowListTop10 bestShows={top10Data} />
       <ReviewSection reviews={reviews} />
+      <div className="w-full bg-background pb-12">
+        <ShowRow title="Highly rated on TMDB" shows={highlyRated} seeAllHref="/shows/all?rating=4" />
+        <ShowRow title="New this year" shows={newShows} seeAllHref="/shows/all?new=this-year" />
+      </div>
     </>
   );
 }

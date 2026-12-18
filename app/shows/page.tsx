@@ -1,10 +1,15 @@
 import RainbowGlow from "@/components/rainbowGlow";
 import ShowListPreview from "@/components/showListPreview";
+import ShowRow from "@/components/showRow";
 import ShowsBrowseFilters from "@/components/showsBrowseFilters";
-import { getPopularShows } from "@/utils/data/shows";
+import { getBrowseShows, getPopularShows } from "@/utils/data/shows";
+import { GENRES } from "@/utils/genres";
 
 export default async function Page() {
-  const popularShows = await getPopularShows(4);
+  const [popularShows, genreRows] = await Promise.all([
+    getPopularShows(4),
+    Promise.all(GENRES.map(async (genre) => ({ genre, shows: await getBrowseShows({ genreId: genre.id }) }))),
+  ]);
 
   return (
     <>
@@ -13,6 +18,11 @@ export default async function Page() {
         <ShowsBrowseFilters />
       </section>
       <ShowListPreview popularShows={popularShows} />
+      <div className="w-full bg-background pb-12">
+        {genreRows.map(({ genre, shows }) => (
+          <ShowRow key={genre.slug} title={genre.name} shows={shows} seeAllHref={`/shows/all?genre=${genre.slug}`} />
+        ))}
+      </div>
     </>
   );
 }

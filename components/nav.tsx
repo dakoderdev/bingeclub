@@ -1,6 +1,8 @@
 "use client";
 import { useAccount } from "@/utils/auth/client";
 import Link from "next/link";
+import Form from "next/form";
+import { Search } from "lucide-react";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import AccountMenu from "./accountMenu";
@@ -48,6 +50,14 @@ export default function Nav() {
             </Link>
           </li>
         </ul>
+        {/* Phones have no room for the field, so they get a button to the search on the shows page. */}
+        <Link href="/shows" aria-label="Search shows" className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-700/40 text-white backdrop-blur-sm sm:hidden">
+          <Search size={18} />
+        </Link>
+        <Form action="/shows/all" role="search" className="hidden h-10 items-center gap-2 rounded-full bg-neutral-700/40 px-4 text-white backdrop-blur-sm focus-within:outline-1 focus-within:outline-white/30 sm:flex">
+          <Search size={16} aria-hidden className="shrink-0 text-white/50" />
+          <input type="search" name="q" required maxLength={100} aria-label="Search shows" placeholder="Search" className="w-40 bg-transparent text-sm outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none sm:text-[0.938rem]" />
+        </Form>
         <Account />
       </div>
     </nav>

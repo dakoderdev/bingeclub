@@ -1,24 +1,26 @@
 import Link from "next/link";
 import { getBrowseShows, type ShowCard } from "@/utils/data/shows";
+import { GENRES } from "@/utils/genres";
 import Poster from "@/components/poster";
 
 type Show = ShowCard;
 
+/** The title, split into its gradient part and the plain words after it. */
+type Heading = { main: string; detail: string };
+
 type ShowListProps = {
-  shows: Show[],
-  timeframe: string;
+  shows: Show[];
+  heading: Heading;
 };
 
-function ShowListAll({ shows, timeframe = "this week" }: ShowListProps) {
-  let modifiedTimeframe = timeframe.replaceAll("-", " ");
-  modifiedTimeframe = modifiedTimeframe === "all time" ? "of all time" : modifiedTimeframe;
+function ShowListAll({ shows, heading }: ShowListProps) {
   return (
     <div className="flex flex-col w-full gap-4 px-4 sm:px-0 pb-4">
       <h2 className="text-6xl tracking-tighter text-foreground/90 font-semibold">
         <strong className="gradient-text bg-clip-text text-white/70 font-semibold">
-          Popular shows
+          {heading.main}
         </strong>{" "}
-        {modifiedTimeframe}
+        {heading.detail}
       </h2>
 
       <div className="w-full grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-2">
@@ -60,25 +62,44 @@ function readFilters(params: Record<string, string | string[] | undefined>) {
   };
   const popular = get("popular");
   const days = popular && Object.hasOwn(POPULAR_DAYS, popular) ? POPULAR_DAYS[popular] : undefined;
+  const genre = GENRES.find((g) => g.slug === get("genre")) ?? null;
   return {
     popular,
+    genre,
     filters: {
       q: get("q")?.trim() || null,
       decade: number("year"),
       minStars: number("rating"),
+      genreId: genre?.id ?? null,
+      isNew: get("new") === "this-year",
       since: days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null,
       popular: popular !== null,
     },
   };
 }
 
+function describe({ popular, genre, filters }: ReturnType<typeof readFilters>): Heading {
+  const { q, decade, minStars, isNew } = filters;
+  const decadeText = decade === null ? "" : `from the ${decade.toString()}s`;
+  if (q) return { main: "Results", detail: `for “${q}” ${decadeText}` };
+
+  const ratingText = minStars === null ? "" : `rated ${minStars.toString()}+`;
+  const join = (...parts: string[]) => parts.filter(Boolean).join(" ");
+  if (genre) return { main: genre.name, detail: join("shows", isNew ? "new this year" : "", decadeText, ratingText) };
+  if (isNew) return { main: "New shows", detail: join("this year", decadeText, ratingText) };
+  if (minStars !== null && minStars >= 4) return { main: "Highly rated", detail: join("shows", decadeText) };
+  if (decade !== null || minStars !== null) return { main: "Popular shows", detail: join(decadeText, ratingText) };
+  if (popular === "all-time") return { main: "Popular shows", detail: "of all time" };
+  return { main: "Popular shows", detail: popular && Object.hasOwn(POPULAR_DAYS, popular) ? popular.replaceAll("-", " ") : "" };
+}
+
 export default async function Page({ searchParams }: PageProps) {
-  const { popular, filters } = readFilters(await searchParams);
-  const shows = await getBrowseShows(filters);
+  const selection = readFilters(await searchParams);
+  const shows = await getBrowseShows(selection.filters);
 
   return (
     <section className="flex justify-center items-center gap-4 w-full py-4 sm:px-12 md:px-17">
-      <ShowListAll shows={shows} timeframe={popular ?? "this week"} />
+      <ShowListAll shows={shows} heading={describe(selection)} />
     </section>
   );
 }

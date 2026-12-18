@@ -79,12 +79,15 @@ export async function trendingShows() {
   return [...unique.values()].filter((s) => !s.genre_ids?.some((genre) => HIDDEN_GENRES.includes(genre)));
 }
 
-/** Popular scripted series and miniseries, filtered by first-air year range and minimum TMDB score (0 to 10). */
-export async function discoverShows({ fromYear, toYear, minScore }: { fromYear?: number; toYear?: number; minScore?: number }) {
+type DiscoverFilters = { fromDate?: string; toDate?: string; minScore?: number; genreId?: number };
+
+/** Popular scripted series and miniseries, filtered by first-air date (YYYY-MM-DD), minimum TMDB score (0 to 10) and genre. */
+export async function discoverShows({ fromDate, toDate, minScore, genreId }: DiscoverFilters) {
   const params: Record<string, string> = { sort_by: "popularity.desc", with_type: "4|2", without_genres: HIDDEN_GENRES.join(","), "vote_count.gte": "100" };
-  if (fromYear !== undefined) params["first_air_date.gte"] = `${fromYear.toString()}-01-01`;
-  if (toYear !== undefined) params["first_air_date.lte"] = `${toYear.toString()}-12-31`;
+  if (fromDate !== undefined) params["first_air_date.gte"] = fromDate;
+  if (toDate !== undefined) params["first_air_date.lte"] = toDate;
   if (minScore !== undefined) params["vote_average.gte"] = minScore.toString();
+  if (genreId !== undefined) params.with_genres = genreId.toString();
   return (await get<Page>("/discover/tv", 6 * HOUR, params)).results;
 }
 

@@ -41,17 +41,32 @@ export const getPopularShows = cache(async (limit: number, since: Date | null = 
   return [...result, ...rest].slice(0, limit);
 });
 
-export type BrowseFilters = { q: string | null; decade: number | null; minStars: number | null; since: Date | null; popular: boolean };
+export type BrowseFilters = {
+  q?: string | null;
+  decade?: number | null;
+  minStars?: number | null;
+  genreId?: number | null;
+  /** Only shows that first aired in the past year. */
+  isNew?: boolean;
+  popular?: boolean;
+  /** Counts popularity from this date. */
+  since?: Date | null;
+};
 
-/** Shows for the browse page: a search, a filtered list, or the most popular. */
-export async function getBrowseShows({ q, decade, minStars, since, popular }: BrowseFilters) {
+const YEAR = 365 * 24 * 60 * 60 * 1000;
+
+/** Shows for the browse page and the rows that link to it: a search, a filtered list, or the most popular. */
+export async function getBrowseShows({ q = null, decade = null, minStars = null, genreId = null, isNew = false, popular = false, since = null }: BrowseFilters) {
   const inDecade = (s: ShowCard) => decade === null || (s.release_year !== null && s.release_year >= decade && s.release_year < decade + 10);
   if (q) return (await searchShows(q.slice(0, 100))).map(fromTmdb).filter(inDecade);
-  if (popular && decade === null && minStars === null) return getPopularShows(40, since, since ? "trending" : "all-time");
+  const unfiltered = decade === null && minStars === null && genreId === null && !isNew;
+  if (popular && unfiltered) return getPopularShows(40, since, since ? "trending" : "all-time");
+  const decadeStart = decade === null ? undefined : `${decade.toString()}-01-01`;
   const results = await discoverShows({
-    fromYear: decade ?? undefined,
-    toYear: decade === null ? undefined : decade + 9,
+    fromDate: isNew ? new Date(Date.now() - YEAR).toISOString().slice(0, 10) : decadeStart,
+    toDate: decade === null ? undefined : `${(decade + 9).toString()}-12-31`,
     minScore: minStars === null ? undefined : minStars * 2,
+    genreId: genreId ?? undefined,
   });
   return results.map(fromTmdb);
 }
