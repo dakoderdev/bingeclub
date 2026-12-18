@@ -10,7 +10,6 @@ import type { ActionResult } from "@/utils/data/actions";
 import ActionError from "./actionError";
 import { StarInput } from "./stars";
 import ProgressRing from "./progressRing";
-import { EyeIcon } from "./watchButton";
 
 type SeasonsProps = {
   showId: number;
@@ -82,9 +81,9 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
               scroll={false}
               aria-current={current ? "page" : undefined}
               title={status ?? undefined}
-              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm border transition-colors ${current ? "bg-solid text-black border-solid" : "border-white/15 text-white/60 hover:text-white"}`}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm border transition-colors ${current ? "bg-solid text-black border-solid" : status === "Finished" ? "border-accent/60 bg-accent/15 text-white hover:bg-accent/25" : "border-white/15 text-white/60 hover:text-white"}`}
             >
-              {status === "Finished" && <EyeIcon size={14} className={iconColour} />}
+              {status === "Finished" && <Check size={14} aria-hidden="true" className={iconColour} />}
               {status === "Watching" && <ProgressRing value={s.ticked / s.aired} width={14} height={14} className={iconColour} />}
               {s.number === 0 ? "Specials" : `Season ${s.number.toString()}`}
               {status && <span className="sr-only">, {status}</span>}
