@@ -11,6 +11,7 @@ export type TmdbShowSummary = {
   name: string;
   poster_path: string | null;
   first_air_date?: string;
+  genre_ids?: number[];
 };
 
 export type TmdbSeasonSummary = { id: number; name: string; season_number: number; episode_count: number };
@@ -36,6 +37,10 @@ export type TmdbSeason = {
 };
 
 type Page = { results: TmdbShowSummary[] };
+
+// The site suggests series, not talk, news, reality, soap, kids or documentary programmes.
+// Search and shows people have logged are not filtered.
+const HIDDEN_GENRES = [10767, 10763, 10764, 10766, 10762, 99];
 
 /** Thrown when TMDB answers with an error status. */
 export class TmdbError extends Error {
@@ -65,20 +70,19 @@ export async function searchShows(query: string) {
   return (await get<Page>("/search/tv", HOUR, { query })).results;
 }
 
-export async function popularShows() {
-  return (await get<Page>("/tv/popular", 6 * HOUR)).results;
-}
-
+/** This week's trending series. Takes three pages so enough are left after filtering. */
 export async function trendingShows() {
-  return (await get<Page>("/trending/tv/week", 6 * HOUR)).results;
+  const pages = await Promise.all(["1", "2", "3"].map((page) => get<Page>("/trending/tv/week", 6 * HOUR, { page })));
+  const unique = new Map(pages.flatMap((p) => p.results).map((s) => [s.id, s]));
+  return [...unique.values()].filter((s) => !s.genre_ids?.some((genre) => HIDDEN_GENRES.includes(genre)));
 }
 
-/** Popular shows filtered by first-air year range and minimum TMDB score (0 to 10). */
+/** Popular scripted series and miniseries, filtered by first-air year range and minimum TMDB score (0 to 10). */
 export async function discoverShows({ fromYear, toYear, minScore }: { fromYear?: number; toYear?: number; minScore?: number }) {
-  const params: Record<string, string> = { sort_by: "popularity.desc" };
+  const params: Record<string, string> = { sort_by: "popularity.desc", with_type: "4|2", without_genres: HIDDEN_GENRES.join(","), "vote_count.gte": "100" };
   if (fromYear !== undefined) params["first_air_date.gte"] = `${fromYear.toString()}-01-01`;
   if (toYear !== undefined) params["first_air_date.lte"] = `${toYear.toString()}-12-31`;
-  if (minScore !== undefined) Object.assign(params, { "vote_average.gte": minScore.toString(), "vote_count.gte": "100" });
+  if (minScore !== undefined) params["vote_average.gte"] = minScore.toString();
   return (await get<Page>("/discover/tv", 6 * HOUR, params)).results;
 }
 

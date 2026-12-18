@@ -3,7 +3,7 @@ import { cache } from "react";
 import { and, countDistinct, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, library, shows } from "../db/schema";
-import { REGION, TmdbError, discoverShows, fetchShow, imageUrl, popularShows, searchShows, trendingShows, type TmdbShowSummary } from "../tmdb/client";
+import { REGION, TmdbError, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary } from "../tmdb/client";
 import { getCurrentUser } from "./db";
 import { MAX_ID } from "../show";
 
@@ -13,16 +13,16 @@ const year = (date: string | null | undefined) => (date ? Number(date.slice(0, 4
 
 const fromTmdb = (s: TmdbShowSummary): ShowCard => ({ show_id: s.id, name: s.name, img_vertical: imageUrl(s.poster_path), release_year: year(s.first_air_date) });
 
-/** A pool of popular shows that have posters, for the home page hero. */
+/** A pool of trending shows that have posters, for the home page hero. */
 export const getShows = cache(async (limit: number = 10) =>
-  (await popularShows())
+  (await trendingShows())
     .filter((s) => s.poster_path)
     .slice(0, limit)
     .map(fromTmdb),
 );
 
-/** Shows logged by the most people since a date, topped up from TMDB's popular list when there are too few. */
-export const getPopularShows = cache(async (limit: number, since: Date | null = null) => {
+/** Shows logged by the most people since a date, topped up from TMDB when there are too few. */
+export const getPopularShows = cache(async (limit: number, since: Date | null = null, fill: "trending" | "all-time" = "trending") => {
   const logged = await database()
     .select({ id: shows.tmdbId, name: shows.name, posterPath: shows.posterPath, firstAirDate: shows.firstAirDate })
     .from(diaryEntries)
@@ -36,8 +36,9 @@ export const getPopularShows = cache(async (limit: number, since: Date | null = 
   if (result.length >= limit) return result;
 
   const seen = new Set(result.map((s) => s.show_id));
-  const fill = (since ? await trendingShows() : await popularShows()).filter((s) => !seen.has(s.id)).map(fromTmdb);
-  return [...result, ...fill].slice(0, limit);
+  const suggestions = fill === "trending" ? await trendingShows() : await discoverShows({});
+  const rest = suggestions.filter((s) => !seen.has(s.id)).map(fromTmdb);
+  return [...result, ...rest].slice(0, limit);
 });
 
 export type BrowseFilters = { q: string | null; decade: number | null; minStars: number | null; since: Date | null; popular: boolean };
@@ -46,7 +47,7 @@ export type BrowseFilters = { q: string | null; decade: number | null; minStars:
 export async function getBrowseShows({ q, decade, minStars, since, popular }: BrowseFilters) {
   const inDecade = (s: ShowCard) => decade === null || (s.release_year !== null && s.release_year >= decade && s.release_year < decade + 10);
   if (q) return (await searchShows(q.slice(0, 100))).map(fromTmdb).filter(inDecade);
-  if (popular && decade === null && minStars === null) return getPopularShows(40, since);
+  if (popular && decade === null && minStars === null) return getPopularShows(40, since, since ? "trending" : "all-time");
   const results = await discoverShows({
     fromYear: decade ?? undefined,
     toYear: decade === null ? undefined : decade + 9,
