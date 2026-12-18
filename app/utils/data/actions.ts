@@ -10,7 +10,7 @@ import { hasTicked, tickAiredEpisodes, tickWholeShow } from "./progress";
 import { seasonNumberOf, spreadRating } from "./spread";
 import { isBool, isId, isRating, prepareWrite } from "./write";
 
-export type ActionResult = { ok: true } | { ok: false; reason: "signed-out" | "invalid" | "failed" | "review-failed" | "not-watched" };
+export type ActionResult = { ok: true } | { ok: false; reason: "signed-out" | "invalid" | "failed" | "review-failed" | "not-watched" | "taken" };
 
 const MAX_COMMENT_LENGTH = 10_000;
 

@@ -1,4 +1,5 @@
-import { createAuthClient } from "@neon/auth/next";
+import { createAuthClient, isAuthError } from "@neon/auth/next";
+import { useEffect, useSyncExternalStore } from "react";
 
 /** Browser-side sign-in, sign-up and session helpers, through the app's /api/auth proxy. */
 
@@ -10,8 +11,9 @@ async function attempt(call: () => Promise<{ error: { message?: string } | null 
   try {
     const { error } = await call();
     return error ? (error.message ?? "Something went wrong. Try again.") : null;
-  } catch {
-    return UNREACHABLE;
+  } catch (thrown) {
+    // Neon's client throws when the server says no, as well as when it can't be reached.
+    return isAuthError(thrown) ? thrown.message : UNREACHABLE;
   }
 }
 
@@ -27,7 +29,7 @@ export function signUp(username: string, email: string, password: string) {
 
 /** Returns an error message, or null when the redirect to Google starts. */
 export function signInWithGoogle() {
-  return attempt(() => authClient.signIn.social({ provider: "google", callbackURL: window.location.origin }));
+  return attempt(() => authClient.signIn.social({ provider: "google", callbackURL: `${window.location.origin}/welcome` }));
 }
 
 /** Returns an error message, or null on success. */
@@ -37,8 +39,36 @@ export function signOut() {
 
 export type Account = { userId: string; image: string | null };
 
-/** The signed-in account, or null; updates on sign-in and sign-out. */
-export function useAccount(): Account | null {
-  const { data } = authClient.useSession();
-  return data ? { userId: data.user.id, image: data.user.image ?? null } : null;
+const REMEMBERED = "showboxd:account";
+const never = () => () => {};
+
+/** Reads back a stored account; anything unexpected counts as signed out. */
+function parseAccount(stored: string): Account | null {
+  const value: unknown = JSON.parse(stored);
+  if (typeof value !== "object" || value === null || !("userId" in value) || !("image" in value)) return null;
+  const { userId, image } = value;
+  return typeof userId === "string" && (typeof image === "string" || image === null) ? { userId, image } : null;
+}
+
+function remembered() {
+  return localStorage.getItem(REMEMBERED);
+}
+
+/**
+ * The signed-in account, or null when signed out; updates on sign-in and sign-out.
+ * While the session is still being checked it gives the answer from last time, and
+ * undefined if there isn't one.
+ */
+export function useAccount(): Account | null | undefined {
+  const { data, isPending } = authClient.useSession();
+  const last = useSyncExternalStore(never, remembered, () => null);
+  const userId = data?.user.id;
+  const image = data?.user.image ?? null;
+
+  useEffect(() => {
+    if (!isPending) localStorage.setItem(REMEMBERED, JSON.stringify(userId ? { userId, image } : null));
+  }, [isPending, userId, image]);
+
+  if (!isPending) return userId ? { userId, image } : null;
+  return last === null ? undefined : parseAccount(last);
 }

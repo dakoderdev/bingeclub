@@ -2,21 +2,15 @@
 import { useAccount } from "@/utils/auth/client";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
-import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
+import { usePathname } from "next/navigation";
+import AccountMenu from "./accountMenu";
 
 export function Account() {
-  const router = useRouter();
   const account = useAccount();
 
-  if (account) {
-    const goToProfile = () => router.push(`/profile/${account.userId}`);
-    return (
-      <button type="button" className="items-center h-10 w-10" onClick={goToProfile}>
-        <Image src={account.image ?? DEFAULT_PROFILE_PICTURE} alt="User Avatar" width={32} height={32} sizes="32px" className="rounded-full w-full h-full object-cover ring ring-neutral-100/20" />
-      </button>
-    );
-  }
+  if (account) return <AccountMenu account={account} />;
+  // Not known yet: hold the space rather than offering to log in.
+  if (account === undefined) return <div aria-hidden className="h-10 w-10 rounded-full bg-neutral-700/40 animate-pulse" />;
 
   return (
     <ul className="flex h-10 sm:gap-1 bg-solid p-1 xs:p-2 rounded-full shadow-none sm:shadow-xs sm:shadow-gray-950/10">

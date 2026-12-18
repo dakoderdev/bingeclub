@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Bookmark, Eye, Heart, MessageSquare } from "lucide-react";
 import LogoutButton from "@/components/logOutButton";
+import ProfileName from "@/components/profileName";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getProfileData } from "@/utils/data/profile";
 import { StarDisplay } from "@/components/stars";
@@ -110,7 +111,7 @@ export default async function Page({ params }: PageProps) {
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
-                <h1 className="text-5xl sm:text-6xl font-semibold tracking-tighter truncate">{profile.username}</h1>
+                <ProfileName username={profile.username} editable={isOwnProfile} />
                 <p className="text-white/45 mt-2">Member since {joinedDate}</p>
               </div>
               {isOwnProfile ? <LogoutButton /> : null}
