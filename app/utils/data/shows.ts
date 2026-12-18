@@ -1,11 +1,13 @@
 import "server-only";
 import { cache } from "react";
+import { headers } from "next/headers";
 import { and, count, countDistinct, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, episodes, library, seasons, shows } from "../db/schema";
 import { REGION, TmdbError, MAX_PAGE, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary, airedEpisodeCount, airedSeasonNumbers } from "../tmdb/client";
 import { getCurrentUser } from "./db";
 import { MAX_ID } from "../show";
+import { BROWSABLE_GENRES } from "../genres";
 
 export type ShowCard = { show_id: number; name: string; img_vertical: string | null; release_year: number | null };
 
@@ -117,6 +119,8 @@ export const getShowById = cache(async (id: number) => {
     if (error instanceof TmdbError && error.status === 404) return null;
     throw error;
   }
+  // Vercel adds the visitor's country to each request. Elsewhere, such as in development, REGION is used.
+  const country = (await headers()).get("x-vercel-ip-country") ?? REGION;
   // Announced seasons with no episodes yet are left out.
   const listed = show.seasons.filter((s) => s.episode_count > 0);
   const directors = show.credits.crew.filter((c) => ["Director", "Executive Producer", "Creator"].includes(c.job));
@@ -129,12 +133,14 @@ export const getShowById = cache(async (id: number) => {
     seasons: listed.filter((s) => s.season_number > 0).length,
     airedSeasons: airedSeasonNumbers(show.seasons).length,
     ongoing: show.in_production,
+    // A genre without a browse page has no slug.
+    genres: show.genres.map((g) => ({ name: g.name, slug: BROWSABLE_GENRES.find((b) => b.id === g.id)?.slug ?? null })),
     age_rating: show.content_ratings.results.find((r) => r.iso_3166_1 === REGION)?.rating ?? null,
     cast: show.credits.cast.slice(0, 20).map((c) => c.name),
     crew: [...new Set(directors.map((c) => c.name))].slice(0, 20),
     seasonList: [...listed.filter((s) => s.season_number > 0), ...listed.filter((s) => s.season_number === 0)].map((s) => ({ number: s.season_number, name: s.name, episodeCount: s.episode_count, aired: airedInSeason(show, s.season_number, s.episode_count) })),
     airedEpisodes: airedEpisodeCount(show),
-    providers: (show["watch/providers"].results[REGION]?.flatrate ?? []).map((p) => ({ name: p.provider_name, logo: imageUrl(p.logo_path, 92) })),
+    providers: (show["watch/providers"].results[country]?.flatrate ?? []).map((p) => ({ name: p.provider_name, logo: imageUrl(p.logo_path, 92) })),
   };
 });
 

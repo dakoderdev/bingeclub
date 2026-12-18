@@ -5,7 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import Pagination from "@/components/pagination";
 import { POSTER_GRID, PosterGridSkeleton } from "@/components/skeleton";
 import { getBrowseShows } from "@/utils/data/shows";
-import { GENRES } from "@/utils/genres";
+import { BROWSABLE_GENRES } from "@/utils/genres";
 import Poster from "@/components/poster";
 
 /** The title, split into its gradient part and the plain words after it. */
@@ -28,7 +28,7 @@ function readFilters(params: Record<string, string | string[] | undefined>) {
   };
   const popular = get("popular");
   const days = popular && Object.hasOwn(POPULAR_DAYS, popular) ? POPULAR_DAYS[popular] : undefined;
-  const genre = GENRES.find((g) => g.slug === get("genre")) ?? null;
+  const genre = BROWSABLE_GENRES.find((g) => g.slug === get("genre")) ?? null;
   return {
     popular,
     genre,

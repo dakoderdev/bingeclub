@@ -3,7 +3,7 @@ import "server-only";
 const API = "https://api.themoviedb.org/3";
 const HOUR = 60 * 60;
 
-/** Country used for age ratings and streaming providers. */
+/** Country used for age ratings, and for streaming providers when the visitor's country is unknown. */
 export const REGION = "US";
 
 export type TmdbShowSummary = {
@@ -20,6 +20,7 @@ type Provider = { provider_id: number; provider_name: string; logo_path: string 
 
 export type TmdbShow = TmdbShowSummary & {
   overview: string;
+  genres: { id: number; name: string }[];
   status: string;
   in_production: boolean;
   number_of_seasons: number;

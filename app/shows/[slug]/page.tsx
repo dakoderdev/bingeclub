@@ -129,7 +129,7 @@ export default async function Page({ params, searchParams }: PageProps) {
             </div>
             <h2 className="text-wrap text-lg opacity-80">{show.description ?? "No description"}</h2>
             <div className="w-0 min-w-full">
-              <Tab show={{ cast: show.cast, crew: show.crew }} />
+              <Tab show={{ cast: show.cast, crew: show.crew, genres: show.genres }} />
             </div>
           </div>
           <ShowDetailAside

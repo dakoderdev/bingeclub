@@ -8,4 +8,13 @@ export const GENRES = [
   { id: 16, slug: "animation", name: "Animation" },
 ] as const;
 
+/** Every genre with a browse page. GENRES alone get a row on /shows. */
+export const BROWSABLE_GENRES = [
+  ...GENRES,
+  { id: 10759, slug: "action-adventure", name: "Action & Adventure" },
+  { id: 10751, slug: "family", name: "Family" },
+  { id: 10768, slug: "war-politics", name: "War & Politics" },
+  { id: 37, slug: "western", name: "Western" },
+] as const;
+
 export type Genre = (typeof GENRES)[number];

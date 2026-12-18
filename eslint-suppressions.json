@@ -32,19 +32,9 @@
       "count": 1
     }
   },
-  "components/showsBrowseFilters.tsx": {
-    "jsx-a11y/control-has-associated-label": {
-      "count": 1
-    }
-  },
   "components/signUp.tsx": {
     "jsx-a11y/control-has-associated-label": {
       "count": 3
-    }
-  },
-  "components/tab.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 5
     }
   }
 }
