@@ -7,6 +7,7 @@ import ActionError from "./actionError";
 import ConfirmDialog from "./confirmDialog";
 import LogShowDialog, { type ShowLogSummary } from "./dialog";
 import { StarInput } from "./stars";
+import WatchButton, { type WatchProgress, type WatchStatus } from "./watchButton";
 
 type UserChoices = { saved: boolean; watched: boolean; liked: boolean };
 
@@ -18,28 +19,39 @@ export function MainButtons({
   showId,
   choices,
   setChoices,
+  progress,
+  onStart,
   onResult,
 }: {
   showId: number;
   choices: UserChoices;
   setChoices: (update: UserChoices | ((previous: UserChoices) => UserChoices)) => void;
+  progress: WatchProgress;
+  onStart: () => void;
   onResult: (result: ActionResult) => void;
 }) {
   const [pending, setPending] = useState<keyof UserChoices | null>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<"finish" | "unmark" | null>(null);
   const router = useRouter();
-  const handleToggle = async (label: string, confirmed = false) => {
+
+  // choices.watched means every aired episode is ticked. That's Watched only once the show has ended; until then it's caught up.
+  const status: WatchStatus = choices.watched ? (progress.ongoing ? "caught-up" : "watched") : progress.started ? "watching" : "none";
+  const remaining = Math.max(progress.aired - progress.ticked, 0);
+
+  const handleWatch = () => {
+    if (pending) return;
+    if (status === "none") onStart();
+    // Both change many ticks at once, so they ask first.
+    else setConfirming(status === "watching" ? "finish" : "unmark");
+  };
+
+  const handleToggle = async (label: string) => {
     if (pending) return;
     const column = label.toLowerCase() === "save" ? "saved" : label.toLowerCase() === "watched" ? "watched" : "liked";
 
     const key = column as keyof UserChoices;
     const oldValue = choices[key];
     const newValue = !oldValue;
-    // Unmarking a show wipes its ticks and ratings, so it asks first.
-    if (key === "watched" && oldValue && !confirmed) {
-      setConfirming(true);
-      return;
-    }
     const nextChoices = { ...choices, [key]: newValue };
 
     setPending(key);
@@ -59,34 +71,44 @@ export function MainButtons({
   return (
     <>
     <ConfirmDialog
-      open={confirming}
+      open={confirming === "finish"}
+      tone="neutral"
+      title="Mark the rest watched?"
+      body={`This ticks the ${remaining.toString()} aired ${remaining === 1 ? "episode" : "episodes"} you haven't ticked yet.`}
+      confirmLabel="Mark watched"
+      onCancel={() => setConfirming(null)}
+      onConfirm={() => {
+        setConfirming(null);
+        void handleToggle("Watched");
+      }}
+    />
+    <ConfirmDialog
+      open={confirming === "unmark"}
       title="Unmark this show?"
       body="This removes every episode you've ticked and every rating for this show. Entries with a written review are kept."
       confirmLabel="Unmark"
-      onCancel={() => setConfirming(false)}
+      onCancel={() => setConfirming(null)}
       onConfirm={() => {
-        setConfirming(false);
-        void handleToggle("Watched", true);
+        setConfirming(null);
+        void handleToggle("Watched");
       }}
     />
     <article className="place-items-center lg:w-fit h-fit p-4 pt-2.5 pb-3.5 gap-3 bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 rounded-2xl grid grid-cols-3 w-full max-w-80 font-inter">
-      {["Save", "Watched", "Like"].map((label, index) => {
-        const stateKey = label.toLowerCase() === "save" ? "saved" : label.toLowerCase() === "watched" ? "watched" : "liked";
-
-        const isSelected = choices[stateKey as keyof typeof choices];
-
+      {(["Save", "Watched", "Like"] as const).map((label) => {
+        if (label === "Watched") return <WatchButton key={label} status={status} progress={progress} pending={pending === "watched"} disabled={pending !== null} onClick={handleWatch} />;
+        const isSelected = label === "Save" ? choices.saved : choices.liked;
         return (
           <button
-            key={index}
+            key={label}
+            type="button"
             onClick={() => void handleToggle(label)}
             disabled={pending !== null}
             className={`group flex flex-col w-12 gap-0.5 items-center justify-center cursor-pointer transition-colors
               ${isSelected ? "text-accent" : "text-white/10"}`}
           >
-            <svg className={`${isSelected ? "" : "stroke-[0.5px] stroke-white/10"} sm:group-hover:scale-105 transition-all text-inherit group-hover:active:scale-110 w-14 h-14 sm:w-[2.7rem] sm:h-[2.7rem]" width={44} height={44}`} viewBox="0 0 24 24" fill="currentColor">
+            <svg className={`${isSelected ? "" : "stroke-[0.5px] stroke-white/10"} sm:group-hover:scale-105 transition-all text-inherit group-hover:active:scale-110 w-14 h-14 sm:w-[2.7rem] sm:h-[2.7rem]`} width={44} height={44} viewBox="0 0 24 24" fill="currentColor">
               <path stroke="none" d="M0 0h24v24H0z" fill="none" />
               {label === "Save" && <path d="M14 2a5 5 0 0 1 5 5v14a1 1 0 0 1 -1.555 .832l-5.445 -3.63l-5.444 3.63a1 1 0 0 1 -1.55 -.72l-.006 -.112v-14a5 5 0 0 1 5 -5h4z" />}
-              {label === "Watched" && <path d="M12 4c4.29 0 7.863 2.429 10.665 7.154l.22 .379l.045 .1l.03 .083l.014 .055l.014 .082l.011 .1v.11l-.014 .111a.992 .992 0 0 1 -.026 .11l-.039 .108l-.036 .075l-.016 .03c-2.764 4.836 -6.3 7.38 -10.555 7.499l-.313 .004c-4.396 0 -8.037 -2.549 -10.868 -7.504a1 1 0 0 1 0 -.992c2.831 -4.955 6.472 -7.504 10.868 -7.504zm0 5a3 3 0 1 0 0 6a3 3 0 0 0 0 -6z" />}
               {label === "Like" && <path d="M6.979 3.074a6 6 0 0 1 4.988 1.425l.037 .033l.034 -.03a6 6 0 0 1 4.733 -1.44l.246 .036a6 6 0 0 1 3.364 10.008l-.18 .185l-.048 .041l-7.45 7.379a1 1 0 0 1 -1.313 .082l-.094 -.082l-7.493 -7.422a6 6 0 0 1 3.176 -10.215z" />}
             </svg>
             <p className={`${isSelected ? "text-accent/90 rounded-sm" : "text-white/80"} text-xs self-stretch text-center`}>{label}</p>
@@ -149,7 +171,7 @@ export function Ratings({ showId, userRating, canRate, onUnwatched, onResult }: 
   );
 }
 
-export default function ShowDetailAside({ showId, show, userChoices, userRating, canRate, initialReview }: { showId: number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; userRating: number | null; canRate: boolean; initialReview: { rating: number | null; comment: string | null } | null }) {
+export default function ShowDetailAside({ showId, show, userChoices, progress, userRating, canRate, initialReview }: { showId: number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; progress: WatchProgress; userRating: number | null; canRate: boolean; initialReview: { rating: number | null; comment: string | null } | null }) {
   const [logOpen, setLogOpen] = useState(false);
   // A star clicked on an unwatched show, carried into the log menu.
   const [startRating, setStartRating] = useState<number | null>(null);
@@ -178,7 +200,7 @@ export default function ShowDetailAside({ showId, show, userChoices, userRating,
 
   return (
     <aside className="shrink-0 flex flex-col items-center md:items-stretch gap-3 sm:gap-2 pt-2">
-      <MainButtons showId={showId} choices={choices} setChoices={setChoices} onResult={report} />
+      <MainButtons showId={showId} choices={choices} setChoices={setChoices} progress={progress} onStart={() => setLogOpen(true)} onResult={report} />
       <Ratings showId={showId} userRating={userRating} canRate={canRate} onResult={report} onUnwatched={(value) => {
         setStartRating(value);
         setLogOpen(true);

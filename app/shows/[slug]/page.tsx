@@ -9,6 +9,7 @@ import { getShowDiary } from "@/utils/data/diary";
 import { getSeasonView, getTickedPerSeason, getWatchedEpisodeCount } from "@/utils/data/seasons";
 import { getShowActivity, getShowById } from "@/utils/data/shows";
 import Poster from "@/components/poster";
+import ProgressRing from "@/components/progressRing";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -52,9 +53,10 @@ export default async function Page({ params, searchParams }: PageProps) {
     getTickedPerSeason(showId),
   ]);
 
-  // Watched means every aired episode is ticked.
-  const finished = watchedEpisodes !== null && show.airedEpisodes > 0 && watchedEpisodes >= show.airedEpisodes;
-  const userChoices = { ...activity.choices, watched: finished };
+  // Every aired episode ticked: Watched if the show has ended, caught up if it's still airing.
+  const allAiredTicked = watchedEpisodes !== null && show.airedEpisodes > 0 && watchedEpisodes >= show.airedEpisodes;
+  const userChoices = { ...activity.choices, watched: allAiredTicked };
+  const progress = { started: activity.ticked, ticked: watchedEpisodes ?? 0, aired: show.airedEpisodes, ongoing: show.ongoing };
   const userRating = activity.rating;
   const usersAverageRating = activity.averageRating;
   const truncatedAverageRating = Math.floor((usersAverageRating / 2) * 10) / 10;
@@ -62,6 +64,7 @@ export default async function Page({ params, searchParams }: PageProps) {
   const formatter = Intl.NumberFormat("en", { notation: "compact" });
   const counts = {
     saved: formatter.format(activity.counts.saved),
+    watching: formatter.format(activity.counts.watching),
     watched: formatter.format(activity.counts.watched),
     liked: formatter.format(activity.counts.liked),
   };
@@ -81,7 +84,11 @@ export default async function Page({ params, searchParams }: PageProps) {
               </svg>
               <span className="text-xs opacity-40 text-inter text-center">{counts.saved}</span>
             </div>
-            <div className="flex gap-1">
+            <div className="flex gap-1" title={`${counts.watching} watching`}>
+              <ProgressRing value={0.65} width={16} height={16} className="text-white/50" />
+              <span className="text-xs opacity-40 text-inter text-center">{counts.watching}</span>
+            </div>
+            <div className="flex gap-1" title={`${counts.watched} finished`}>
               <svg className="text-white/50 transition-all inline-block" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                 <path stroke="none" d="M0 0h24v24H0z" fill="none" />
                 <path d="M12 4c4.29 0 7.863 2.429 10.665 7.154l.22 .379l.045 .1l.03 .083l.014 .055l.014 .082l.011 .1v.11l-.014 .111a.992 .992 0 0 1 -.026 .11l-.039 .108l-.036 .075l-.016 .03c-2.764 4.836 -6.3 7.38 -10.555 7.499l-.313 .004c-4.396 0 -8.037 -2.549 -10.868 -7.504a1 1 0 0 1 0 -.992c2.831 -4.955 6.472 -7.504 10.868 -7.504zm0 5a3 3 0 1 0 0 6a3 3 0 0 0 0 -6z" />
@@ -135,12 +142,13 @@ export default async function Page({ params, searchParams }: PageProps) {
               ticked: activity.ticked,
             }}
             userChoices={userChoices}
+            progress={progress}
             userRating={userRating}
             canRate={activity.ticked}
             initialReview={activity.rating === null ? null : { rating: activity.rating, comment: null }}
           />
         </article>
-        <Seasons showId={show.show_id} seasons={show.seasonList.map((s) => ({ ...s, done: s.aired > 0 && (tickedPerSeason[s.number] ?? 0) >= s.aired }))} view={seasonView} progress={{ watched: watchedEpisodes, total: show.airedEpisodes }} />
+        <Seasons showId={show.show_id} seasons={show.seasonList.map((s) => ({ ...s, ticked: tickedPerSeason[s.number] ?? 0 }))} view={seasonView} progress={{ watched: watchedEpisodes, total: show.airedEpisodes }} />
         <Diary entries={diary} />
         <Reviews showId={show.show_id} />
       </section>

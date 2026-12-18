@@ -9,10 +9,12 @@ import { run, type FailReason } from "@/utils/data/run";
 import type { ActionResult } from "@/utils/data/actions";
 import ActionError from "./actionError";
 import { StarInput } from "./stars";
+import ProgressRing from "./progressRing";
+import { EyeIcon } from "./watchButton";
 
 type SeasonsProps = {
   showId: number;
-  seasons: { number: number; name: string; episodeCount: number; done: boolean }[];
+  seasons: { number: number; name: string; episodeCount: number; aired: number; ticked: number }[];
   view: SeasonView | null;
   progress: { watched: number | null; total: number };
 };
@@ -70,16 +72,22 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
       <nav className="-mx-8 flex gap-1.5 overflow-x-auto no-scrollbar px-8 mask-x-from-90% mask-x-to-100% sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:mask-none" aria-label="Seasons">
         {seasons.map((s) => {
           const current = s.number === view?.number;
+          // Same rule as the show: every aired episode ticked is finished, some ticked is watching.
+          const status = s.aired > 0 && s.ticked >= s.aired ? "Finished" : s.ticked > 0 ? "Watching" : null;
+          const iconColour = current ? "" : "text-accent";
           return (
             <Link
               key={s.number}
               href={`?season=${s.number.toString()}`}
               scroll={false}
               aria-current={current ? "page" : undefined}
-              title={s.done ? "Watched" : undefined}
-              className={`shrink-0 rounded-full px-3 py-1 text-sm border transition-colors ${current ? "bg-solid text-black border-solid" : s.done ? "border-white/15 bg-linear-to-b from-neutral-800 to-neutral-900 text-white/85 hover:from-neutral-700" : "border-white/15 text-white/60 hover:text-white"}`}
+              title={status ?? undefined}
+              className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-sm border transition-colors ${current ? "bg-solid text-black border-solid" : "border-white/15 text-white/60 hover:text-white"}`}
             >
+              {status === "Finished" && <EyeIcon size={14} className={iconColour} />}
+              {status === "Watching" && <ProgressRing value={s.ticked / s.aired} width={14} height={14} className={iconColour} />}
               {s.number === 0 ? "Specials" : `Season ${s.number.toString()}`}
+              {status && <span className="sr-only">, {status}</span>}
             </Link>
           );
         })}

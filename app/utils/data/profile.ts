@@ -17,7 +17,7 @@ const card = (s: { id: number; name: string; posterPath: string | null; firstAir
 
 const showColumns = { id: shows.tmdbId, name: shows.name, posterPath: shows.posterPath, firstAirDate: shows.firstAirDate };
 
-/** Whether every aired episode is ticked. TMDB failing counts as not finished. */
+/** Whether every aired episode is ticked, so caught up on a show still airing counts. TMDB failing counts as not finished. */
 async function isFinished(showId: number, ticked: number) {
   try {
     const aired = airedEpisodeCount(await fetchShow(showId));

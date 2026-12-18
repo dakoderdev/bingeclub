@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-/** A modal that asks before something that can't be undone. Closing it any other way cancels. */
-export default function ConfirmDialog({ open, title, body, confirmLabel, onConfirm, onCancel }: { open: boolean; title: string; body: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void }) {
+/** A modal that asks before a big change; red by default, for things that can't be undone. Closing it any other way cancels. */
+export default function ConfirmDialog({ open, title, body, confirmLabel, onConfirm, onCancel, tone = "danger" }: { open: boolean; title: string; body: string; confirmLabel: string; onConfirm: () => void; onCancel: () => void; tone?: "danger" | "neutral" }) {
   const ref = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -27,7 +27,7 @@ export default function ConfirmDialog({ open, title, body, confirmLabel, onConfi
         <button type="button" onClick={onCancel} className="rounded-full border border-white/15 px-4 py-1.5 text-white/80 transition-colors hover:border-white/30 hover:text-white">
           Cancel
         </button>
-        <button type="button" onClick={onConfirm} className="rounded-full bg-red-300/90 px-4 py-1.5 font-medium text-black transition-colors hover:bg-red-300">
+        <button type="button" onClick={onConfirm} className={`rounded-full px-4 py-1.5 font-medium text-black transition-colors ${tone === "danger" ? "bg-red-300/90 hover:bg-red-300" : "bg-accent/90 hover:bg-accent"}`}>
           {confirmLabel}
         </button>
       </div>

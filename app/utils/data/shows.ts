@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { and, count, countDistinct, desc, eq, gt, gte, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, count, countDistinct, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, episodes, library, seasons, shows } from "../db/schema";
 import { REGION, TmdbError, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary, airedEpisodeCount, airedSeasonNumbers } from "../tmdb/client";
@@ -96,7 +96,8 @@ export const getShowById = cache(async (id: number) => {
 
 /**
  * Community counts for a show, plus the signed-in user's own choices, latest rating and whether they've ticked an episode.
- * The watched count is people who have ticked every aired episode.
+ * Watched counts people who have ticked every aired episode, so being caught up on a show still airing counts.
+ * Watching counts everyone else who has ticked an episode.
  */
 export async function getShowActivity(showId: number, airedEpisodes: number) {
   const db = database();
@@ -110,22 +111,28 @@ export async function getShowActivity(showId: number, airedEpisodes: number) {
     .orderBy(diaryEntries.userId, desc(diaryEntries.createdAt))
     .as("latest");
 
-  const finishers = db
-    .select({ userId: diaryEntries.userId })
+  // Each viewer with a tick, and how many non-special episodes they've ticked.
+  const viewers = db
+    .select({ userId: diaryEntries.userId, ticked: sql<number>`count(distinct ${episodes.tmdbId}) filter (where ${seasons.number} > 0)`.as("ticked") })
     .from(diaryEntries)
     .innerJoin(episodes, eq(episodes.tmdbId, diaryEntries.episodeId))
     .innerJoin(seasons, eq(seasons.tmdbId, episodes.seasonId))
-    .where(and(eq(diaryEntries.showId, showId), gt(seasons.number, 0)))
+    .where(eq(diaryEntries.showId, showId))
     .groupBy(diaryEntries.userId)
-    .having(gte(countDistinct(episodes.tmdbId), airedEpisodes))
-    .as("finishers");
+    .as("viewers");
+  const canFinish = airedEpisodes > 0;
 
-  const [libraryRows, watchedRows, averageRows, own, ownTick, ownRating] = await Promise.all([
+  const [libraryRows, viewerRows, averageRows, own, ownTick, ownRating] = await Promise.all([
     db
       .select({ saved: sql<number>`count(*) filter (where ${library.saved})`.mapWith(Number), liked: sql<number>`count(*) filter (where ${library.liked})`.mapWith(Number) })
       .from(library)
       .where(eq(library.showId, showId)),
-    airedEpisodes > 0 ? db.select({ count: count() }).from(finishers) : [],
+    db
+      .select({
+        started: count(),
+        finished: (canFinish ? sql<number>`count(*) filter (where ${viewers.ticked} >= ${airedEpisodes})` : sql<number>`0`).mapWith(Number),
+      })
+      .from(viewers),
     db.select({ value: sql<number | null>`avg(${latestRatings.rating})`.mapWith((v: string | null) => (v === null ? null : Number(v))) }).from(latestRatings),
     user ? db.select({ saved: library.saved, liked: library.liked }).from(library).where(and(eq(library.userId, user.id), eq(library.showId, showId))) : [],
     user ? db.select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.userId, user.id), eq(diaryEntries.showId, showId), isNotNull(diaryEntries.episodeId))).limit(1) : [],
@@ -133,10 +140,11 @@ export async function getShowActivity(showId: number, airedEpisodes: number) {
   ]);
 
   const libraryCounts = libraryRows.at(0);
-  const watched = watchedRows.at(0);
+  const viewerCounts = viewerRows.at(0);
+  const finished = viewerCounts?.finished ?? 0;
   const average = averageRows.at(0);
   return {
-    counts: { saved: libraryCounts?.saved ?? 0, watched: watched?.count ?? 0, liked: libraryCounts?.liked ?? 0 },
+    counts: { saved: libraryCounts?.saved ?? 0, watching: (viewerCounts?.started ?? 0) - finished, watched: finished, liked: libraryCounts?.liked ?? 0 },
     averageRating: average?.value ?? 0,
     choices: { saved: own[0]?.saved ?? false, liked: own[0]?.liked ?? false },
     ticked: ownTick.length > 0,

@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Bookmark, Eye, Heart, MessageSquare } from "lucide-react";
+import { Bookmark, Heart, MessageSquare } from "lucide-react";
+import { EyeIcon } from "@/components/watchButton";
 import LogoutButton from "@/components/logOutButton";
+import ProgressRing from "@/components/progressRing";
 import ProfileName from "@/components/profileName";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getProfileData } from "@/utils/data/profile";
@@ -119,8 +121,9 @@ export default async function Page({ params }: PageProps) {
           </div>
         </header>
 
-        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <StatCard label="Watched" value={watchedShows.length} icon={<Eye size={22} />} />
+        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          <StatCard label="Watching" value={watchingShows.length} icon={<ProgressRing value={0.65} width={22} height={22} />} />
+          <StatCard label="Finished" value={watchedShows.length} icon={<EyeIcon size={22} />} />
           <StatCard label="Saved" value={savedShows.length} icon={<Bookmark size={22} />} />
           <StatCard label="Liked" value={likedShows.length} icon={<Heart size={22} />} />
           <StatCard label="Reviews" value={reviews.length} icon={<MessageSquare size={22} />} />
@@ -129,7 +132,7 @@ export default async function Page({ params }: PageProps) {
         <div className="grid lg:grid-cols-[1fr_22rem] gap-8 items-start">
           <div className="flex flex-col gap-8 min-w-0">
             <ShowShelf title="Watching" shows={watchingShows} emptyText="Nothing in progress." />
-            <ShowShelf title="Watched" shows={watchedShows} emptyText="No finished shows yet." />
+            <ShowShelf title="Finished" shows={watchedShows} emptyText="No finished shows yet." />
             <ShowShelf title="Saved" shows={savedShows} emptyText="No saved shows yet." />
             <ShowShelf title="Liked" shows={likedShows} emptyText="No liked shows yet." />
           </div>
