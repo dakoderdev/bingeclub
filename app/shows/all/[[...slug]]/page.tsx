@@ -1,60 +1,15 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import Pagination from "@/components/pagination";
-import { getBrowseShows, type ShowCard } from "@/utils/data/shows";
+import { POSTER_GRID, PosterGridSkeleton } from "@/components/skeleton";
+import { getBrowseShows } from "@/utils/data/shows";
 import { GENRES } from "@/utils/genres";
 import Poster from "@/components/poster";
 
-type Show = ShowCard;
-
 /** The title, split into its gradient part and the plain words after it. */
 type Heading = { main: string; detail: string };
-
-type ShowListProps = {
-  shows: Show[];
-  heading: Heading;
-  children: React.ReactNode;
-};
-
-function ShowListAll({ shows, heading, children }: ShowListProps) {
-  return (
-    <div className="flex flex-col w-full gap-4 px-4 sm:px-0 pb-4">
-      <Link href="/shows" className="flex w-fit items-center gap-1.5 text-sm text-foreground/60 transition-colors hover:text-foreground">
-        <ArrowLeft size={16} aria-hidden />
-        Back to shows
-      </Link>
-      <h2 className="text-6xl tracking-tighter text-foreground/90 font-semibold">
-        <strong className="gradient-text bg-clip-text text-white/70 font-semibold">
-          {heading.main}
-        </strong>{" "}
-        {heading.detail}
-      </h2>
-
-      {/* Column counts divide a full page of 40, so its last row has no gaps. */}
-      <div className="w-full grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-8 gap-2">
-        {shows.map((show) => (
-          <Link
-            key={show.show_id}
-            href={`/shows/${show.show_id}`}
-            className="relative w-full aspect-2/3 shadow-md shadow-black/30 rounded-xl overflow-hidden before:absolute before:inset-0 before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:rounded-xl"
-          >
-            <Poster
-              src={show.img_vertical}
-              width={184}
-              height={272}
-              sizes="(min-width: 1280px) 12vw, (min-width: 1024px) 20vw, (min-width: 640px) 25vw, 50vw"
-              name={show.name}
-              className="object-cover w-full h-full"
-            />
-          </Link>
-        ))}
-      </div>
-      {shows.length === 0 && <p className="py-8 text-center text-white/60">No shows found.</p>}
-      {children}
-    </div>
-  );
-}
 
 type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -105,9 +60,7 @@ function describe({ popular, genre, filters }: ReturnType<typeof readFilters>): 
   return { main: "Popular shows", detail: popular && Object.hasOwn(POPULAR_DAYS, popular) ? popular.replaceAll("-", " ") : "" };
 }
 
-export default async function Page({ searchParams }: PageProps) {
-  const params = await searchParams;
-  const selection = readFilters(params);
+async function Results({ params, selection }: { params: Awaited<PageProps["searchParams"]>; selection: ReturnType<typeof readFilters> }) {
   const { shows, totalPages } = await getBrowseShows({ ...selection.filters, perPage: 40 });
   const hrefFor = (page: number) => {
     const query = new URLSearchParams(Object.entries(params).flatMap(([key, value]) => (typeof value === "string" ? [[key, value]] : [])));
@@ -117,10 +70,51 @@ export default async function Page({ searchParams }: PageProps) {
   if (totalPages > 0 && selection.filters.page > totalPages) redirect(hrefFor(totalPages));
 
   return (
+    <>
+      <div className={POSTER_GRID}>
+        {shows.map((show) => (
+          <Link
+            key={show.show_id}
+            href={`/shows/${show.show_id}`}
+            className="relative w-full aspect-2/3 shadow-md shadow-black/30 rounded-xl overflow-hidden before:absolute before:inset-0 before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:rounded-xl"
+          >
+            <Poster
+              src={show.img_vertical}
+              width={184}
+              height={272}
+              sizes="(min-width: 1280px) 12vw, (min-width: 1024px) 20vw, (min-width: 640px) 25vw, 50vw"
+              name={show.name}
+              className="object-cover w-full h-full"
+            />
+          </Link>
+        ))}
+      </div>
+      {shows.length === 0 && <p className="py-8 text-center text-white/60">No shows found.</p>}
+      <Pagination page={selection.filters.page} totalPages={totalPages} hrefFor={hrefFor} />
+    </>
+  );
+}
+
+export default async function Page({ searchParams }: PageProps) {
+  const params = await searchParams;
+  const selection = readFilters(params);
+  const heading = describe(selection);
+
+  return (
     <section className="flex justify-center items-center gap-4 w-full py-4 sm:px-12 md:px-17">
-      <ShowListAll shows={shows} heading={describe(selection)}>
-        <Pagination page={selection.filters.page} totalPages={totalPages} hrefFor={hrefFor} />
-      </ShowListAll>
+      <div className="flex flex-col w-full gap-4 px-4 sm:px-0 pb-4">
+        <Link href="/shows" className="flex w-fit items-center gap-1.5 text-sm text-foreground/60 transition-colors hover:text-foreground">
+          <ArrowLeft size={16} aria-hidden />
+          Back to shows
+        </Link>
+        <h2 className="text-6xl tracking-tighter text-foreground/90 font-semibold">
+          <strong className="gradient-text bg-clip-text text-white/70 font-semibold">{heading.main}</strong> {heading.detail}
+        </h2>
+        {/* A new key for every search or page shows the skeleton again instead of the old results. */}
+        <Suspense key={JSON.stringify(params)} fallback={<PosterGridSkeleton />}>
+          <Results params={params} selection={selection} />
+        </Suspense>
+      </div>
     </section>
   );
 }
