@@ -3,7 +3,7 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, library, seasons } from "../db/schema";
-import { fetchShow } from "../tmdb/client";
+import { airedSeasonCount, fetchShow } from "../tmdb/client";
 import { ensureSeason } from "./catalog";
 import { tickAiredEpisodes } from "./progress";
 import { isBool, isId, isRating, prepareWrite } from "./write";
@@ -91,9 +91,9 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
   const user = await prepareWrite(log.showId);
   if (!user) return { ok: false, reason: "signed-out" };
 
-  const { number_of_seasons } = await fetchShow(log.showId);
-  const picked = [...new Set(log.seasonsWatched ?? [])].filter((n) => n <= number_of_seasons).sort((a, b) => a - b);
-  const finished = picked.length > 0 && picked.length >= number_of_seasons;
+  const airedSeasons = airedSeasonCount((await fetchShow(log.showId)).seasons);
+  const picked = [...new Set(log.seasonsWatched ?? [])].filter((n) => n <= airedSeasons).sort((a, b) => a - b);
+  const finished = picked.length > 0 && picked.length >= airedSeasons;
   const wholeShow = picked.length === 0 || finished;
   // Finishing the show counts every season toward progress; the rating and review stay on the show entry.
   if (picked.length > 0) await Promise.all(picked.map((n) => ensureSeason(log.showId, n)));

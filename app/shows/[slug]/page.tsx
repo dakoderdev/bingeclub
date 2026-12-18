@@ -93,7 +93,7 @@ export default async function Page({ params, searchParams }: PageProps) {
           <StreamingSites streamingSites={show.providers} />
         </div>
       </section>
-      <section>
+      <section className="min-w-0 flex-1">
         <article className="sm:pb-4 flex justify-center sm:justify-start items-baseline flex-wrap flex-row gap-x-4 lg:gap-x-6 sm:items-end sm:border-b border-white/10 mb-2">
           <h1 className="text-6xl text-center sm:text-start md:text-7xl font-semibold tracking-tighter text-wrap wrap-anywhere">{show.name}</h1>
           <span className="text-3xl flex gap-2 items-center pb-1">
@@ -122,7 +122,7 @@ export default async function Page({ params, searchParams }: PageProps) {
               show_id: show.show_id,
               name: show.name,
               img_vertical: show.img_vertical,
-              seasons: Math.max(show.seasons, 1),
+              seasons: Math.max(show.airedSeasons, 1),
             }}
             userChoices={userChoices}
             userRating={userRating}

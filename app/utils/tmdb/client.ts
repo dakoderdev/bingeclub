@@ -93,6 +93,12 @@ export function fetchShow(id: number) {
   return get<TmdbShow>(`/tv/${id.toString()}`, HOUR, { append_to_response: "credits,content_ratings,watch/providers" });
 }
 
+/** Seasons that have started airing, not counting specials. TMDB's number_of_seasons includes announced ones. */
+export function airedSeasonCount(seasons: TmdbSeasonSummary[]) {
+  const today = new Date().toISOString().slice(0, 10);
+  return seasons.filter((s) => s.season_number > 0 && s.episode_count > 0 && s.air_date !== null && s.air_date <= today).length;
+}
+
 export function fetchSeason(showId: number, seasonNumber: number) {
   return get<TmdbSeason>(`/tv/${showId.toString()}/season/${seasonNumber.toString()}`, HOUR);
 }

@@ -3,7 +3,7 @@ import { cache } from "react";
 import { and, countDistinct, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, library, shows } from "../db/schema";
-import { REGION, TmdbError, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary } from "../tmdb/client";
+import { REGION, TmdbError, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary, airedSeasonCount } from "../tmdb/client";
 import { getCurrentUser } from "./db";
 import { MAX_ID } from "../show";
 
@@ -82,6 +82,7 @@ export const getShowById = cache(async (id: number) => {
     release_year: year(show.first_air_date),
     description: show.overview || null,
     seasons: show.number_of_seasons,
+    airedSeasons: airedSeasonCount(show.seasons),
     ongoing: show.in_production,
     age_rating: show.content_ratings.results.find((r) => r.iso_3166_1 === REGION)?.rating ?? null,
     cast: show.credits.cast.slice(0, 20).map((c) => c.name),

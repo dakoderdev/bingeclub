@@ -57,7 +57,7 @@ export default function Seasons({ showId, seasons, view, progress }: SeasonsProp
         {progress.watched !== null && <Progress watched={progress.watched} total={progress.total} />}
       </div>
 
-      <nav className="flex gap-1.5 overflow-x-auto no-scrollbar" aria-label="Seasons">
+      <nav className="flex flex-wrap gap-1.5" aria-label="Seasons">
         {seasons.map((s) => (
           <Link key={s.number} href={`?season=${s.number.toString()}`} scroll={false} aria-current={s.number === view?.number ? "page" : undefined} className={`shrink-0 rounded-full px-3 py-1 text-sm border transition-colors ${s.number === view?.number ? "bg-white text-black border-white" : "border-white/15 text-white/70 hover:text-white"}`}>
             {s.number === 0 ? "Specials" : `Season ${s.number.toString()}`}
