@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { and, desc, eq, max, sql } from "drizzle-orm";
 import { database } from "../db";
-import { diaryEntries, episodes, library, profiles, seasons, shows } from "../db/schema";
+import { diaryEntries, episodes, library, profiles, profileTopShows, seasons, shows } from "../db/schema";
 import { airedEpisodeCount, fetchShow, imageUrl } from "../tmdb/client";
 import { ensureProfile, getCurrentUser } from "./db";
 import { getUserReviews } from "./reviews";
@@ -34,7 +34,7 @@ export const getProfileData = cache(async (userId: string) => {
   // Your own profile exists as soon as you look at it.
   if (viewer?.id === userId) await ensureProfile(viewer);
 
-  const [profiles_, started, shelf, reviews] = await Promise.all([
+  const [profiles_, started, shelf, reviews, topShows] = await Promise.all([
     db.select().from(profiles).where(eq(profiles.userId, userId)),
     // Shows with a ticked episode, and how many non-special episodes are ticked.
     db
@@ -52,10 +52,15 @@ export const getProfileData = cache(async (userId: string) => {
       .innerJoin(shows, eq(shows.tmdbId, library.showId))
       .where(and(eq(library.userId, userId))),
     getUserReviews(userId, 6),
+    db.select({ ...showColumns, position: profileTopShows.position }).from(profileTopShows)
+      .innerJoin(shows, eq(shows.tmdbId, profileTopShows.showId))
+      .where(eq(profileTopShows.userId, userId))
+      .orderBy(profileTopShows.position),
   ]);
 
   const finished = await Promise.all(started.map((s) => isFinished(s.id, s.ticked)));
   const profile = profiles_.at(0);
+  const topShowsByPosition = new Map(topShows.map((show) => [show.position, card(show)]));
   return {
     viewerId: viewer?.id ?? null,
     profile: profile ? { username: profile.username, profile_picture: profile.avatarUrl, created_at: profile.createdAt.toISOString() } : null,
@@ -64,5 +69,6 @@ export const getProfileData = cache(async (userId: string) => {
     saved: shelf.filter((s) => s.saved).map(card),
     liked: shelf.filter((s) => s.liked).map(card),
     reviews,
+    topShows: Array.from({ length: 4 }, (_, index) => topShowsByPosition.get(index + 1) ?? null),
   };
 });

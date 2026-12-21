@@ -5,11 +5,13 @@ import { CommentIcon, LikeIcon, SaveIcon } from "@/components/icons";
 import LogoutButton from "@/components/logOutButton";
 import ProgressRing from "@/components/progressRing";
 import ProfileName from "@/components/profileName";
+import ProfileShelfScroller from "@/components/profileShelfScroller";
+import ProfileTopFour from "@/components/profileTopFour";
+import Poster from "@/components/poster";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getProfileData } from "@/utils/data/profile";
 import { StarDisplay } from "@/components/stars";
-import { getReviewsLikes, type Review } from "@/utils/data/reviews";
-import ReviewLike from "@/components/reviewLike";
+import type { Review } from "@/utils/data/reviews";
 import SpoilerText from "@/components/spoilerText";
 import type { ShowCard } from "@/utils/data/shows";
 
@@ -33,15 +35,11 @@ function StatCard({ label, value, icon }: { label: string; value: number; icon: 
   );
 }
 
-function ShowPoster({ show }: { show: ShowSummary }) {
+function ShowPoster({ show, className = "w-28 shrink-0 sm:w-32", sizes = "(min-width: 640px) 128px, 112px" }: { show: ShowSummary; className?: string; sizes?: string }) {
   return (
-    <Link href={`/shows/${show.show_id}`} className="group min-w-28 w-28 sm:min-w-32 sm:w-32">
-      <div className="relative aspect-[2/3] rounded-xl overflow-hidden bg-neutral-900 border border-white/10 shadow-sm shadow-black/50">
-        {show.img_vertical ? (
-          <Image src={show.img_vertical} alt={show.name} fill sizes="128px" className="object-cover group-hover:scale-105 transition-transform duration-300" />
-        ) : (
-          <div className="h-full w-full grid place-items-center px-3 text-center text-xs text-white/40">{show.name}</div>
-        )}
+    <Link href={`/shows/${show.show_id}`} className={`group ${className}`}>
+      <div className="relative aspect-2/3 overflow-hidden rounded-xl shadow-sm shadow-black/50 before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-xl before:ring-2 before:ring-inset before:ring-white/10">
+        <Poster src={show.img_vertical} name={show.name} fill sizes={sizes} className="object-cover transition-transform duration-300 group-hover:scale-105" />
       </div>
       <div className="text-sm text-white/70 mt-2 truncate group-hover:text-white transition-colors">{show.name}</div>
     </Link>
@@ -56,11 +54,11 @@ function ShowShelf({ title, shows, emptyText }: { title: string; shows: ShowSumm
         <span className="text-sm text-white/35">{shows.length}</span>
       </div>
       {shows.length > 0 ? (
-        <div className="flex gap-3 overflow-x-auto no-scrollbar py-4">
-          {shows.slice(0, 12).map((show) => (
+        <ProfileShelfScroller title={title}>
+          {shows.map((show) => (
             <ShowPoster key={show.show_id} show={show} />
           ))}
-        </div>
+        </ProfileShelfScroller>
       ) : (
         <div className="text-white/45 text-sm py-6">{emptyText}</div>
       )}
@@ -68,13 +66,13 @@ function ShowShelf({ title, shows, emptyText }: { title: string; shows: ShowSumm
   );
 }
 
-function ReviewCard({ review, likes }: { review: ReviewRow; likes: { liked: boolean; count: number } }) {
+function ReviewCard({ review }: { review: ReviewRow }) {
   const show = review.shows;
 
   return (
-    <article className="relative border border-white/10 bg-neutral-900/35 hover:bg-neutral-900/55 rounded-2xl p-4 transition-colors flex gap-4">
-      <Link href={`/shows/${show.show_id}/reviews/${review.id}`} aria-label={`Read review of ${show.name}`} className="absolute inset-0 rounded-2xl" />
-      <div className="relative w-14 aspect-[2/3] rounded-lg overflow-hidden shrink-0 bg-neutral-800">
+    <article className="relative border border-white/10 bg-neutral-900/35 hover:bg-neutral-900/55 rounded-2xl p-4 transition-colors flex items-start gap-4">
+      <Link href={`/shows/${show.show_id}/reviews/${review.id}`} aria-label={`Read review of ${show.name}`} className="absolute inset-0 z-1 rounded-2xl" />
+      <div className="relative aspect-2/3 w-14 shrink-0 overflow-hidden rounded-lg bg-neutral-800 before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-lg before:ring-2 before:ring-inset before:ring-white/10">
         {show.img_vertical ? <Image src={show.img_vertical} alt={show.name} fill sizes="56px" className="object-cover" /> : null}
       </div>
       <div className="min-w-0 flex-1">
@@ -83,7 +81,6 @@ function ReviewCard({ review, likes }: { review: ReviewRow; likes: { liked: bool
           <StarDisplay rating={review.rating} starClassName="w-4 h-4" />
         </div>
         <SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="wrap-anywhere min-w-0 text-sm text-white/60 line-clamp-3" />
-        <div className="relative z-10 w-fit"><ReviewLike reviewId={review.id} initialLiked={likes.liked} initialCount={likes.count} className="pt-3" /></div>
       </div>
     </article>
   );
@@ -100,8 +97,7 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function Page({ params }: PageProps) {
   const { slug } = await params;
-  const { viewerId, profile, watched: watchedShows, watching: watchingShows, saved: savedShows, liked: likedShows, reviews } = await getProfileData(slug);
-  const likes = await getReviewsLikes(reviews.map((review) => review.id), viewerId);
+  const { viewerId, profile, watched: watchedShows, watching: watchingShows, saved: savedShows, liked: likedShows, reviews, topShows } = await getProfileData(slug);
 
   if (!profile) {
     return <div className="min-h-dvh grid place-items-center text-white/70">Profile not found</div>;
@@ -136,6 +132,15 @@ export default async function Page({ params }: PageProps) {
 
         <div className="grid lg:grid-cols-[1fr_22rem] gap-8 items-start">
           <div className="flex flex-col gap-8 min-w-0">
+            <ProfileTopFour shows={topShows} editable={isOwnProfile}>
+              {topShows.some(Boolean) && (
+                <div className="grid grid-cols-2 gap-3 pt-4 min-[480px]:grid-cols-4">
+                  {topShows.map((show, index) => show ? (
+                    <ShowPoster key={show.show_id} show={show} className="min-w-0" sizes="(min-width: 1024px) 200px, (min-width: 480px) 25vw, 50vw" />
+                  ) : <div key={`empty-${index}`} aria-hidden="true" />)}
+                </div>
+              )}
+            </ProfileTopFour>
             <ShowShelf title="Watching" shows={watchingShows} emptyText="Nothing in progress." />
             <ShowShelf title="Finished" shows={watchedShows} emptyText="No finished shows yet." />
             <ShowShelf title="Saved" shows={savedShows} emptyText="No saved shows yet." />
@@ -150,7 +155,7 @@ export default async function Page({ params }: PageProps) {
             {reviews.length > 0 ? (
               <div className="flex flex-col gap-3 pt-4">
                 {reviews.map((review) => (
-                  <ReviewCard key={review.id} review={review} likes={likes.get(review.id) ?? { liked: false, count: 0 }} />
+                  <ReviewCard key={review.id} review={review} />
                 ))}
               </div>
             ) : (

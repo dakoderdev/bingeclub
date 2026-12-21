@@ -93,3 +93,13 @@ export const library = pgTable(
   },
   (t) => [primaryKey({ columns: [t.userId, t.showId] })],
 );
+
+export const profileTopShows = pgTable("profile_top_shows", {
+  userId: text("user_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
+  showId: integer("show_id").notNull().references(() => shows.tmdbId, { onDelete: "cascade" }),
+  position: smallint("position").notNull(),
+}, (t) => [
+  primaryKey({ columns: [t.userId, t.position] }),
+  unique("profile_top_shows_user_show").on(t.userId, t.showId),
+  check("profile_top_shows_position", sql`${t.position} between 1 and 4`),
+]);

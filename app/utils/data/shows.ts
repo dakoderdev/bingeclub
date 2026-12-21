@@ -13,7 +13,7 @@ export type ShowCard = { show_id: number; name: string; img_vertical: string | n
 
 const year = (date: string | null | undefined) => (date ? Number(date.slice(0, 4)) : null);
 
-const fromTmdb = (s: TmdbShowSummary): ShowCard => ({ show_id: s.id, name: s.name, img_vertical: imageUrl(s.poster_path), release_year: year(s.first_air_date) });
+export const fromTmdb = (s: TmdbShowSummary): ShowCard => ({ show_id: s.id, name: s.name, img_vertical: imageUrl(s.poster_path), release_year: year(s.first_air_date) });
 
 /** A pool of trending shows that have posters, for the home page hero. */
 export const getShows = cache(async (limit: number = 10) =>
