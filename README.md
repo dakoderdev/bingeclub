@@ -12,7 +12,8 @@
 - [ ] Show quiz: test how well you know a show, then challenge a friend to beat your score
 
 **App**
-- [ ] Installable app (PWA), then decide what should work offline
+- [x] Installable app (PWA) with an offline page
+- [ ] Decide what else should work offline
 - [ ] Give the design its own identity; friends say it looks too much like Letterboxd
 
 # Planned data structure:
