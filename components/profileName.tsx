@@ -24,9 +24,9 @@ export default function ProfileName({ username, editable }: { username: string; 
 
   return (
     <>
-      <h1 className="text-5xl sm:text-6xl font-semibold tracking-tighter leading-[1.15] wrap-anywhere">{username}</h1>
+      <h1 className="text-5xl sm:text-6xl font-semibold tracking-[-0.04em] leading-[1.15] wrap-anywhere">{username}</h1>
       {editable && (
-        <button type="button" onClick={() => setEditing(true)} className="mt-2 text-sm text-white/60 underline hover:text-white">
+        <button type="button" onClick={() => setEditing(true)} className="mt-1 text-sm text-white/60 underline underline-offset-4 hover:text-white">
           Edit username
         </button>
       )}

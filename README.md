@@ -1,3 +1,20 @@
+# Todo
+
+**Following**
+- [x] Follow button and counts on profiles
+- [ ] Followers and Following lists, opened from the counts
+- [ ] Find people: search by username
+- [ ] Activity feed of what the people you follow watch and review
+
+**More social features** (friends' feedback: more reasons to come back)
+- [ ] Reply to reviews
+- [ ] Notifications for new followers and review likes
+- [ ] Show quiz: test how well you know a show, then challenge a friend to beat your score
+
+**App**
+- [ ] Installable app (PWA), then decide what should work offline
+- [ ] Give the design its own identity; friends say it looks too much like Letterboxd
+
 # Planned data structure:
 
 **Shows table** (seeded once, never written to by users)

@@ -79,6 +79,11 @@ export function getUserReviews(userId: string, limit: number) {
   return selectReviews(eq(diaryEntries.userId, userId), limit);
 }
 
+export async function countUserReviews(userId: string) {
+  const rows = await database().select({ count: count() }).from(diaryEntries).where(and(eq(diaryEntries.userId, userId), isNotNull(diaryEntries.review)));
+  return rows[0]?.count ?? 0;
+}
+
 export async function getReviewById(id: number) {
   if (!validId(id)) return null;
   return (await selectReviews(eq(diaryEntries.id, id))).at(0) ?? null;

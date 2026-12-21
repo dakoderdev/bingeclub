@@ -1,11 +1,11 @@
 "use server";
 
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { database } from "../db";
-import { diaryEntries, library, reviewLikes } from "../db/schema";
+import { diaryEntries, follows, library, reviewLikes } from "../db/schema";
 import { airedSeasonNumbers, fetchShow } from "../tmdb/client";
-import { ensureProfile, getCurrentUser } from "./db";
+import { ensureProfile, getCurrentUser, hasProfile } from "./db";
 import { dropOrphanRatings, hasTicked, loadSeason, tickLoadedEpisodes, tickWholeShow } from "./progress";
 import { onlySeasonNumber, seasonNumberOf, spreadRating, spreadRatingToSeason } from "./spread";
 import { isBool, isId, isRating, prepareWrite } from "./write";
@@ -128,6 +128,20 @@ export async function setReviewLiked(reviewId: number, liked: boolean): Promise<
   if (!review) return { ok: false, reason: "invalid" };
   if (liked) await db.insert(reviewLikes).values({ userId: user.id, reviewId }).onConflictDoNothing();
   else await db.delete(reviewLikes).where(and(eq(reviewLikes.userId, user.id), eq(reviewLikes.reviewId, reviewId)));
+  return { ok: true };
+}
+
+/** Follows or unfollows someone. Repeated clicks are idempotent. */
+export async function setFollowing(userId: string, following: boolean): Promise<ActionResult> {
+  if (typeof userId !== "string" || !isBool(following)) return { ok: false, reason: "invalid" };
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  if (user.id === userId || !(await hasProfile(userId))) return { ok: false, reason: "invalid" };
+  await ensureProfile(user);
+  const db = database();
+  if (following) await db.insert(follows).values({ followerId: user.id, followedId: userId }).onConflictDoNothing();
+  else await db.delete(follows).where(and(eq(follows.followerId, user.id), eq(follows.followedId, userId)));
+  refresh();
   return { ok: true };
 }
 

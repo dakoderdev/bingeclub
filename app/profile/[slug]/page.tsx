@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { EyeIcon } from "@/components/watchButton";
 import { CommentIcon, LikeIcon, SaveIcon } from "@/components/icons";
+import FollowButton from "@/components/followButton";
 import LogoutButton from "@/components/logOutButton";
 import ProgressRing from "@/components/progressRing";
 import ProfileName from "@/components/profileName";
@@ -25,14 +26,21 @@ type ShowSummary = ShowCard;
 
 type ReviewRow = Review;
 
-function StatCard({ label, value, icon }: { label: string; value: number; icon: React.ReactNode }) {
+function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="border border-white/10 bg-neutral-900/35 rounded-2xl px-4 py-3 flex items-center gap-3">
-      <div className="text-accent/90">{icon}</div>
-      <div>
-        <div className="text-2xl font-semibold text-white/90">{value}</div>
-        <div className="text-xs text-white/45">{label}</div>
-      </div>
+    <div className="flex flex-row-reverse items-baseline justify-end gap-1.5">
+      <dt className="text-sm text-white/60">{label}</dt>
+      <dd className="text-lg font-semibold tabular-nums text-white/90">{value}</dd>
+    </div>
+  );
+}
+
+function SectionHeading({ title, count, icon }: { title: string; count: number; icon: React.ReactNode }) {
+  return (
+    <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
+      <span className="text-accent/90">{icon}</span>
+      <h2 className="text-2xl font-medium text-white/85">{title}</h2>
+      <span className="ml-auto text-sm text-white/60">{count}</span>
     </div>
   );
 }
@@ -48,13 +56,10 @@ function ShowPoster({ show, className = "w-28 shrink-0 sm:w-32", sizes = "(min-w
   );
 }
 
-function ShowShelf({ title, shows, emptyText }: { title: string; shows: ShowSummary[]; emptyText: string }) {
+function ShowShelf({ title, icon, shows, emptyText }: { title: string; icon: React.ReactNode; shows: ShowSummary[]; emptyText: string }) {
   return (
     <section className="min-w-0">
-      <div className="flex items-center justify-between pb-3 border-b border-white/10">
-        <h2 className="text-2xl font-medium text-white/85">{title}</h2>
-        <span className="text-sm text-white/35">{shows.length}</span>
-      </div>
+      <SectionHeading title={title} count={shows.length} icon={icon} />
       {shows.length > 0 ? (
         <ProfileShelfScroller title={title}>
           {shows.map((show) => (
@@ -99,40 +104,34 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function Page({ params }: PageProps) {
   const { slug } = await params;
-  const { viewerId, profile, watched: watchedShows, watching: watchingShows, saved: savedShows, liked: likedShows, reviews, topShows } = await getProfileData(slug);
+  const { viewerId, profile, watched: watchedShows, watching: watchingShows, saved: savedShows, liked: likedShows, reviews, reviewCount, follows, topShows } = await getProfileData(slug);
 
   if (!profile) {
     return <div className="min-h-dvh grid place-items-center text-white/70">Profile not found</div>;
   }
 
-  const joinedDate = new Date(profile.created_at).toLocaleDateString(undefined, { month: "long", year: "numeric" });
+  const joinedDate = new Date(profile.created_at).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
   const isOwnProfile = viewerId === slug;
 
   return (
     <main className="min-h-dvh px-5 sm:px-10 py-8 text-white">
       <div className="mx-auto max-w-6xl flex flex-col gap-8">
-        <header className="flex flex-col sm:flex-row gap-5 sm:items-end border-b border-white/10 pb-6">
-          <Image src={profile.profile_picture ?? DEFAULT_PROFILE_PICTURE} priority alt={`${profile.username} avatar`} width={128} height={128} sizes="128px" className="rounded-full w-28 h-28 sm:w-32 sm:h-32 object-cover ring ring-white/10 shadow-md shadow-black/50" />
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div className="min-w-0 max-w-full">
-                <ProfileName username={profile.username} editable={isOwnProfile} />
-                <p className="text-white/45 mt-2">Member since {joinedDate}</p>
-              </div>
-              {isOwnProfile ? <LogoutButton /> : null}
-            </div>
+        <header className="flex flex-col gap-5 border-b border-white/10 pb-8 sm:flex-row sm:items-center sm:gap-7">
+          <Image src={profile.profile_picture ?? DEFAULT_PROFILE_PICTURE} priority alt={`${profile.username} avatar`} width={144} height={144} sizes="144px" className="size-28 shrink-0 rounded-full object-cover ring ring-white/10 shadow-md shadow-black/50 sm:size-36" />
+          <div className="min-w-0 flex-1">
+            <ProfileName username={profile.username} editable={isOwnProfile} />
+            <p className="mt-1 text-sm text-white/60">Member since {joinedDate}</p>
+            <dl className="mt-4 grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-1 md:flex md:gap-x-6">
+              <Stat label="Finished" value={watchedShows.length} />
+              <Stat label={reviewCount === 1 ? "Review" : "Reviews"} value={reviewCount} />
+              <Stat label={follows.followers === 1 ? "Follower" : "Followers"} value={follows.followers} />
+              <Stat label="Following" value={follows.following} />
+            </dl>
           </div>
+          {isOwnProfile ? <LogoutButton /> : <FollowButton userId={slug} following={follows.isFollowing} />}
         </header>
 
-        <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          <StatCard label="Watching" value={watchingShows.length} icon={<ProgressRing value={0.65} width={22} height={22} />} />
-          <StatCard label="Finished" value={watchedShows.length} icon={<EyeIcon size={22} />} />
-          <StatCard label="Saved" value={savedShows.length} icon={<SaveIcon size={22} />} />
-          <StatCard label="Liked" value={likedShows.length} icon={<LikeIcon size={22} />} />
-          <StatCard label="Reviews" value={reviews.length} icon={<CommentIcon size={22} />} />
-        </section>
-
-        <div className="grid lg:grid-cols-[1fr_22rem] gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_22rem] gap-8 items-start">
           <PosterActivityBoundary ids={[...topShows, ...watchedShows, ...watchingShows, ...savedShows, ...likedShows].flatMap(show => show ? [show.show_id] : [])}>
             <div className="flex flex-col gap-8 min-w-0">
               <ProfileTopFour shows={topShows} editable={isOwnProfile}>
@@ -144,18 +143,15 @@ export default async function Page({ params }: PageProps) {
                   </div>
                 )}
               </ProfileTopFour>
-              <ShowShelf title="Watching" shows={watchingShows} emptyText="Nothing in progress." />
-              <ShowShelf title="Finished" shows={watchedShows} emptyText="No finished shows yet." />
-              <ShowShelf title="Saved" shows={savedShows} emptyText="No saved shows yet." />
-              <ShowShelf title="Liked" shows={likedShows} emptyText="No liked shows yet." />
+              <ShowShelf title="Watching" icon={<ProgressRing value={0.65} width={22} height={22} />} shows={watchingShows} emptyText="Nothing in progress." />
+              <ShowShelf title="Finished" icon={<EyeIcon size={22} />} shows={watchedShows} emptyText="No finished shows yet." />
+              <ShowShelf title="Saved" icon={<SaveIcon size={22} />} shows={savedShows} emptyText="No saved shows yet." />
+              <ShowShelf title="Liked" icon={<LikeIcon size={22} />} shows={likedShows} emptyText="No liked shows yet." />
             </div>
           </PosterActivityBoundary>
 
           <aside className="lg:sticky lg:top-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h2 className="text-2xl font-medium text-white/85">Recent Reviews</h2>
-              <span className="text-sm text-white/35">{reviews.length}</span>
-            </div>
+            <SectionHeading title="Recent Reviews" count={reviewCount} icon={<CommentIcon size={22} />} />
             {reviews.length > 0 ? (
               <div className="flex flex-col gap-3 pt-4">
                 {reviews.map((review) => (

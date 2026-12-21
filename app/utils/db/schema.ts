@@ -83,6 +83,17 @@ export const reviewLikes = pgTable("review_likes", {
   reviewId: integer("review_id").notNull().references(() => diaryEntries.id, { onDelete: "cascade" }),
 }, (t) => [primaryKey({ columns: [t.userId, t.reviewId] }), index("review_likes_review").on(t.reviewId)]);
 
+/** One row per person followed. */
+export const follows = pgTable("follows", {
+  followerId: text("follower_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
+  followedId: text("followed_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  primaryKey({ columns: [t.followerId, t.followedId] }),
+  index("follows_followed").on(t.followedId),
+  check("follows_not_self", sql`${t.followerId} <> ${t.followedId}`),
+]);
+
 export const library = pgTable(
   "library",
   {

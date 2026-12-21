@@ -1,0 +1,27 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { setFollowing } from "@/utils/data/actions";
+import { run, type FailReason } from "@/utils/data/run";
+import ActionError from "./actionError";
+
+export default function FollowButton({ userId, following }: { userId: string; following: boolean }) {
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<FailReason | null>(null);
+
+  const toggle = () => {
+    start(async () => {
+      const result = await run(() => setFollowing(userId, !following));
+      setError(result.ok ? null : result.reason);
+    });
+  };
+
+  return (
+    <div className="flex flex-col items-start gap-2 sm:items-end">
+      <button type="button" onClick={toggle} disabled={pending} className={`min-w-26 rounded-full border px-5 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 ${following ? "border-white/15 text-white/80 hover:border-white/30 hover:text-white" : "border-transparent bg-solid text-black hover:bg-white"}`}>
+        {following ? "Unfollow" : "Follow"}
+      </button>
+      <ActionError reason={error} signedOutText="to follow people." />
+    </div>
+  );
+}

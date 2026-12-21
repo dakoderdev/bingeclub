@@ -5,7 +5,8 @@ import { database } from "../db";
 import { diaryEntries, episodes, library, profiles, profileTopShows, seasons, shows } from "../db/schema";
 import { airedEpisodeCount, fetchShow, imageUrl } from "../tmdb/client";
 import { ensureProfile, getCurrentUser } from "./db";
-import { getUserReviews } from "./reviews";
+import { getFollows } from "./follows";
+import { countUserReviews, getUserReviews } from "./reviews";
 import type { ShowCard } from "./shows";
 
 const card = (s: { id: number; name: string; posterPath: string | null; firstAirDate: string | null }): ShowCard => ({
@@ -34,7 +35,7 @@ export const getProfileData = cache(async (userId: string) => {
   // Your own profile exists as soon as you look at it.
   if (viewer?.id === userId) await ensureProfile(viewer);
 
-  const [profiles_, started, shelf, reviews, topShows] = await Promise.all([
+  const [profiles_, started, shelf, reviews, reviewCount, follows, topShows] = await Promise.all([
     db.select().from(profiles).where(eq(profiles.userId, userId)),
     // Shows with a ticked episode, and how many non-special episodes are ticked.
     db
@@ -52,6 +53,8 @@ export const getProfileData = cache(async (userId: string) => {
       .innerJoin(shows, eq(shows.tmdbId, library.showId))
       .where(and(eq(library.userId, userId))),
     getUserReviews(userId, 6),
+    countUserReviews(userId),
+    getFollows(userId, viewer?.id ?? null),
     db.select({ ...showColumns, position: profileTopShows.position }).from(profileTopShows)
       .innerJoin(shows, eq(shows.tmdbId, profileTopShows.showId))
       .where(eq(profileTopShows.userId, userId))
@@ -69,6 +72,8 @@ export const getProfileData = cache(async (userId: string) => {
     saved: shelf.filter((s) => s.saved).map(card),
     liked: shelf.filter((s) => s.liked).map(card),
     reviews,
+    reviewCount,
+    follows,
     topShows: Array.from({ length: 4 }, (_, index) => topShowsByPosition.get(index + 1) ?? null),
   };
 });
