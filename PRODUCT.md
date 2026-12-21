@@ -1,6 +1,6 @@
 ## main
 
-The elevator pitch of showboxd is very easy. It's letterboxd aimed directly at TV shows instead of movies. This introduces a lot of familiar elements, but also means that you can add a few more elements. For example:
+The elevator pitch of Bingeclub is very easy. It's letterboxd aimed directly at TV shows instead of movies. This introduces a lot of familiar elements, but also means that you can add a few more elements. For example:
 
 - Rating episodes individually
 - Rating seasons overall

@@ -10,13 +10,13 @@ function createDatabase() {
 
 // Created on first use (so builds work without a database) and kept across dev reloads.
 declare global {
-  var showboxdDb: ReturnType<typeof createDatabase> | undefined;
+  var bingeclubDb: ReturnType<typeof createDatabase> | undefined;
 }
 
 /** Drizzle client for Neon, using the pooled connection. Server only. */
 export function database() {
-  globalThis.showboxdDb ??= createDatabase();
-  return globalThis.showboxdDb;
+  globalThis.bingeclubDb ??= createDatabase();
+  return globalThis.bingeclubDb;
 }
 
 export type DbQueries = Pick<ReturnType<typeof database>, "select" | "insert" | "update">;

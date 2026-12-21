@@ -1,7 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
+import Avatar from "@/components/avatar";
 import { getReviewById, getReviewLikes } from "@/utils/data/reviews";
 import { StarDisplay } from "@/components/stars";
 import Poster from "@/components/poster";
@@ -57,7 +56,7 @@ export default async function ReviewPage({ params }: PageProps) {
           <div className="p-5 border-b border-white/5">
             <div className="flex items-start justify-between gap-4">
               <div className="flex gap-3 items-center">
-                <Image src={user.profile_picture ?? DEFAULT_PROFILE_PICTURE} alt={user.username} width={44} height={44} className="rounded-full object-cover ring ring-white/10" />
+                <Avatar src={user.profile_picture} alt={user.username} width={44} height={44} className="size-11 shrink-0" />
                 <div>
                   <div className="flex items-center gap-2">
                     <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="text-white font-medium">@{user.username}</Link>

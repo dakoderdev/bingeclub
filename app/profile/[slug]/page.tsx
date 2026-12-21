@@ -11,7 +11,7 @@ import ProfileShelfScroller from "@/components/profileShelfScroller";
 import ProfileTopFour from "@/components/profileTopFour";
 import PosterCard from "@/components/posterCard";
 import Poster from "@/components/poster";
-import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
+import Avatar from "@/components/avatar";
 import { getProfileData } from "@/utils/data/profile";
 import { StarDisplay } from "@/components/stars";
 import type { Review } from "@/utils/data/reviews";
@@ -117,7 +117,7 @@ export default async function Page({ params }: PageProps) {
     <main className="min-h-dvh px-5 sm:px-10 py-8 text-white">
       <div className="mx-auto max-w-6xl flex flex-col gap-8">
         <header className="flex flex-col gap-5 border-b border-white/10 pb-8 sm:flex-row sm:items-center sm:gap-7">
-          <Image src={profile.profile_picture ?? DEFAULT_PROFILE_PICTURE} priority alt={`${profile.username} avatar`} width={144} height={144} sizes="144px" className="size-28 shrink-0 rounded-full object-cover ring ring-white/10 shadow-md shadow-black/50 sm:size-36" />
+          <Avatar src={profile.profile_picture} priority alt={`${profile.username} avatar`} width={144} height={144} sizes="144px" className="size-28 shrink-0 shadow-md shadow-black/50 sm:size-36" />
           <div className="min-w-0 flex-1">
             <ProfileName username={profile.username} editable={isOwnProfile} />
             <p className="mt-1 text-sm text-white/60">Member since {joinedDate}</p>

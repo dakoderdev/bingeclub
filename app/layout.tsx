@@ -15,9 +15,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Showboxd",
+  title: "Bingeclub",
   description: "Track, rate and review the shows you watch.",
-  appleWebApp: { title: "Showboxd", statusBarStyle: "black" },
+  appleWebApp: { title: "Bingeclub", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = { themeColor: "#0a0a0a" };
@@ -33,7 +33,7 @@ export default function RootLayout({
         <Nav />
         {children}
         <footer className="border-t border-white/10 bg-neutral-900/20 py-12 text-center text-white/40 text-sm">
-          <p>&copy; 2026 Showboxd. All rights reserved. Some of the features are still in beta.</p>
+          <p>&copy; 2026 Bingeclub. All rights reserved. Some of the features are still in beta.</p>
         </footer>
         <ServiceWorker />
       </body>

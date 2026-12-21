@@ -1,8 +1,7 @@
 import { parseId } from "@/utils/show";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
+import Avatar from "@/components/avatar";
 import { getShowReviews, getReviewsLikes } from "@/utils/data/reviews";
 import { getCurrentUser } from "@/utils/data/db";
 import ReviewLike from "@/components/reviewLike";
@@ -42,7 +41,7 @@ function ReviewCard({ review, showId, likes }: { review: ReviewItem; showId: str
       <Link href={`/shows/${showId}/reviews/${review.id}`} aria-label={`Read ${user.username}'s review`} className="absolute inset-0 rounded-2xl" />
       <div className="flex gap-4 items-center justify-between border-b border-white/5 pb-3 mb-3">
         <div className="flex gap-3.5 items-center min-w-0">
-          <Image src={user.profile_picture ?? DEFAULT_PROFILE_PICTURE} alt="User Avatar" width={36} height={36} sizes="36px" className="rounded-full w-9 h-9 object-cover" />
+          <Avatar src={user.profile_picture} alt="User Avatar" width={36} height={36} sizes="36px" className="w-9 h-9" />
           <div className="min-w-0">
             <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 block font-medium text-white/80 truncate">@{user.username}</Link>
             <div className="text-xs text-white/35">{reviewDate}</div>

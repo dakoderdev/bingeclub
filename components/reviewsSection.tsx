@@ -1,7 +1,6 @@
 // import { MessageSquare, Heart } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
-import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
+import Avatar from "@/components/avatar";
 import { StarDisplay } from "@/components/stars";
 import Poster from "@/components/poster";
 import SpoilerText from "@/components/spoilerText";
@@ -38,7 +37,7 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
       <div className="flex gap-4 items-center justify-between border-b border-white/5 pb-3 mb-2.5">
         <div className="flex min-w-0 gap-3.5 items-center">
           <div className="w-8 h-8 shrink-0">
-            <Image src={user?.profile_picture ?? DEFAULT_PROFILE_PICTURE} alt="User Avatar" width={32} height={32} sizes="32px" className="rounded-full w-full h-full object-cover" />
+            <Avatar src={user?.profile_picture} alt="User Avatar" width={32} height={32} sizes="32px" className="w-full h-full" />
           </div>
           <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 truncate font-medium text-white/80 text-base">@{user?.username}</Link>
         </div>

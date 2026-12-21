@@ -1,11 +1,10 @@
 "use client";
 import { useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LogOut, User } from "lucide-react";
 import { signOut, type Account } from "@/utils/auth/client";
-import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
+import Avatar from "@/components/avatar";
 
 const ITEM = "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-white/80 transition-colors hover:bg-white/10 hover:text-white";
 
@@ -28,7 +27,7 @@ export default function AccountMenu({ account }: { account: Account }) {
   return (
     <>
       <button type="button" aria-label="Account menu" popoverTarget="account-menu" className="items-center h-10 w-10 cursor-pointer">
-        <Image src={account.image ?? DEFAULT_PROFILE_PICTURE} alt="" width={32} height={32} sizes="32px" className="rounded-full w-full h-full object-cover ring ring-neutral-100/20" />
+        <Avatar src={account.image} alt="" width={32} height={32} sizes="32px" className="w-full h-full" />
       </button>
       <div ref={menu} id="account-menu" popover="auto" className="fixed inset-auto top-16 right-3.5 m-0 w-44 rounded-xl border border-white/15 bg-background p-1 text-white shadow-lg shadow-black/60">
         <Link href={`/profile/${account.userId}`} onClick={close} className={ITEM}>

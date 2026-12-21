@@ -3,8 +3,8 @@ import type { MetadataRoute } from "next";
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "Showboxd",
-    short_name: "Showboxd",
+    name: "Bingeclub",
+    short_name: "Bingeclub",
     description: "Track, rate and review the shows you watch.",
     start_url: "/",
     display: "standalone",

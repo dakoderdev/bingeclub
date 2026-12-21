@@ -36,8 +36,8 @@ export default function Nav() {
   const [searching, setSearching] = useState(false);
   return (
     <nav className="z-999 shadow-xs sm:shadow-none sm:backdrop-blur-none flex w-full px-3.5 fixed font-inter top-3.5 text-black ring-inset justify-between left-1/2 -translate-x-1/2 items-center">
-      <Link href="/" className="group flex justify-center items-center h-10 w-10 bg-neutral-700/40 backdrop-blur-sm rounded-full shadow-none shadow-xs shadow-gray-950/10 self-stretch text-white">
-        <Image className="text-white h-7 sm:group-hover:scale-90 transition-transform" src="/logo.svg" alt="Showboxd logo, with an S in the shape of a movie popcorn holder" priority width={35} sizes="35px" height={36} />
+      <Link href="/" className="group flex justify-center items-center h-10 w-10  backdrop-blur-sm rounded-full shadow-none shadow-xs shadow-gray-950/10 self-stretch text-white">
+        <Image className="h-7 w-auto sm:group-hover:scale-90 transition-transform" src="/logo.svg" alt="Bingeclub" priority width={38} height={49} />
       </Link>
       <div className="flex h-10 gap-1 sm:gap-2">
         <ul className="flex items-stretch sm:gap-1 bg-neutral-700/40 backdrop-blur-sm sm:p-1 rounded-full shadow-none sm:shadow-xs sm:shadow-gray-950/10">
