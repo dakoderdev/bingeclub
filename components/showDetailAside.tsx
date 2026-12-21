@@ -134,6 +134,7 @@ export function Ratings({ showId, userRating, canRate, onUnwatched, onResult }: 
 
 export default function ShowDetailAside({ showId, show, userChoices, progress, userRating, canRate, initialReview }: { showId: number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; progress: WatchProgress; userRating: number | null; canRate: boolean; initialReview: { rating: number | null; comment: string | null } | null }) {
   const [logOpen, setLogOpen] = useState(false);
+  const [logSaving, setLogSaving] = useState(false);
   // A star clicked on an unwatched show, carried into the log menu.
   const [startRating, setStartRating] = useState<number | null>(null);
   const [error, setError] = useState<FailReason | null>(null);
@@ -148,10 +149,12 @@ export default function ShowDetailAside({ showId, show, userChoices, progress, u
         setLogOpen(true);
       }} />
       <ActionError reason={error} signedOutText="to track and rate shows." />
-      <LogShowDialog key={logOpen ? `${show.show_id}-open` : "closed"} open={logOpen} onClose={() => {
-        setLogOpen(false);
-        setStartRating(null);
-      }} show={show} userChoices={choices} initialReview={startRating === null ? initialReview : { rating: startRating, comment: null }} onSaved={setChoices} />
+      {(logOpen || logSaving) && (
+        <LogShowDialog key={showId} open={logOpen} saving={logSaving} setSaving={setLogSaving} onClose={() => {
+          setLogOpen(false);
+          setStartRating(null);
+        }} show={show} userChoices={choices} initialReview={startRating === null ? initialReview : { rating: startRating, comment: null }} onSaved={setChoices} />
+      )}
       <button type="button" onClick={() => setLogOpen(true)} className="w-full max-w-80 rounded-2xl border border-white/10 bg-neutral-900/70 py-3 text-sm text-white/80 shadow-sm shadow-black/80 transition-colors hover:bg-neutral-800/80 hover:text-white">
         Review or log…
       </button>

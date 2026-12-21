@@ -1,12 +1,17 @@
 import "server-only";
 import { and, desc, eq, isNull, type SQL } from "drizzle-orm";
-import { database } from "../db";
+import { database, type DbQueries } from "../db";
 import { diaryEntries, seasons } from "../db/schema";
-import { fetchShow } from "../tmdb/client";
-import { hasTicked, loadSeason } from "./progress";
+import { fetchShow, type TmdbSeasonSummary } from "../tmdb/client";
+import { hasTicked, loadSeason, type LoadedSeason } from "./progress";
 
-async function latestEntry(userId: string, target: SQL | undefined) {
-  return (await database().select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.userId, userId), target)).orderBy(desc(diaryEntries.createdAt)).limit(1)).at(0);
+async function latestEntry(db: DbQueries, userId: string, target: SQL | undefined) {
+  return (await db.select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.userId, userId), target)).orderBy(desc(diaryEntries.createdAt)).limit(1)).at(0);
+}
+
+export function onlySeasonNumber(seasons: TmdbSeasonSummary[]) {
+  const listed = seasons.filter((s) => s.season_number > 0 && s.episode_count > 0);
+  return listed.length === 1 ? listed[0].season_number : null;
 }
 
 /**
@@ -15,24 +20,23 @@ async function latestEntry(userId: string, target: SQL | undefined) {
  * Only what the user has ticked is rated.
  */
 export async function spreadRating(userId: string, showId: number, seasonNumber: number | null, rating: number) {
-  let number = seasonNumber;
-  if (number === null) {
-    const listed = (await fetchShow(showId)).seasons.filter((s) => s.season_number > 0 && s.episode_count > 0);
-    if (listed.length !== 1) return;
-    number = listed[0].season_number;
-  }
+  const number = seasonNumber ?? onlySeasonNumber((await fetchShow(showId)).seasons);
+  if (number === null) return;
   const season = await loadSeason(showId, number);
-  if (!season || !(await hasTicked(userId, showId, season.id))) return;
+  if (season) await spreadRatingToSeason(database(), userId, showId, season, seasonNumber === null, rating);
+}
 
-  const db = database();
-  if (seasonNumber === null) {
-    const entry = await latestEntry(userId, and(eq(diaryEntries.seasonId, season.id), isNull(diaryEntries.episodeId)));
+export async function spreadRatingToSeason(db: DbQueries, userId: string, showId: number, season: LoadedSeason, fromShow: boolean, rating: number) {
+  if ((!fromShow && season.episodes.length !== 1) || !(await hasTicked(userId, showId, season.id, db))) return;
+
+  if (fromShow) {
+    const entry = await latestEntry(db, userId, and(eq(diaryEntries.seasonId, season.id), isNull(diaryEntries.episodeId)));
     if (entry) await db.update(diaryEntries).set({ rating }).where(eq(diaryEntries.id, entry.id));
     else await db.insert(diaryEntries).values({ userId, showId, seasonId: season.id, rating });
   }
   if (season.episodes.length !== 1) return;
   // An episode has an entry only once it's ticked.
-  const tick = await latestEntry(userId, eq(diaryEntries.episodeId, season.episodes[0].id));
+  const tick = await latestEntry(db, userId, eq(diaryEntries.episodeId, season.episodes[0].id));
   if (tick) await db.update(diaryEntries).set({ rating }).where(eq(diaryEntries.id, tick.id));
 }
 

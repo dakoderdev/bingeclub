@@ -18,3 +18,5 @@ export function database() {
   globalThis.showboxdDb ??= createDatabase();
   return globalThis.showboxdDb;
 }
+
+export type DbQueries = Pick<ReturnType<typeof database>, "select" | "insert" | "update">;

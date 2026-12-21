@@ -2,12 +2,11 @@
 
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { database } from "../db";
-import { diaryEntries, library, seasons } from "../db/schema";
+import { diaryEntries, library } from "../db/schema";
 import { airedSeasonNumbers, fetchShow } from "../tmdb/client";
-import { ensureSeason } from "./catalog";
 import { getCurrentUser } from "./db";
-import { dropOrphanRatings, hasTicked, tickAiredEpisodes, tickWholeShow } from "./progress";
-import { seasonNumberOf, spreadRating } from "./spread";
+import { dropOrphanRatings, hasTicked, loadSeason, tickLoadedEpisodes, tickWholeShow } from "./progress";
+import { onlySeasonNumber, seasonNumberOf, spreadRating, spreadRatingToSeason } from "./spread";
 import { isBool, isId, isRating, prepareWrite } from "./write";
 
 export type ActionResult = { ok: true } | { ok: false; reason: "signed-out" | "invalid" | "failed" | "review-failed" | "not-watched" | "taken" };
@@ -135,31 +134,36 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
   const user = await prepareWrite(log.showId);
   if (!user) return { ok: false, reason: "signed-out" };
 
-  const aired = airedSeasonNumbers((await fetchShow(log.showId)).seasons);
-  const picked = [...new Set(log.seasonsWatched ?? [])].filter((n) => aired.includes(n)).sort((a, b) => a - b);
-  const finished = picked.length > 0 && picked.length >= aired.length;
+  const requested = log.seasonsWatched ?? [];
+  const catalogSeasons = requested.length > 0 || log.rating > 0 ? (await fetchShow(log.showId)).seasons : [];
+  const aired = airedSeasonNumbers(catalogSeasons);
+  const picked = [...new Set(requested)].filter((n) => aired.includes(n)).sort((a, b) => a - b);
   if (picked.length === 0 && !(await hasTicked(user.id, log.showId))) return { ok: false, reason: "not-watched" };
-  if (picked.length > 0 && !finished) await Promise.all(picked.map((n) => ensureSeason(log.showId, n)));
 
-  const db = database();
-  const seasonIds = picked.length === 0 || finished
-    ? []
-    : (await db.select({ id: seasons.tmdbId, number: seasons.number }).from(seasons).where(eq(seasons.showId, log.showId))).filter((s) => picked.includes(s.number)).sort((a, b) => a.number - b.number).map((s) => s.id);
+  const loaded = await Promise.all(picked.map(async (number) => {
+    const season = await loadSeason(log.showId, number);
+    if (!season) throw new Error(`Could not load season ${number.toString()} for show ${log.showId.toString()}`);
+    return season;
+  }));
+  const seasonLog = picked.length > 0 && picked.length < aired.length;
+  const seasonIds = seasonLog ? loaded.map((season) => season.id) : [];
 
   const base = { userId: user.id, showId: log.showId, watchedOn: log.watchedAt };
   const verdict = { rating: log.rating > 0 ? log.rating : null, review: log.comment?.trim() || null };
   const entries = seasonIds.length === 0 ? [{ ...base, ...verdict }] : seasonIds.map((seasonId, i) => ({ ...base, seasonId, ...(i === seasonIds.length - 1 ? verdict : {}) }));
+  const ratingSeasonNumber = seasonLog ? picked.at(-1) : onlySeasonNumber(catalogSeasons);
+  const ratingSeason = verdict.rating !== null && ratingSeasonNumber != null
+    ? loaded[picked.indexOf(ratingSeasonNumber)] ?? await loadSeason(log.showId, ratingSeasonNumber)
+    : null;
 
-  await db.transaction(async (tx) => {
+  await database().transaction(async (tx) => {
     await tx
       .insert(library)
       .values({ userId: user.id, showId: log.showId, saved: log.saved, liked: log.liked })
       .onConflictDoUpdate({ target: [library.userId, library.showId], set: { saved: log.saved, liked: log.liked } });
     await tx.insert(diaryEntries).values(entries);
+    await tickLoadedEpisodes(tx, user.id, log.showId, loaded, base.watchedOn);
+    if (ratingSeason && verdict.rating !== null) await spreadRatingToSeason(tx, user.id, log.showId, ratingSeason, !seasonLog, verdict.rating);
   });
-  // Only ticked episodes count as watched.
-  if (picked.length > 0) await tickAiredEpisodes(user.id, log.showId, picked, base.watchedOn);
-  // The rating sits on the show entry, or on the last picked season.
-  if (verdict.rating !== null) await spreadRating(user.id, log.showId, seasonIds.length === 0 ? null : (picked.at(-1) ?? null), verdict.rating);
   return { ok: true };
 }

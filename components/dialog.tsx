@@ -42,10 +42,13 @@ function LikeButton({ liked, setLiked }: { liked: boolean; setLiked: (l: boolean
 type UserChoices = { saved: boolean; watched: boolean; liked: boolean };
 
 type InitialReview = { rating: number | null; comment: string | null } | null;
+const SLOW_SAVE_DELAY_MS = 12_000;
 
 export default function LogShowDialog({
   open,
   onClose,
+  saving,
+  setSaving,
   show,
   userChoices,
   initialReview,
@@ -53,6 +56,8 @@ export default function LogShowDialog({
 }: {
   open: boolean;
   onClose: () => void;
+  saving: boolean;
+  setSaving: (saving: boolean) => void;
   show: ShowLogSummary;
   userChoices: UserChoices;
   initialReview: InitialReview;
@@ -61,8 +66,8 @@ export default function LogShowDialog({
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
 
-  const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
+  const [slow, setSlow] = useState(false);
   const [error, setError] = useState<FailReason | null>(null);
 
   // A finished show is most likely a rewatch; otherwise nothing is ticked until the user says so.
@@ -85,6 +90,7 @@ export default function LogShowDialog({
   const covered = formState.scope === "show" ? show.seasons : formState.scope === "seasons" ? show.seasons.filter((s) => formState.picked.includes(s.number)) : [];
   const episodeCount = covered.reduce((sum, s) => sum + s.aired, 0);
   const missingSeasons = formState.scope === "seasons" && formState.picked.length === 0;
+  const saveUnconfirmed = error === "failed";
   const lastPicked = formState.picked.at(-1);
   const summary =
     formState.scope === "review"
@@ -101,22 +107,20 @@ export default function LogShowDialog({
   }, [open]);
 
   useEffect(() => {
-    const el = dialogRef.current;
-    if (!el) return;
-    const onDialogClose = () => onClose();
-    el.addEventListener("close", onDialogClose);
-    return () => el.removeEventListener("close", onDialogClose);
-  }, [onClose]);
+    if (!saving) return;
+    const timer = window.setTimeout(() => {
+      if (savingRef.current) setSlow(true);
+    }, SLOW_SAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [saving]);
 
-  const requestClose = () => {
-    dialogRef.current?.close();
-  };
-
-  const handleSave = async (e?: FormEvent) => {
-    e?.preventDefault();
+  const handleSave = async (e: FormEvent) => {
+    e.preventDefault();
     if (saving || savingRef.current || missingSeasons) return;
     savingRef.current = true;
     setSaving(true);
+    setError(null);
+    setSlow(false);
     const comment = formState.thoughts.trim() || null;
     const nextUserChoices = {
       saved: userChoices.saved,
@@ -127,45 +131,45 @@ export default function LogShowDialog({
 
     const result = await run(() =>
       logWatch({
-      showId: show.show_id,
-      saved: nextUserChoices.saved,
-      liked: nextUserChoices.liked,
-      rating: formState.rating,
-      comment,
-      watchedAt: formState.remembersDate ? formState.watchedDate : null,
-      seasonsWatched: formState.scope === "review" ? null : covered.map((s) => s.number),
+        showId: show.show_id,
+        saved: nextUserChoices.saved,
+        liked: nextUserChoices.liked,
+        rating: formState.rating,
+        comment,
+        watchedAt: formState.remembersDate ? formState.watchedDate : null,
+        seasonsWatched: formState.scope === "review" ? null : covered.map((s) => s.number),
       }),
     );
 
+    savingRef.current = false;
+    setSaving(false);
     if (!result.ok) {
-      savingRef.current = false;
-      setSaving(false);
       setError(result.reason);
       return;
     }
-    setError(null);
 
-    setSaving(false);
+    onClose();
     // Shown until the refresh brings the saved values.
     startTransition(() => {
       onSaved?.(nextUserChoices);
       router.refresh();
     });
-    requestClose();
   };
-
-  if (!open) return null;
 
   return (
     <dialog
       ref={dialogRef}
-      onClick={(ev) => {
-        if (ev.target === ev.currentTarget) requestClose();
+      onCancel={(ev) => {
+        ev.preventDefault();
+        onClose();
       }}
-      className="fixed flex justify-center items-center bg-transparent w-full max-w-[100vw] top-1/2 left-1/2 -translate-1/2 outline-0 backdrop:bg-background/80 backdrop:backdrop-blur-xs open:flex"
+      onClick={(ev) => {
+        if (ev.target === ev.currentTarget) onClose();
+      }}
+      className="fixed justify-center items-center bg-transparent w-full max-w-[100vw] top-1/2 left-1/2 -translate-1/2 outline-0 backdrop:bg-background/80 backdrop:backdrop-blur-xs open:flex"
     >
       <div className="p-4 z-2 rounded-2xl w-full max-w-xl bg-background border border-white/20 shadow-sm shadow-black/70 text-white relative">
-        <button type="button" onClick={requestClose} className="absolute top-3 right-3 text-white/40 hover:text-white text-sm">
+        <button type="button" onClick={onClose} className="absolute top-3 right-3 text-white/40 hover:text-white text-sm">
           ✕
         </button>
         <p className="text-lg font-medium pb-2 mb-5 border-b border-white/10 w-full pr-6 truncate">Log {show.name}</p>
@@ -183,14 +187,23 @@ export default function LogShowDialog({
           </div>
           <textarea maxLength={10_000} value={formState.thoughts} onChange={(ev) => set("thoughts", ev.target.value)} placeholder="Write a review (optional)…" className="min-h-[120px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
           <p className={`text-xs ${missingSeasons ? "text-white/40" : "text-accent/80"}`} aria-live="polite">{summary}</p>
-          <ActionError reason={error} signedOutText="to log your watch." />
+          <ActionError reason={saveUnconfirmed ? null : error} signedOutText="to log your watch." />
+          {((saving && slow) || saveUnconfirmed) && (
+            <div className="space-y-1 text-xs">
+              <p role={saveUnconfirmed ? "alert" : "status"}>
+                {saveUnconfirmed ? "Couldn’t confirm the save. Check your diary before trying again." : "This is taking longer than usual. You can keep waiting or reload to check your diary."}{" "}
+                Reloading clears this draft.
+              </p>
+              <button type="button" onClick={() => window.location.reload()} className="cursor-pointer underline hover:text-white">Reload to check</button>
+            </div>
+          )}
           <section className="flex gap-3 items-center flex-wrap">
             <div className="flex-1 min-w-0 h-12 flex items-center justify-left gap-2">
               <StarInput rating={formState.rating} onRate={(rating) => set("rating", formState.rating === rating ? 0 : rating)} />
             </div>
             <LikeButton liked={formState.liked} setLiked={(liked) => set("liked", liked)} />
             <button type="submit" disabled={saving || missingSeasons} className="relative w-24 py-3 px-2 bg-solid text-black font-medium hover:bg-white cursor-pointer transition-colors overflow-hidden rounded-full flex items-center justify-center z-2 save disabled:opacity-50 disabled:cursor-not-allowed">
-              {saving ? "…" : "Save"}
+              {saving ? "Saving…" : "Save"}
             </button>
           </section>
         </form>
