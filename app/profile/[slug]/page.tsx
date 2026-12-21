@@ -8,7 +8,9 @@ import ProfileName from "@/components/profileName";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getProfileData } from "@/utils/data/profile";
 import { StarDisplay } from "@/components/stars";
-import type { Review } from "@/utils/data/reviews";
+import { getReviewsLikes, type Review } from "@/utils/data/reviews";
+import ReviewLike from "@/components/reviewLike";
+import SpoilerText from "@/components/spoilerText";
 import type { ShowCard } from "@/utils/data/shows";
 
 type PageProps = {
@@ -66,11 +68,12 @@ function ShowShelf({ title, shows, emptyText }: { title: string; shows: ShowSumm
   );
 }
 
-function ReviewCard({ review }: { review: ReviewRow }) {
+function ReviewCard({ review, likes }: { review: ReviewRow; likes: { liked: boolean; count: number } }) {
   const show = review.shows;
 
   return (
-    <Link href={`/shows/${show.show_id}/reviews/${review.id}`} className="border border-white/10 bg-neutral-900/35 hover:bg-neutral-900/55 rounded-2xl p-4 transition-colors flex gap-4">
+    <article className="relative border border-white/10 bg-neutral-900/35 hover:bg-neutral-900/55 rounded-2xl p-4 transition-colors flex gap-4">
+      <Link href={`/shows/${show.show_id}/reviews/${review.id}`} aria-label={`Read review of ${show.name}`} className="absolute inset-0 rounded-2xl" />
       <div className="relative w-14 aspect-[2/3] rounded-lg overflow-hidden shrink-0 bg-neutral-800">
         {show.img_vertical ? <Image src={show.img_vertical} alt={show.name} fill sizes="56px" className="object-cover" /> : null}
       </div>
@@ -79,9 +82,10 @@ function ReviewCard({ review }: { review: ReviewRow }) {
           <h3 className="font-medium text-white/85 truncate">{show.name}</h3>
           <StarDisplay rating={review.rating} starClassName="w-4 h-4" />
         </div>
-        <p className="wrap-anywhere min-w-0 text-sm text-white/60 line-clamp-3">{review.comment}</p>
+        <SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="wrap-anywhere min-w-0 text-sm text-white/60 line-clamp-3" />
+        <div className="relative z-10 w-fit"><ReviewLike reviewId={review.id} initialLiked={likes.liked} initialCount={likes.count} className="pt-3" /></div>
       </div>
-    </Link>
+    </article>
   );
 }
 
@@ -97,6 +101,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function Page({ params }: PageProps) {
   const { slug } = await params;
   const { viewerId, profile, watched: watchedShows, watching: watchingShows, saved: savedShows, liked: likedShows, reviews } = await getProfileData(slug);
+  const likes = await getReviewsLikes(reviews.map((review) => review.id), viewerId);
 
   if (!profile) {
     return <div className="min-h-dvh grid place-items-center text-white/70">Profile not found</div>;
@@ -112,7 +117,7 @@ export default async function Page({ params }: PageProps) {
           <Image src={profile.profile_picture ?? DEFAULT_PROFILE_PICTURE} priority alt={`${profile.username} avatar`} width={128} height={128} sizes="128px" className="rounded-full w-28 h-28 sm:w-32 sm:h-32 object-cover ring ring-white/10 shadow-md shadow-black/50" />
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
+              <div className="min-w-0 max-w-full">
                 <ProfileName username={profile.username} editable={isOwnProfile} />
                 <p className="text-white/45 mt-2">Member since {joinedDate}</p>
               </div>
@@ -145,7 +150,7 @@ export default async function Page({ params }: PageProps) {
             {reviews.length > 0 ? (
               <div className="flex flex-col gap-3 pt-4">
                 {reviews.map((review) => (
-                  <ReviewCard key={review.id} review={review} />
+                  <ReviewCard key={review.id} review={review} likes={likes.get(review.id) ?? { liked: false, count: 0 }} />
                 ))}
               </div>
             ) : (

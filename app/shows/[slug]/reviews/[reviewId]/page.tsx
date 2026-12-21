@@ -2,10 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
-import { getReviewById } from "@/utils/data/reviews";
+import { getReviewById, getReviewLikes } from "@/utils/data/reviews";
 import { StarDisplay } from "@/components/stars";
 import Poster from "@/components/poster";
 import ReviewBody from "@/components/reviewBody";
+import ReviewLike from "@/components/reviewLike";
 import { getCurrentUser } from "@/utils/data/db";
 import { parseId } from "@/utils/show";
 
@@ -26,6 +27,7 @@ export default async function ReviewPage({ params }: PageProps) {
   }
 
   const user = review.users;
+  const likes = await getReviewLikes(review.id, viewer?.id ?? null);
   const show = review.shows;
 
   const reviewDate = new Date(review.created_at).toLocaleDateString();
@@ -68,7 +70,8 @@ export default async function ReviewPage({ params }: PageProps) {
               </div>
             </div>
           </div>
-          <ReviewBody reviewId={review.id} text={review.comment ?? ""} rating={review.rating} own={viewer?.id === review.user_id} />
+          <ReviewBody reviewId={review.id} text={review.comment ?? ""} rating={review.rating} own={viewer?.id === review.user_id} containsSpoilers={review.contains_spoilers} />
+          <ReviewLike reviewId={review.id} initialLiked={likes.liked} initialCount={likes.count} />
         </article>
       </main>
     </div>

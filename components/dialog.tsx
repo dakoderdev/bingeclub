@@ -80,6 +80,7 @@ export default function LogShowDialog({
       rating: initialReview?.rating ?? 0,
       liked: !!userChoices.liked,
       thoughts: initialReview?.comment?.trim() ?? "",
+      containsSpoilers: false,
     }),
     [userChoices.watched, initialReview?.rating, initialReview?.comment, userChoices.liked],
   );
@@ -136,6 +137,7 @@ export default function LogShowDialog({
         liked: nextUserChoices.liked,
         rating: formState.rating,
         comment,
+        containsSpoilers: formState.containsSpoilers,
         watchedAt: formState.remembersDate ? formState.watchedDate : null,
         seasonsWatched: formState.scope === "review" ? null : covered.map((s) => s.number),
       }),
@@ -178,14 +180,15 @@ export default function LogShowDialog({
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
             <label className="flex items-center gap-2">
               Watched on
-              <input type="date" max={localToday()} value={formState.watchedDate} onChange={(ev) => set("watchedDate", ev.target.value)} disabled={!formState.remembersDate} className="bg-neutral-800 border border-white/10 rounded px-2 py-1 disabled:opacity-40" />
+              <input aria-label="Watched on" type="date" max={localToday()} value={formState.watchedDate} onChange={(ev) => set("watchedDate", ev.target.value)} disabled={!formState.remembersDate} className="bg-neutral-800 border border-white/10 rounded px-2 py-1 disabled:opacity-40" />
             </label>
             <label className="flex items-center gap-2 text-white/60">
-              <input type="checkbox" checked={!formState.remembersDate} onChange={() => set("remembersDate", !formState.remembersDate)} />
+              <input aria-label="I don't remember when" type="checkbox" checked={!formState.remembersDate} onChange={() => set("remembersDate", !formState.remembersDate)} />
               I don&apos;t remember when
             </label>
           </div>
-          <textarea maxLength={10_000} value={formState.thoughts} onChange={(ev) => set("thoughts", ev.target.value)} placeholder="Write a review (optional)…" className="min-h-[120px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
+          <textarea aria-label="Review" maxLength={10_000} value={formState.thoughts} onChange={(ev) => set("thoughts", ev.target.value)} placeholder="Write a review (optional)…" className="min-h-[120px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
+          <label className="flex items-center gap-2 text-white/70"><input aria-label="Contains spoilers" type="checkbox" checked={formState.containsSpoilers} onChange={(ev) => set("containsSpoilers", ev.target.checked)} /> Contains spoilers</label>
           <p className={`text-xs ${missingSeasons ? "text-white/40" : "text-accent/80"}`} aria-live="polite">{summary}</p>
           <ActionError reason={saveUnconfirmed ? null : error} signedOutText="to log your watch." />
           {((saving && slow) || saveUnconfirmed) && (

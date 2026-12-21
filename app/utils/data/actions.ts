@@ -1,10 +1,11 @@
 "use server";
 
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { database } from "../db";
-import { diaryEntries, library } from "../db/schema";
+import { diaryEntries, library, reviewLikes } from "../db/schema";
 import { airedSeasonNumbers, fetchShow } from "../tmdb/client";
-import { getCurrentUser } from "./db";
+import { ensureProfile, getCurrentUser } from "./db";
 import { dropOrphanRatings, hasTicked, loadSeason, tickLoadedEpisodes, tickWholeShow } from "./progress";
 import { onlySeasonNumber, seasonNumberOf, spreadRating, spreadRatingToSeason } from "./spread";
 import { isBool, isId, isRating, prepareWrite } from "./write";
@@ -78,6 +79,7 @@ export async function deleteEntry(entryId: number): Promise<ActionResult> {
   // Deleting a rated episode unticks it.
   const gone = removed.at(0);
   if (gone && gone.episodeId !== null) await dropOrphanRatings(user.id, gone.showId);
+  revalidatePath("/");
   return { ok: true };
 }
 
@@ -85,8 +87,8 @@ export async function deleteEntry(entryId: number): Promise<ActionResult> {
  * Changes the text and rating of one of the user's own reviews; 0 removes the rating.
  * Adding a rating to a review that had none needs a ticked episode.
  */
-export async function editReview(entryId: number, text: string, rating: number): Promise<ActionResult> {
-  if (!isId(entryId) || !isRating(rating, 0) || typeof text !== "string" || !text.trim() || text.length > MAX_COMMENT_LENGTH) return { ok: false, reason: "invalid" };
+export async function editReview(entryId: number, text: string, rating: number, containsSpoilers: boolean): Promise<ActionResult> {
+  if (!isId(entryId) || !isRating(rating, 0) || !isBool(containsSpoilers) || typeof text !== "string" || !text.trim() || text.length > MAX_COMMENT_LENGTH) return { ok: false, reason: "invalid" };
   const user = await getCurrentUser();
   if (!user) return { ok: false, reason: "signed-out" };
 
@@ -96,11 +98,25 @@ export async function editReview(entryId: number, text: string, rating: number):
   if (!entry) return { ok: false, reason: "invalid" };
   if (rating > 0 && entry.rating === null && !(await hasTicked(user.id, entry.showId, entry.seasonId))) return { ok: false, reason: "not-watched" };
 
-  await db.update(diaryEntries).set({ review: text.trim(), rating: rating > 0 ? rating : null }).where(mine);
+  await db.update(diaryEntries).set({ review: text.trim(), rating: rating > 0 ? rating : null, containsSpoilers }).where(mine);
+  revalidatePath("/");
   if (rating > 0 && entry.episodeId === null) {
     const number = entry.seasonId === null ? null : await seasonNumberOf(entry.seasonId);
     if (number !== undefined) await spreadRating(user.id, entry.showId, number, rating);
   }
+  return { ok: true };
+}
+
+export async function setReviewLiked(reviewId: number, liked: boolean): Promise<ActionResult> {
+  if (!isId(reviewId) || !isBool(liked)) return { ok: false, reason: "invalid" };
+  const user = await getCurrentUser();
+  if (!user) return { ok: false, reason: "signed-out" };
+  await ensureProfile(user);
+  const db = database();
+  const review = (await db.select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.id, reviewId), isNotNull(diaryEntries.review))).limit(1)).at(0);
+  if (!review) return { ok: false, reason: "invalid" };
+  if (liked) await db.insert(reviewLikes).values({ userId: user.id, reviewId }).onConflictDoNothing();
+  else await db.delete(reviewLikes).where(and(eq(reviewLikes.userId, user.id), eq(reviewLikes.reviewId, reviewId)));
   return { ok: true };
 }
 
@@ -110,6 +126,7 @@ type WatchLog = {
   liked: boolean;
   rating: number;
   comment: string | null;
+  containsSpoilers: boolean;
   watchedAt: string | null;
   seasonsWatched: number[] | null;
 };
@@ -126,6 +143,7 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
     isBool(log.saved) &&
     isBool(log.liked) &&
     isRating(log.rating, 0) &&
+    isBool(log.containsSpoilers) &&
     (log.comment === null || (typeof log.comment === "string" && log.comment.length <= MAX_COMMENT_LENGTH)) &&
     (log.watchedAt === null || isWatchDate(log.watchedAt)) &&
     (log.seasonsWatched === null || (Array.isArray(log.seasonsWatched) && log.seasonsWatched.length <= 100 && log.seasonsWatched.every(isId)));
@@ -149,7 +167,7 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
   const seasonIds = seasonLog ? loaded.map((season) => season.id) : [];
 
   const base = { userId: user.id, showId: log.showId, watchedOn: log.watchedAt };
-  const verdict = { rating: log.rating > 0 ? log.rating : null, review: log.comment?.trim() || null };
+  const verdict = { rating: log.rating > 0 ? log.rating : null, review: log.comment?.trim() || null, containsSpoilers: Boolean(log.comment?.trim()) && log.containsSpoilers };
   const entries = seasonIds.length === 0 ? [{ ...base, ...verdict }] : seasonIds.map((seasonId, i) => ({ ...base, seasonId, ...(i === seasonIds.length - 1 ? verdict : {}) }));
   const ratingSeasonNumber = seasonLog ? picked.at(-1) : onlySeasonNumber(catalogSeasons);
   const ratingSeason = verdict.rating !== null && ratingSeasonNumber != null
@@ -165,5 +183,6 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
     await tickLoadedEpisodes(tx, user.id, log.showId, loaded, base.watchedOn);
     if (ratingSeason && verdict.rating !== null) await spreadRatingToSeason(tx, user.id, log.showId, ratingSeason, !seasonLog, verdict.rating);
   });
+  revalidatePath("/");
   return { ok: true };
 }

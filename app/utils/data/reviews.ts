@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { and, desc, eq, isNotNull, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, type SQL } from "drizzle-orm";
 import { database } from "../db";
-import { diaryEntries, profiles, shows } from "../db/schema";
+import { diaryEntries, profiles, reviewLikes, shows } from "../db/schema";
 import { imageUrl } from "../tmdb/client";
 import { MAX_ID } from "../show";
 
@@ -17,6 +17,7 @@ async function selectReviews(where: SQL | undefined, limit?: number) {
       userId: diaryEntries.userId,
       rating: diaryEntries.rating,
       comment: diaryEntries.review,
+      containsSpoilers: diaryEntries.containsSpoilers,
       createdAt: diaryEntries.createdAt,
       username: profiles.username,
       avatarUrl: profiles.avatarUrl,
@@ -38,6 +39,7 @@ async function selectReviews(where: SQL | undefined, limit?: number) {
     user_id: r.userId,
     rating: r.rating ?? 0,
     comment: r.comment,
+    contains_spoilers: r.containsSpoilers,
     created_at: r.createdAt.toISOString(),
     users: { username: r.username, profile_picture: r.avatarUrl },
     shows: { show_id: r.showId, name: r.showName, img_vertical: imageUrl(r.posterPath), release_year: r.firstAirDate ? Number(r.firstAirDate.slice(0, 4)) : null },
@@ -47,8 +49,8 @@ async function selectReviews(where: SQL | undefined, limit?: number) {
 export type Review = Awaited<ReturnType<typeof selectReviews>>[number];
 
 /** Newest reviews across all shows, optionally one per user. */
-export const getReviews = cache(async ({ limit, uniquePerUser = false }: { limit: number; uniquePerUser?: boolean }) => {
-  const rows = await selectReviews(undefined, uniquePerUser ? limit * 4 : limit);
+export const getReviews = cache(async ({ limit, uniquePerUser = false, excludeSpoilers = false }: { limit: number; uniquePerUser?: boolean; excludeSpoilers?: boolean }) => {
+  const rows = await selectReviews(excludeSpoilers ? eq(diaryEntries.containsSpoilers, false) : undefined, uniquePerUser ? limit * 4 : limit);
   if (!uniquePerUser) return rows;
   const seen = new Set<string>();
   return rows
@@ -80,4 +82,24 @@ export function getUserReviews(userId: string, limit: number) {
 export async function getReviewById(id: number) {
   if (!validId(id)) return null;
   return (await selectReviews(eq(diaryEntries.id, id))).at(0) ?? null;
+}
+
+export async function getReviewLikes(reviewId: number, userId: string | null) {
+  const db = database();
+  const [totals, own] = await Promise.all([
+    db.select({ count: count() }).from(reviewLikes).where(eq(reviewLikes.reviewId, reviewId)),
+    userId ? db.select({ reviewId: reviewLikes.reviewId }).from(reviewLikes).where(and(eq(reviewLikes.reviewId, reviewId), eq(reviewLikes.userId, userId))).limit(1) : [],
+  ]);
+  return { count: totals[0]?.count ?? 0, liked: own.length > 0 };
+}
+
+export async function getReviewsLikes(reviewIds: number[], userId: string | null) {
+  if (reviewIds.length === 0) return new Map<number, { count: number; liked: boolean }>();
+  const db = database();
+  const [totals, own] = await Promise.all([
+    db.select({ reviewId: reviewLikes.reviewId, count: count() }).from(reviewLikes).where(inArray(reviewLikes.reviewId, reviewIds)).groupBy(reviewLikes.reviewId),
+    userId ? db.select({ reviewId: reviewLikes.reviewId }).from(reviewLikes).where(and(inArray(reviewLikes.reviewId, reviewIds), eq(reviewLikes.userId, userId))) : [],
+  ]);
+  const liked = new Set(own.map((row) => row.reviewId));
+  return new Map(totals.map((row) => [row.reviewId, { count: row.count, liked: liked.has(row.reviewId) }]));
 }

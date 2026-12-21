@@ -64,6 +64,7 @@ export const diaryEntries = pgTable(
     /** Half stars: 1 to 10. */
     rating: smallint("rating"),
     review: text("review"),
+    containsSpoilers: boolean("contains_spoilers").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -76,6 +77,11 @@ export const diaryEntries = pgTable(
     index("diary_show").on(t.showId),
   ],
 );
+
+export const reviewLikes = pgTable("review_likes", {
+  userId: text("user_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
+  reviewId: integer("review_id").notNull().references(() => diaryEntries.id, { onDelete: "cascade" }),
+}, (t) => [primaryKey({ columns: [t.userId, t.reviewId] }), index("review_likes_review").on(t.reviewId)]);
 
 export const library = pgTable(
   "library",

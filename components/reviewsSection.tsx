@@ -4,6 +4,7 @@ import Link from "next/link";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { StarDisplay } from "@/components/stars";
 import Poster from "@/components/poster";
+import SpoilerText from "@/components/spoilerText";
 
 type ReviewRaw = {
   id: number;
@@ -11,6 +12,7 @@ type ReviewRaw = {
   user_id: string;
   rating: number;
   comment: string | null;
+  contains_spoilers: boolean;
   users: { username: string; profile_picture: string | null } | { username: string; profile_picture: string | null }[] | null;
   shows: { name: string; img_vertical: string | null } | { name: string; img_vertical: string | null }[] | null;
 };
@@ -28,7 +30,7 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
   return (
     // The right padding is the room the cover peeks into from behind the card.
     <article className="group relative isolate flex w-full max-w-md pr-7">
-      <Link href={`/shows/${review.show_id}`} aria-label={`View ${show.name}`} className="absolute inset-0 z-0 rounded-2xl" />
+      <Link href={`/shows/${review.show_id}/reviews/${review.id}`} aria-label={`Read review of ${show.name}`} className="absolute inset-0 z-0 rounded-2xl" />
       <div aria-hidden="true" className="absolute right-0 top-1/2 -z-10 w-20 -translate-y-1/2 rotate-6 transition-transform duration-300 group-hover:translate-x-1.5 group-hover:rotate-9">
         <Poster className="aspect-2/3 w-full rounded-lg object-cover ring-1 ring-white/10" src={show.img_vertical} name="" width={80} height={120} sizes="80px" />
       </div>
@@ -43,7 +45,7 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
         <div className="shrink-0"><StarDisplay rating={review.rating} /></div>
       </div>
       <div className="flex flex-col justify-between grow">
-        <p className="wrap-anywhere min-w-0 text-white/70 pb-4 text-base ">{review.comment}</p>
+        <SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="wrap-anywhere min-w-0 text-white/70 pb-4 text-base" />
         <span className="flex w-full justify-center gap-2 text-white/40 text-sm italic">- {show.name} -</span>
       </div>
       </div>

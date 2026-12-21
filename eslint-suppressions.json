@@ -4,21 +4,8 @@
       "count": 1
     }
   },
-  "components/dialog.tsx": {
-    "jsx-a11y/control-has-associated-label": {
-      "count": 3
-    }
-  },
   "components/logIn.tsx": {
     "jsx-a11y/control-has-associated-label": {
-      "count": 2
-    }
-  },
-  "components/reviews.tsx": {
-    "@typescript-eslint/no-unsafe-assignment": {
-      "count": 2
-    },
-    "@typescript-eslint/no-unsafe-member-access": {
       "count": 2
     }
   },

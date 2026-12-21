@@ -3,7 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
-import { getShowReviews } from "@/utils/data/reviews";
+import { getShowReviews, getReviewsLikes } from "@/utils/data/reviews";
+import { getCurrentUser } from "@/utils/data/db";
+import ReviewLike from "@/components/reviewLike";
+import SpoilerText from "@/components/spoilerText";
 import { getShowById } from "@/utils/data/shows";
 import { StarDisplay } from "@/components/stars";
 
@@ -21,6 +24,7 @@ type ReviewItem = {
   user_id: string;
   rating: number;
   comment: string | null;
+  contains_spoilers: boolean;
   created_at: string;
   users: ReviewUser | ReviewUser[] | null;
 };
@@ -29,7 +33,7 @@ function firstRelation<T>(value: T | T[] | null): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
-function ReviewCard({ review, showId }: { review: ReviewItem; showId: string }) {
+function ReviewCard({ review, showId, likes }: { review: ReviewItem; showId: string; likes: { liked: boolean; count: number } }) {
   const user = firstRelation(review.users) ?? { username: "Unknown User", profile_picture: null };
   const reviewDate = new Date(review.created_at).toLocaleDateString();
 
@@ -46,7 +50,8 @@ function ReviewCard({ review, showId }: { review: ReviewItem; showId: string }) 
         </div>
         <StarDisplay rating={review.rating} />
       </div>
-      <p className="wrap-anywhere min-w-0 text-white/70 leading-relaxed grow">{review.comment}</p>
+      <div className="grow"><SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="wrap-anywhere min-w-0 text-white/70 leading-relaxed" /></div>
+      <div className="relative z-10 w-fit"><ReviewLike reviewId={review.id} initialLiked={likes.liked} initialCount={likes.count} className="pt-3" /></div>
     </article>
   );
 }
@@ -63,7 +68,8 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function ShowReviewsPage({ params }: PageProps) {
   const { slug } = await params;
   const showId = parseId(slug) ?? 0;
-  const [show, data] = await Promise.all([getShowById(showId), getShowReviews(showId)]);
+  const [show, data, viewer] = await Promise.all([getShowById(showId), getShowReviews(showId), getCurrentUser()]);
+  const likes = await getReviewsLikes(data.map((review) => review.id), viewer?.id ?? null);
 
   if (!show) {
     return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">Show not found</div>;
@@ -89,7 +95,7 @@ export default async function ShowReviewsPage({ params }: PageProps) {
         {reviews.length > 0 ? (
           <section className="grid grid-cols-[repeat(auto-fill,minmax(375px,1fr))] gap-3">
             {reviews.map((review) => (
-              <ReviewCard key={review.id} review={review} showId={slug} />
+              <ReviewCard key={review.id} review={review} showId={slug} likes={likes.get(review.id) ?? { liked: false, count: 0 }} />
             ))}
           </section>
         ) : (

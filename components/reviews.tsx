@@ -1,11 +1,15 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getShowReviewsPreview } from "@/utils/data/reviews";
+import { getShowReviewsPreview, getReviewsLikes } from "@/utils/data/reviews";
+import { getCurrentUser } from "@/utils/data/db";
+import ReviewLike from "./reviewLike";
+import SpoilerText from "./spoilerText";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { StarDisplay } from "@/components/stars";
 
 export default async function Reviews({ showId }: { showId: number }) {
-  const reviews = await getShowReviewsPreview(showId);
+  const [reviews, viewer] = await Promise.all([getShowReviewsPreview(showId), getCurrentUser()]);
+  const likes = await getReviewsLikes(reviews.map((review) => review.id), viewer?.id ?? null);
 
   return (
     <div>
@@ -34,8 +38,9 @@ export default async function Reviews({ showId }: { showId: number }) {
                     <div className="shrink-0"><StarDisplay rating={review.rating} /></div>
                   </div>
                   <div className="flex flex-col justify-between grow">
-                    <p className="wrap-anywhere min-w-0 text-white/70 pb-4">{review.comment}</p>
+                    <SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="wrap-anywhere min-w-0 text-white/70 pb-4" />
                   </div>
+                  <div className="relative z-10 w-fit"><ReviewLike reviewId={review.id} initialLiked={likes.get(review.id)?.liked ?? false} initialCount={likes.get(review.id)?.count ?? 0} className="pt-3" /></div>
                 </article>
               );
             })
