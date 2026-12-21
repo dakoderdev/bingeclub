@@ -3,7 +3,7 @@ import LogIn from "@/components/logIn";
 
 export default function Page() {
   return (
-      <AuthWrapper>
+      <AuthWrapper page="login">
         <LogIn />
       </AuthWrapper>
   );

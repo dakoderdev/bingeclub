@@ -10,6 +10,7 @@ export type TmdbShowSummary = {
   id: number;
   name: string;
   poster_path: string | null;
+  backdrop_path?: string | null;
   first_air_date?: string;
   genre_ids?: number[];
 };
@@ -83,16 +84,33 @@ export async function trendingShows() {
   return [...unique.values()].filter((s) => !s.genre_ids?.some((genre) => HIDDEN_GENRES.includes(genre)));
 }
 
-type DiscoverFilters = { fromDate?: string; toDate?: string; minScore?: number; genreId?: number; page?: number };
+type DiscoverFilters = { airedFrom?: string; airedTo?: string; fromDate?: string; toDate?: string; minScore?: number; genreId?: number; page?: number };
 
 /** Popular scripted series and miniseries, filtered by first-air date (YYYY-MM-DD), minimum TMDB score (0 to 10) and genre. */
-export async function discoverShows({ fromDate, toDate, minScore, genreId, page = 1 }: DiscoverFilters) {
+export async function discoverShows({ airedFrom, airedTo, fromDate, toDate, minScore, genreId, page = 1 }: DiscoverFilters) {
   const params: Record<string, string> = { sort_by: "popularity.desc", with_type: "4|2", without_genres: HIDDEN_GENRES.join(","), "vote_count.gte": "100", page: page.toString() };
+  if (airedFrom !== undefined) params["air_date.gte"] = airedFrom;
+  if (airedTo !== undefined) params["air_date.lte"] = airedTo;
   if (fromDate !== undefined) params["first_air_date.gte"] = fromDate;
   if (toDate !== undefined) params["first_air_date.lte"] = toDate;
   if (minScore !== undefined) params["vote_average.gte"] = minScore.toString();
   if (genreId !== undefined) params.with_genres = genreId.toString();
   return get<Page>("/discover/tv", 6 * HOUR, params);
+}
+
+/** Acclaimed shows (TMDB score 8 or higher): the 5 most popular with episodes in the last month, then 3 from the last year that aren't already among them. */
+export async function featuredShows() {
+  const daysAgo = (days: number) => new Date(Date.now() - days * 24 * HOUR * 1000).toISOString().slice(0, 10);
+  const [month, year] = await Promise.all([30, 365].map((days) => discoverShows({ airedFrom: daysAgo(days), airedTo: daysAgo(0), minScore: 8 })));
+  const featured = month.results.filter((s) => s.backdrop_path).slice(0, 5);
+  const taken = new Set(featured.map((s) => s.id));
+  return [...featured, ...year.results.filter((s) => s.backdrop_path && !taken.has(s.id)).slice(0, 3)];
+}
+
+/** A show's top wide image without text on it, if it has one. */
+export async function textlessBackdrop(id: number) {
+  const { backdrops } = await get<{ backdrops: { file_path: string }[] }>(`/tv/${id.toString()}/images`, 6 * HOUR, { include_image_language: "null" });
+  return backdrops.at(0)?.file_path;
 }
 
 /** Show details with cast, crew, age ratings and streaming providers. */

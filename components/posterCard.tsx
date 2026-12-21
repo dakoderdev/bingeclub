@@ -13,8 +13,8 @@ import ActionError from "./actionError";
 
 const icon = "grid size-7 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-accent";
 
-export default function PosterCard({ show, children, className }: {
-  show: { show_id: number; name: string }; children: ReactNode; className: string;
+export default function PosterCard({ show, children, className, actions = true }: {
+  show: { show_id: number; name: string }; children: ReactNode; className: string; actions?: boolean;
 }) {
   const href = `/shows/${show.show_id}`;
   const menuId = useId();
@@ -40,7 +40,7 @@ export default function PosterCard({ show, children, className }: {
     <div className={`group/poster ${className}`}>
       {children}
       <Link aria-label={show.name} href={href} className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" />
-      <div className="absolute inset-x-0 bottom-2 z-20 mx-auto hidden w-fit flex-col items-center gap-1 rounded-2xl bg-neutral-950/95 p-1 text-white shadow-lg opacity-0 pointer-events-none group-hover/poster:opacity-100 group-hover/poster:pointer-events-auto group-focus-within/poster:opacity-100 group-focus-within/poster:pointer-events-auto has-[:popover-open]:opacity-100 has-[:popover-open]:pointer-events-auto [@media(hover:hover)]:flex">
+      {actions && <div className="absolute inset-x-0 bottom-2 z-20 mx-auto hidden w-fit flex-col items-center gap-1 rounded-2xl bg-neutral-950/95 p-1 text-white shadow-lg opacity-0 pointer-events-none group-hover/poster:opacity-100 group-hover/poster:pointer-events-auto group-focus-within/poster:opacity-100 group-focus-within/poster:pointer-events-auto has-[:popover-open]:opacity-100 has-[:popover-open]:pointer-events-auto [@media(hover:hover)]:flex">
         {error && <ActionError reason={error} signedOutText="to save shows." />}
         <span role="status" className="text-xs empty:hidden">{feedback}</span>
         <div className="flex">
@@ -53,7 +53,7 @@ export default function PosterCard({ show, children, className }: {
             <Link prefetch={false} href={`${href}/reviews`} className="block rounded-lg px-3 py-2 hover:bg-white/10">Read reviews</Link>
           </div>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

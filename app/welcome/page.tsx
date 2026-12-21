@@ -13,7 +13,7 @@ export default async function Page() {
   if (await hasProfile(user.id)) redirect("/");
 
   return (
-    <AuthWrapper>
+    <AuthWrapper page="signup">
       <div className="flex flex-col items-stretch gap-4 w-full max-w-xs">
         <h1 className="text-3xl font-semibold tracking-tight">Pick your username</h1>
         <WelcomeForm suggestion={randomUsername()} />
