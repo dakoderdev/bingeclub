@@ -8,6 +8,7 @@ import Poster from "@/components/poster";
 type ReviewRaw = {
   id: number;
   show_id: number;
+  user_id: string;
   rating: number;
   comment: string | null;
   users: { username: string; profile_picture: string | null } | { username: string; profile_picture: string | null }[] | null;
@@ -26,7 +27,8 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
 
   return (
     // The right padding is the room the cover peeks into from behind the card.
-    <Link key={review.id} href={`/shows/${review.show_id}`} className="group relative isolate flex w-full max-w-md pr-7">
+    <article className="group relative isolate flex w-full max-w-md pr-7">
+      <Link href={`/shows/${review.show_id}`} aria-label={`View ${show.name}`} className="absolute inset-0 z-0 rounded-2xl" />
       <div aria-hidden="true" className="absolute right-0 top-1/2 -z-10 w-20 -translate-y-1/2 rotate-6 transition-transform duration-300 group-hover:translate-x-1.5 group-hover:rotate-9">
         <Poster className="aspect-2/3 w-full rounded-lg object-cover ring-1 ring-white/10" src={show.img_vertical} name="" width={80} height={120} sizes="80px" />
       </div>
@@ -36,7 +38,7 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
           <div className="w-8 h-8 shrink-0">
             <Image src={user?.profile_picture ?? DEFAULT_PROFILE_PICTURE} alt="User Avatar" width={32} height={32} sizes="32px" className="rounded-full w-full h-full object-cover" />
           </div>
-          <div className="truncate font-medium text-white/80 text-base ">@{user?.username}</div>
+          <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 truncate font-medium text-white/80 text-base">@{user?.username}</Link>
         </div>
         <div className="shrink-0"><StarDisplay rating={review.rating} /></div>
       </div>
@@ -45,7 +47,7 @@ export function ReviewCard({ review }: { review: ReviewItem }) {
         <span className="flex w-full justify-center gap-2 text-white/40 text-sm italic">- {show.name} -</span>
       </div>
       </div>
-    </Link>
+    </article>
   );
 }
 

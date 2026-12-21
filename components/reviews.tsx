@@ -20,22 +20,23 @@ export default async function Reviews({ showId }: { showId: number }) {
           const filteredReviews = reviews.filter((r) => r.comment);
           return filteredReviews.length > 0 ? (
             filteredReviews.map((review) => {
-              const user = Array.isArray(review.users) ? review.users[0] : review.users;
+              const user = review.users;
               return (
-                <Link key={review.id} href={`/shows/${showId}/reviews/${review.id}`} className="flex flex-col border border-white/10 bg-neutral-900/20 hover:bg-neutral-900/30 rounded-2xl w-full min-h-54 shadow-sm p-4 shadow-black/80 transition-colors">
+                <article key={review.id} className="relative flex flex-col border border-white/10 bg-neutral-900/20 hover:bg-neutral-900/30 rounded-2xl w-full min-h-54 shadow-sm p-4 shadow-black/80 transition-colors">
+                  <Link href={`/shows/${showId}/reviews/${review.id}`} aria-label={`Read ${user.username}'s review`} className="absolute inset-0 rounded-2xl" />
                   <div className="flex gap-4 items-center justify-between border-b border-white/5 pb-3 mb-2.5">
                     <div className="flex min-w-0 gap-3.5 items-center">
                       <div className="w-8 h-8 shrink-0">
-                        <Image src={user?.profile_picture ?? DEFAULT_PROFILE_PICTURE} alt="User Avatar" width={32} height={32} sizes="32px" className="rounded-full w-full h-full object-cover" />
+                        <Image src={user.profile_picture ?? DEFAULT_PROFILE_PICTURE} alt="User Avatar" width={32} height={32} sizes="32px" className="rounded-full w-full h-full object-cover" />
                       </div>
-                      <div className="truncate font-medium text-white/80">@{user?.username}</div>
+                      <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 truncate font-medium text-white/80">@{user.username}</Link>
                     </div>
                     <div className="shrink-0"><StarDisplay rating={review.rating} /></div>
                   </div>
                   <div className="flex flex-col justify-between grow">
                     <p className="wrap-anywhere min-w-0 text-white/70 pb-4">{review.comment}</p>
                   </div>
-                </Link>
+                </article>
               );
             })
           ) : (

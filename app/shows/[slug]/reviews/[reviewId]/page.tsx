@@ -58,7 +58,7 @@ export default async function ReviewPage({ params }: PageProps) {
                 <Image src={user.profile_picture ?? DEFAULT_PROFILE_PICTURE} alt={user.username} width={44} height={44} className="rounded-full object-cover ring ring-white/10" />
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="text-white font-medium">@{user.username}</span>
+                    <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="text-white font-medium">@{user.username}</Link>
                   </div>
                   <div className="flex items-center gap-3 mt-1">
                     <StarDisplay rating={review.rating} />

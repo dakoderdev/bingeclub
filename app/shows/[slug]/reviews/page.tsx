@@ -18,6 +18,7 @@ type ReviewUser = {
 
 type ReviewItem = {
   id: number;
+  user_id: string;
   rating: number;
   comment: string | null;
   created_at: string;
@@ -33,19 +34,20 @@ function ReviewCard({ review, showId }: { review: ReviewItem; showId: string }) 
   const reviewDate = new Date(review.created_at).toLocaleDateString();
 
   return (
-    <Link href={`/shows/${showId}/reviews/${review.id}`} className="flex flex-col border border-white/10 bg-neutral-900/30 hover:bg-neutral-900/50 rounded-2xl min-h-56 shadow-sm p-4 shadow-black/80 transition-colors">
+    <article className="relative flex flex-col border border-white/10 bg-neutral-900/30 hover:bg-neutral-900/50 rounded-2xl min-h-56 shadow-sm p-4 shadow-black/80 transition-colors">
+      <Link href={`/shows/${showId}/reviews/${review.id}`} aria-label={`Read ${user.username}'s review`} className="absolute inset-0 rounded-2xl" />
       <div className="flex gap-4 items-center justify-between border-b border-white/5 pb-3 mb-3">
         <div className="flex gap-3.5 items-center min-w-0">
           <Image src={user.profile_picture ?? DEFAULT_PROFILE_PICTURE} alt="User Avatar" width={36} height={36} sizes="36px" className="rounded-full w-9 h-9 object-cover" />
           <div className="min-w-0">
-            <div className="font-medium text-white/80 truncate">@{user.username}</div>
+            <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 block font-medium text-white/80 truncate">@{user.username}</Link>
             <div className="text-xs text-white/35">{reviewDate}</div>
           </div>
         </div>
         <StarDisplay rating={review.rating} />
       </div>
       <p className="wrap-anywhere min-w-0 text-white/70 leading-relaxed grow">{review.comment}</p>
-    </Link>
+    </article>
   );
 }
 
