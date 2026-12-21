@@ -1,0 +1,180 @@
+import "server-only";
+import { and, desc, eq, gt, inArray, max, or, sql } from "drizzle-orm";
+import { database } from "../db";
+import { diaryEntries, episodes, follows, profiles, seasons, shows } from "../db/schema";
+import { airedEpisodeCount, fetchSeason, fetchShow, imageUrl, type TmdbShow } from "../tmdb/client";
+import { getReviews, getReviewsByUsers } from "./reviews";
+import { timeAgo } from "../date";
+
+/** The user's username, or null before their profile exists. */
+export async function getUsername(userId: string) {
+  return (await database().select({ username: profiles.username }).from(profiles).where(eq(profiles.userId, userId))).at(0)?.username ?? null;
+}
+
+const followedBy = (userId: string) => database().select({ id: follows.followedId }).from(follows).where(eq(follows.followerId, userId));
+
+/** Where an entry sits in a show: the whole show, a season, or one episode. */
+export type Scope = { season: number | null; episode: number | null };
+
+export type FriendActivity = {
+  key: string;
+  user: { id: string; username: string; avatar: string | null };
+  show: { show_id: number; name: string; img_vertical: string | null };
+  at: string;
+  /** How long ago, short: "5h". */
+  ago: string;
+  /** The newest rating in this burst of activity, and what it rated. */
+  rating: { value: number; scope: Scope } | null;
+  review: { id: number; spoilers: boolean } | null;
+  /** The furthest episode ticked in this burst, and how many were ticked. */
+  furthest: { season: number; episode: number } | null;
+  episodes: number;
+};
+
+/**
+ * What the people the user follows have done lately, one item per person and show, newest first.
+ * Ticking a season writes a row per episode, so those rows fold into one item.
+ */
+export async function getFriendActivity(userId: string, limit = 6): Promise<FriendActivity[]> {
+  const rows = await database()
+    .select({
+      id: diaryEntries.id,
+      userId: diaryEntries.userId,
+      showId: diaryEntries.showId,
+      rating: diaryEntries.rating,
+      review: diaryEntries.review,
+      spoilers: diaryEntries.containsSpoilers,
+      episodeId: diaryEntries.episodeId,
+      createdAt: diaryEntries.createdAt,
+      username: profiles.username,
+      avatar: profiles.avatarUrl,
+      showName: shows.name,
+      posterPath: shows.posterPath,
+      season: seasons.number,
+      episode: episodes.number,
+    })
+    .from(diaryEntries)
+    .innerJoin(profiles, eq(profiles.userId, diaryEntries.userId))
+    .innerJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
+    .leftJoin(episodes, eq(episodes.tmdbId, diaryEntries.episodeId))
+    .leftJoin(seasons, or(eq(seasons.tmdbId, diaryEntries.seasonId), eq(seasons.tmdbId, episodes.seasonId)))
+    .where(inArray(diaryEntries.userId, followedBy(userId)))
+    .orderBy(desc(diaryEntries.createdAt))
+    .limit(400);
+
+  const now = Date.now();
+  const items = new Map<string, FriendActivity>();
+  for (const row of rows) {
+    const key = `${row.userId}:${row.showId.toString()}`;
+    let item = items.get(key);
+    if (!item) {
+      if (items.size >= limit) continue;
+      item = {
+        key,
+        user: { id: row.userId, username: row.username, avatar: row.avatar },
+        show: { show_id: row.showId, name: row.showName, img_vertical: imageUrl(row.posterPath, 342) },
+        at: row.createdAt.toISOString(),
+        ago: timeAgo(row.createdAt.toISOString(), now),
+        rating: null,
+        review: null,
+        furthest: null,
+        episodes: 0,
+      };
+      items.set(key, item);
+    }
+    // Rows come newest first, so the first rating and review seen are the latest.
+    if (row.rating !== null && !item.rating) item.rating = { value: row.rating, scope: { season: row.season, episode: row.episode } };
+    if (row.review && !item.review) item.review = { id: row.id, spoilers: row.spoilers };
+    if (row.episodeId !== null && row.season !== null && row.episode !== null && row.season > 0) {
+      item.episodes++;
+      const f = item.furthest;
+      if (!f || row.season > f.season || (row.season === f.season && row.episode > f.episode)) item.furthest = { season: row.season, episode: row.episode };
+    }
+  }
+  return [...items.values()];
+}
+
+/** Reviews by the people the user follows, newest first, one per person. */
+export async function getFriendReviews(userId: string, limit = 3) {
+  const reviews = await getReviewsByUsers(followedBy(userId), limit * 4);
+  const seen = new Set<string>();
+  return reviews.filter((r) => {
+    if (seen.has(r.user_id)) return false;
+    seen.add(r.user_id);
+    return true;
+  }).slice(0, limit);
+}
+
+export type ContinueItem = {
+  show: { show_id: number; name: string; img_vertical: string | null };
+  ticked: number;
+  aired: number;
+  /** The episode after the furthest one ticked, or null when caught up on what has aired. */
+  next: { season: number; episode: number; id: number | null; name: string | null } | null;
+};
+
+/** The episode after season s, episode e, if it has aired. */
+function nextEpisode(show: TmdbShow, season: number, episode: number) {
+  const last = show.last_episode_to_air;
+  const aired = (s: number, e: number) => !!last && (s < last.season_number || (s === last.season_number && e <= last.episode_number));
+  const current = show.seasons.find((s) => s.season_number === season);
+  const candidate = current && episode < current.episode_count ? { season, episode: episode + 1 } : { season: season + 1, episode: 1 };
+  return aired(candidate.season, candidate.episode) ? candidate : null;
+}
+
+/** Shows the user has started and not finished, most recently watched first. */
+export async function getContinueWatching(userId: string, limit = 6): Promise<ContinueItem[]> {
+  const db = database();
+  const ticked = sql<number>`count(distinct ${episodes.tmdbId})`.mapWith(Number);
+  const started = await db
+    .select({ id: shows.tmdbId, name: shows.name, posterPath: shows.posterPath, ticked, last: max(diaryEntries.createdAt) })
+    .from(diaryEntries)
+    .innerJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
+    .innerJoin(episodes, eq(episodes.tmdbId, diaryEntries.episodeId))
+    .innerJoin(seasons, eq(seasons.tmdbId, episodes.seasonId))
+    .where(and(eq(diaryEntries.userId, userId), gt(seasons.number, 0)))
+    .groupBy(shows.tmdbId)
+    .orderBy(desc(max(diaryEntries.createdAt)))
+    .limit(limit * 2);
+  if (started.length === 0) return [];
+
+  // The furthest episode ticked in each show.
+  const furthest = await db
+    .selectDistinctOn([diaryEntries.showId], { showId: diaryEntries.showId, season: seasons.number, episode: episodes.number })
+    .from(diaryEntries)
+    .innerJoin(episodes, eq(episodes.tmdbId, diaryEntries.episodeId))
+    .innerJoin(seasons, eq(seasons.tmdbId, episodes.seasonId))
+    .where(and(eq(diaryEntries.userId, userId), gt(seasons.number, 0), inArray(diaryEntries.showId, started.map((s) => s.id))))
+    .orderBy(diaryEntries.showId, desc(seasons.number), desc(episodes.number));
+  const furthestById = new Map(furthest.map((f) => [f.showId, f]));
+
+  const items = await Promise.all(started.map(async (s): Promise<ContinueItem | null> => {
+    let show: TmdbShow;
+    try {
+      show = await fetchShow(s.id);
+    } catch (error) {
+      console.error(error);
+      return null;
+    }
+    const aired = airedEpisodeCount(show);
+    if (aired > 0 && s.ticked >= aired) return null;
+    const f = furthestById.get(s.id);
+    const upcoming = f ? nextEpisode(show, f.season, f.episode) : null;
+    // The episode's id and title, so it can be ticked and rated from the home page.
+    const episode = upcoming ? await fetchSeason(s.id, upcoming.season).then((season) => season.episodes.find((e) => e.episode_number === upcoming.episode) ?? null).catch(() => null) : null;
+    return {
+      show: { show_id: s.id, name: s.name, img_vertical: imageUrl(s.posterPath, 342) },
+      ticked: Math.min(s.ticked, aired || s.ticked),
+      aired,
+      next: upcoming ? { ...upcoming, id: episode?.id ?? null, name: episode?.name ?? null } : null,
+    };
+  }));
+  return items.filter((item) => item !== null).slice(0, limit);
+}
+
+/** Recent reviewers worth following: not the user, and not anyone they follow already. */
+export async function getSuggestedPeople(userId: string, limit = 4) {
+  const reviews = await getReviews({ limit: limit * 3, uniquePerUser: true, excludeSpoilers: true });
+  const followed = new Set((await followedBy(userId)).map((f) => f.id));
+  return reviews.filter((r) => r.user_id !== userId && !followed.has(r.user_id)).slice(0, limit);
+}

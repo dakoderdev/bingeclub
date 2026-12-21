@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { and, count, desc, eq, inArray, isNotNull, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, type SQL, type SQLWrapper } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, profiles, reviewLikes, shows } from "../db/schema";
 import { imageUrl } from "../tmdb/client";
@@ -77,6 +77,11 @@ export async function getShowReviews(showId: number) {
 /** A user's newest reviews. */
 export function getUserReviews(userId: string, limit: number) {
   return selectReviews(eq(diaryEntries.userId, userId), limit);
+}
+
+/** Newest reviews by any of the given users. */
+export function getReviewsByUsers(userIds: SQLWrapper, limit: number) {
+  return selectReviews(inArray(diaryEntries.userId, userIds), limit);
 }
 
 export async function countUserReviews(userId: string) {

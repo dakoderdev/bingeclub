@@ -1,0 +1,122 @@
+import Link from "next/link";
+import Avatar from "@/components/avatar";
+import FollowButton from "@/components/followButton";
+import Poster from "@/components/poster";
+import PosterCard from "@/components/posterCard";
+import RainbowGlow from "@/components/rainbowGlow";
+import ContinueLogging, { EpisodeTag } from "@/components/continueLogging";
+import { HOME_GRID, HOME_POSTER } from "@/components/homeGrid";
+import { ROW_GUTTER } from "@/components/rowGutter";
+import { ReviewCard } from "@/components/reviewsSection";
+import { StarDisplay } from "@/components/stars";
+import { CommentIcon } from "@/components/icons";
+import { EyeIcon } from "@/components/watchButton";
+import type { ContinueItem, FriendActivity } from "@/utils/data/home";
+import type { Review } from "@/utils/data/reviews";
+
+/** "S2 E5", or "S2" for a whole season. */
+const episodeCode = ({ season, episode }: { season: number; episode: number | null }) => (episode === null ? `S${season.toString()}` : `S${season.toString()} E${episode.toString()}`);
+const episodeWords = ({ season, episode }: { season: number; episode: number | null }) => (episode === null ? `season ${season.toString()}` : `season ${season.toString()}, episode ${episode.toString()}`);
+
+/** What a friend did, in a few words, for when there's no rating to show. */
+function activityWords(item: FriendActivity) {
+  if (item.episodes > 0) return item.episodes === 1 ? "1 episode" : `${item.episodes.toString()} episodes`;
+  return item.review ? "Reviewed" : "Watched";
+}
+
+function FriendCard({ item }: { item: FriendActivity }) {
+  const { user, show, rating, review } = item;
+  const ratedPart = rating?.scope.season != null ? { season: rating.scope.season, episode: rating.scope.episode } : null;
+  const tag = ratedPart ?? (item.furthest ? { season: item.furthest.season, episode: item.furthest.episode } : null);
+  const profile = `/profile/${encodeURIComponent(user.id)}`;
+  return (
+    <li className="min-w-0">
+      <PosterCard show={show} className={HOME_POSTER}>
+        <Poster src={show.img_vertical} name={show.name} fill sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw" className="object-cover" />
+        {tag && <EpisodeTag>{episodeCode(tag)}</EpisodeTag>}
+      </PosterCard>
+      <div className="mt-2 flex items-center gap-1.5">
+        <Avatar src={user.avatar} alt="" width={20} height={20} sizes="20px" className="size-5 shrink-0" />
+        <Link href={profile} className="min-w-0 truncate text-sm font-medium text-white/85 transition-colors hover:text-white">{user.username}</Link>
+        <time dateTime={item.at} className="ml-auto shrink-0 text-xs text-white/40 tabular-nums">{item.ago}</time>
+      </div>
+      <div className="mt-1 flex h-4 items-center gap-1.5 text-xs text-white/55">
+        {rating ? (
+          <>
+            {tag && <span className="sr-only">Rated {episodeWords(tag)}:</span>}
+            <StarDisplay rating={rating.value} starClassName="size-3.5" />
+          </>
+        ) : (
+          <>
+            {item.review ? <CommentIcon size={14} className="text-white/45" /> : <EyeIcon size={14} className="text-white/45" />}
+            <span className="truncate">{activityWords(item)}{tag && <span className="sr-only"> up to {episodeWords(tag)}</span>}</span>
+          </>
+        )}
+        {review && rating && (
+          <Link href={`/shows/${show.show_id.toString()}/reviews/${review.id.toString()}`} aria-label={`Read ${user.username}'s review of ${show.name}`} title="Read review" className="-m-1 grid size-6 place-items-center rounded-full text-white/45 transition-colors hover:bg-white/10 hover:text-white">
+            <CommentIcon size={14} />
+          </Link>
+        )}
+      </div>
+    </li>
+  );
+}
+
+type Suggested = Pick<Review, "id" | "user_id" | "users" | "shows">;
+
+function FindPeople({ people }: { people: Suggested[] }) {
+  return (
+    <div>
+      <p className="max-w-prose text-white/60">Follow a few people and this is where you&rsquo;ll see what they&rsquo;re watching, how far they&rsquo;ve got and what they thought.</p>
+      {people.length > 0 && (
+        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {people.map((person) => (
+            <li key={person.user_id} className="flex items-center gap-3 rounded-2xl bg-neutral-900/60 p-3 ring-1 ring-inset ring-white/10">
+              <Avatar src={person.users.profile_picture} alt="" width={44} height={44} sizes="44px" className="size-11 shrink-0" />
+              <div className="min-w-0 flex-1">
+                <Link href={`/profile/${encodeURIComponent(person.user_id)}`} className="block truncate font-medium text-white/90 hover:text-white">{person.users.username}</Link>
+                <p className="truncate text-sm text-white/50">Reviewed {person.shows.name}</p>
+              </div>
+              <FollowButton userId={person.user_id} following={false} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function SignedInHome({ username, continueWatching, friends, friendReviews, following, suggested }: {
+  username: string | null;
+  continueWatching: ContinueItem[];
+  friends: FriendActivity[];
+  friendReviews: Review[];
+  following: number;
+  suggested: Suggested[];
+}) {
+  return (
+    <div className="relative w-full bg-linear-to-b from-transparent to-background to-[12rem] pt-5 pb-16 sm:pt-4">
+      <RainbowGlow animated />
+      <h1 className="px-4 pb-8 text-center text-5xl font-semibold tracking-tighter text-balance text-white/90 sm:text-6xl">
+        Welcome back{username && <>, <strong className="gradient-text bg-clip-text font-semibold text-white/70 wrap-anywhere">{username}</strong> ;D</>}
+      </h1>
+
+      {continueWatching.length > 0 && <ContinueLogging items={continueWatching} />}
+
+      <section aria-labelledby="friends-title" className={`py-5 ${ROW_GUTTER}`}>
+        <h2 id="friends-title" className="pb-3 text-2xl font-semibold tracking-tight text-foreground/90 sm:text-3xl">From people you follow</h2>
+        {following === 0 ? <FindPeople people={suggested} />
+          : friends.length === 0 ? <p className="text-white/55">Nobody you follow has logged anything yet. Their episodes, ratings and reviews will land here.</p>
+          : <ul className={HOME_GRID}>{friends.map((item) => <FriendCard key={item.key} item={item} />)}</ul>}
+      </section>
+
+      {friendReviews.length > 0 && (
+        <section aria-labelledby="friend-reviews" className={`py-5 ${ROW_GUTTER}`}>
+          <div className="grid grid-cols-1 justify-items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {friendReviews.map((review) => <ReviewCard key={review.id} review={review} />)}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

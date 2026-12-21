@@ -36,7 +36,7 @@ export default function Nav() {
   const [searching, setSearching] = useState(false);
   return (
     <nav className="z-999 shadow-xs sm:shadow-none sm:backdrop-blur-none flex w-full px-3.5 fixed font-inter top-3.5 text-black ring-inset justify-between left-1/2 -translate-x-1/2 items-center">
-      <Link href="/" className="group flex justify-center items-center h-10 w-10  backdrop-blur-sm rounded-full shadow-none shadow-xs shadow-gray-950/10 self-stretch text-white">
+      <Link href="/" className="group flex justify-center items-center h-10 w-10 self-stretch text-white">
         <Image className="h-7 w-auto sm:group-hover:scale-90 transition-transform" src="/logo.svg" alt="Bingeclub" priority width={38} height={49} />
       </Link>
       <div className="flex h-10 gap-1 sm:gap-2">

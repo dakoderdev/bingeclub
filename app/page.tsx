@@ -1,16 +1,17 @@
 import PosterActivityBoundary from "@/components/posterActivityBoundary";
 import { getBrowseShows, getPopularShows, getShows } from "@/utils/data/shows";
 import { getReviews } from "@/utils/data/reviews";
+import { getCurrentUser } from "@/utils/data/db";
+import { getContinueWatching, getFriendActivity, getFriendReviews, getSuggestedPeople, getUsername } from "@/utils/data/home";
+import { getFollows } from "@/utils/data/follows";
 import ShowListTop10 from "@/components/showListTop10";
 import HeroSection from "./sections/heroSection";
 import SponsorSection from "./sections/sponsorSection";
+import SignedInHome from "./sections/signedInHome";
 import ReviewSection from "@/components/reviewsSection";
 import ShowRow from "@/components/showRow";
 
 const HERO_RANDOM_POOL = 24;
-
-// Revalidate every hour (3600 seconds)
-export const revalidate = 3600;
 
 const shuffleAndSlice = <T,>(array: T[], amount: number): T[] => {
   const shuffled = [...array];
@@ -21,13 +22,61 @@ const shuffleAndSlice = <T,>(array: T[], amount: number): T[] => {
   return shuffled.slice(0, amount);
 };
 
+/** Rows for everyone, signed in or not. */
+const communityShows = () => Promise.all([
+  getPopularShows(10),
+  getBrowseShows({ minStars: 4 }).then((r) => r.shows),
+  getBrowseShows({ isNew: true }).then((r) => r.shows),
+]);
+
+function CommunityRows({ highlyRated, newShows }: { highlyRated: { show_id: number; name: string; img_vertical: string | null }[]; newShows: typeof highlyRated }) {
+  return (
+    <div className="w-full bg-background pb-12">
+      <ShowRow title="Highly rated on TMDB" shows={highlyRated} seeAllHref="/shows/all?rating=4" />
+      <ShowRow title="New this year" shows={newShows} seeAllHref="/shows/all?new=this-year" />
+    </div>
+  );
+}
+
+async function SignedIn({ userId }: { userId: string }) {
+  const [[top10Data, highlyRated, newShows], username, continueWatching, friends, friendReviews, follows] = await Promise.all([
+    communityShows(),
+    getUsername(userId),
+    getContinueWatching(userId),
+    getFriendActivity(userId),
+    getFriendReviews(userId),
+    getFollows(userId, null),
+  ]);
+  const suggested = follows.following === 0 ? await getSuggestedPeople(userId) : [];
+  // Community reviews stand in until the people you follow have written some.
+  const communityReviews = friendReviews.length === 0 ? await getReviews({ limit: 3, uniquePerUser: true, excludeSpoilers: true }) : [];
+
+  const ids = [...continueWatching.map((c) => c.show), ...friends.map((f) => f.show), ...top10Data, ...highlyRated, ...newShows].map((show) => show.show_id);
+  return (
+    <PosterActivityBoundary ids={ids}>
+      <SignedInHome
+        username={username}
+        continueWatching={continueWatching}
+        friends={friends}
+        friendReviews={friendReviews}
+        following={follows.following}
+        suggested={suggested}
+      />
+      <ShowListTop10 bestShows={top10Data} />
+      {communityReviews.length > 0 && <ReviewSection reviews={communityReviews} />}
+      <CommunityRows highlyRated={highlyRated} newShows={newShows} />
+    </PosterActivityBoundary>
+  );
+}
+
 export default async function Page() {
-  const [heroPool, top10Data, reviews, highlyRated, newShows] = await Promise.all([
+  const user = await getCurrentUser();
+  if (user) return <SignedIn userId={user.id} />;
+
+  const [heroPool, [top10Data, highlyRated, newShows], reviews] = await Promise.all([
     getShows(HERO_RANDOM_POOL),
-    getPopularShows(10),
+    communityShows(),
     getReviews({ limit: 3, uniquePerUser: true, excludeSpoilers: true }),
-    getBrowseShows({ minStars: 4 }).then((r) => r.shows),
-    getBrowseShows({ isNew: true }).then((r) => r.shows),
   ]);
 
   const randomShows = shuffleAndSlice(heroPool, 3);
@@ -38,10 +87,7 @@ export default async function Page() {
       <SponsorSection />
       <ShowListTop10 bestShows={top10Data} />
       <ReviewSection reviews={reviews} />
-      <div className="w-full bg-background pb-12">
-        <ShowRow title="Highly rated on TMDB" shows={highlyRated} seeAllHref="/shows/all?rating=4" />
-        <ShowRow title="New this year" shows={newShows} seeAllHref="/shows/all?new=this-year" />
-      </div>
+      <CommunityRows highlyRated={highlyRated} newShows={newShows} />
     </PosterActivityBoundary>
   );
 }

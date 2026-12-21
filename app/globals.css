@@ -112,3 +112,51 @@ option {
   position-try-fallbacks: top span-left, bottom span-right, bottom span-left;
   position-visibility: anchors-visible;
 }
+
+/* The continue-logging drawer slides out from behind its poster: --from is the side the poster is on. */
+@keyframes drawer-slide {
+  from {
+    transform: translateX(var(--from, -100%));
+  }
+}
+
+.drawer-slide {
+  animation: drawer-slide 420ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-slide {
+    animation: none;
+  }
+}
+
+/* Slow colour drift and breathing for the top glow; plays back and forth so the gradient never jumps. */
+@keyframes glow-flow {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+@keyframes glow-breathe {
+  0%, 100% { opacity: 0.85; transform: translateY(-50%) scaleX(1); }
+  50% { opacity: 1; transform: translateY(-50%) scaleX(1.04); }
+}
+@utility glow-animate {
+  background-size: 200% 100% !important; /* gradient-rainbow uses the background shorthand, which would reset this */
+  animation: glow-flow 14s ease-in-out infinite alternate, glow-breathe 7s ease-in-out infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
+/* Film grain over the top glow: SVG noise that jitters a few times a second like projected film. */
+@keyframes grain-jitter {
+  0% { background-position: 0 0; }
+  25% { background-position: -37px 23px; }
+  50% { background-position: 51px -14px; }
+  75% { background-position: -18px -42px; }
+  100% { background-position: 29px 36px; }
+}
+@utility film-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.12;
+  mix-blend-mode: overlay;
+  animation: grain-jitter 0.6s steps(1) infinite;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
