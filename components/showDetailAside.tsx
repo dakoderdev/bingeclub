@@ -132,8 +132,8 @@ export function Ratings({ showId, userRating, canRate, onUnwatched, onResult }: 
   );
 }
 
-export default function ShowDetailAside({ showId, show, userChoices, progress, userRating, canRate, initialReview }: { showId: number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; progress: WatchProgress; userRating: number | null; canRate: boolean; initialReview: { rating: number | null; comment: string | null } | null }) {
-  const [logOpen, setLogOpen] = useState(false);
+export default function ShowDetailAside({ initialLogOpen, showId, show, userChoices, progress, userRating, canRate, initialReview }: { initialLogOpen: boolean; showId: number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; progress: WatchProgress; userRating: number | null; canRate: boolean; initialReview: { rating: number | null; comment: string | null } | null }) {
+  const [logOpen, setLogOpen] = useState(initialLogOpen);
   const [logSaving, setLogSaving] = useState(false);
   // A star clicked on an unwatched show, carried into the log menu.
   const [startRating, setStartRating] = useState<number | null>(null);

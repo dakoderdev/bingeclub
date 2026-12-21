@@ -1,3 +1,4 @@
+import PosterActivityBoundary from "@/components/posterActivityBoundary";
 import RainbowGlow from "@/components/rainbowGlow";
 import ShowListPreview from "@/components/showListPreview";
 import ShowRow from "@/components/showRow";
@@ -12,7 +13,7 @@ export default async function Page() {
   ]);
 
   return (
-    <>
+    <PosterActivityBoundary ids={[...popularShows, ...genreRows.flatMap(row => row.shows)].map(show => show.show_id)}>
       <section className="flex justify-center items-center gap-4 w-full bg-linear-to-b from-transparent from-30% to-background py-4 px-4 sm:px-12  md:px-17">
         <RainbowGlow />
         <ShowsBrowseFilters />
@@ -23,6 +24,6 @@ export default async function Page() {
           <ShowRow key={genre.slug} title={genre.name} shows={shows} seeAllHref={`/shows/all?genre=${genre.slug}`} />
         ))}
       </div>
-    </>
+    </PosterActivityBoundary>
   );
 }

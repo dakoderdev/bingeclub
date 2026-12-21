@@ -42,7 +42,8 @@ export default async function Page({ params, searchParams }: PageProps) {
   const show = await getShowById(showId);
   if (!show) return <div>Show not found</div>;
 
-  const requested = (await searchParams).season;
+  const query = await searchParams;
+  const requested = query.season;
   const firstSeason = show.seasonList.find((s) => s.number > 0) ?? show.seasonList.at(0);
   const chosen = show.seasonList.find((s) => s.number.toString() === requested) ?? firstSeason;
   const [activity, seasonView, watchedEpisodes, diary, tickedPerSeason] = await Promise.all([
@@ -133,6 +134,7 @@ export default async function Page({ params, searchParams }: PageProps) {
             </div>
           </div>
           <ShowDetailAside
+            initialLogOpen={query.log === "1"}
             showId={show.show_id}
             show={{
               show_id: show.show_id,

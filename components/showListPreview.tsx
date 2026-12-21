@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PosterCard from "@/components/posterCard";
 import Poster from "@/components/poster";
 
 type ShowListProps = {
@@ -12,9 +13,9 @@ export default function ShowListPreview({ popularShows }: ShowListProps) {
         <h2 className="text-6xl tracking-tighter text-foreground/90 font-semibold"><strong className="gradient-text bg-clip-text text-white/70 font-semibold">Popular shows</strong> this week</h2>
         <div className="w-full grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(256px,1fr))] gap-3">
           {popularShows?.map((show) => (
-            <Link key={show.show_id} href={`/shows/${show.show_id}`} className="relative cursor-pointer w-full aspect-2/3 shadow-md shadow-black/30 rounded-2xl overflow-hidden before:inset-0 before:absolute before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:rounded-2xl">
+            <PosterCard key={show.show_id} show={show} className="relative cursor-pointer w-full aspect-2/3 shadow-md shadow-black/30 rounded-2xl overflow-hidden before:inset-0 before:absolute before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:rounded-2xl">
               <Poster priority src={show.img_vertical} width={256} height={384} sizes="256px" name={show.name} className="object-cover w-full h-full" />
-            </Link>
+            </PosterCard>
           ))}
         </div>
         <Link href="/shows/all?popular=this-week" className="self-center px-6 py-3 bg-solid rounded-full text-black">View All</Link>

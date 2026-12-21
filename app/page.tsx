@@ -1,3 +1,4 @@
+import PosterActivityBoundary from "@/components/posterActivityBoundary";
 import { getBrowseShows, getPopularShows, getShows } from "@/utils/data/shows";
 import { getReviews } from "@/utils/data/reviews";
 import ShowListTop10 from "@/components/showListTop10";
@@ -32,7 +33,7 @@ export default async function Page() {
   const randomShows = shuffleAndSlice(heroPool, 3);
 
   return (
-    <>
+    <PosterActivityBoundary ids={[...randomShows, ...top10Data, ...highlyRated, ...newShows].map(show => show.show_id)}>
       <HeroSection randomShows={randomShows} />
       <SponsorSection />
       <ShowListTop10 bestShows={top10Data} />
@@ -41,6 +42,6 @@ export default async function Page() {
         <ShowRow title="Highly rated on TMDB" shows={highlyRated} seeAllHref="/shows/all?rating=4" />
         <ShowRow title="New this year" shows={newShows} seeAllHref="/shows/all?new=this-year" />
       </div>
-    </>
+    </PosterActivityBoundary>
   );
 }

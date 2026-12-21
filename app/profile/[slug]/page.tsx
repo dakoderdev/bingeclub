@@ -1,3 +1,4 @@
+import PosterActivityBoundary from "@/components/posterActivityBoundary";
 import Image from "next/image";
 import Link from "next/link";
 import { EyeIcon } from "@/components/watchButton";
@@ -7,6 +8,7 @@ import ProgressRing from "@/components/progressRing";
 import ProfileName from "@/components/profileName";
 import ProfileShelfScroller from "@/components/profileShelfScroller";
 import ProfileTopFour from "@/components/profileTopFour";
+import PosterCard from "@/components/posterCard";
 import Poster from "@/components/poster";
 import { DEFAULT_PROFILE_PICTURE } from "@/utils/constants";
 import { getProfileData } from "@/utils/data/profile";
@@ -37,12 +39,12 @@ function StatCard({ label, value, icon }: { label: string; value: number; icon: 
 
 function ShowPoster({ show, className = "w-28 shrink-0 sm:w-32", sizes = "(min-width: 640px) 128px, 112px" }: { show: ShowSummary; className?: string; sizes?: string }) {
   return (
-    <Link href={`/shows/${show.show_id}`} className={`group ${className}`}>
-      <div className="relative aspect-2/3 overflow-hidden rounded-xl shadow-sm shadow-black/50 before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-xl before:ring-2 before:ring-inset before:ring-white/10">
+    <div className={`group ${className}`}>
+      <PosterCard show={show} className="relative aspect-2/3 overflow-hidden rounded-xl shadow-sm shadow-black/50 before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-xl before:ring-2 before:ring-inset before:ring-white/10">
         <Poster src={show.img_vertical} name={show.name} fill sizes={sizes} className="object-cover transition-transform duration-300 group-hover:scale-105" />
-      </div>
-      <div className="text-sm text-white/70 mt-2 truncate group-hover:text-white transition-colors">{show.name}</div>
-    </Link>
+      </PosterCard>
+      <Link href={`/shows/${show.show_id}`} className="block text-sm text-white/70 mt-2 truncate group-hover:text-white transition-colors">{show.name}</Link>
+    </div>
   );
 }
 
@@ -131,21 +133,23 @@ export default async function Page({ params }: PageProps) {
         </section>
 
         <div className="grid lg:grid-cols-[1fr_22rem] gap-8 items-start">
-          <div className="flex flex-col gap-8 min-w-0">
-            <ProfileTopFour shows={topShows} editable={isOwnProfile}>
-              {topShows.some(Boolean) && (
-                <div className="grid grid-cols-2 gap-3 pt-4 min-[480px]:grid-cols-4">
-                  {topShows.map((show, index) => show ? (
-                    <ShowPoster key={show.show_id} show={show} className="min-w-0" sizes="(min-width: 1024px) 200px, (min-width: 480px) 25vw, 50vw" />
-                  ) : <div key={`empty-${index}`} aria-hidden="true" />)}
-                </div>
-              )}
-            </ProfileTopFour>
-            <ShowShelf title="Watching" shows={watchingShows} emptyText="Nothing in progress." />
-            <ShowShelf title="Finished" shows={watchedShows} emptyText="No finished shows yet." />
-            <ShowShelf title="Saved" shows={savedShows} emptyText="No saved shows yet." />
-            <ShowShelf title="Liked" shows={likedShows} emptyText="No liked shows yet." />
-          </div>
+          <PosterActivityBoundary ids={[...topShows, ...watchedShows, ...watchingShows, ...savedShows, ...likedShows].flatMap(show => show ? [show.show_id] : [])}>
+            <div className="flex flex-col gap-8 min-w-0">
+              <ProfileTopFour shows={topShows} editable={isOwnProfile}>
+                {topShows.some(Boolean) && (
+                  <div className="grid grid-cols-2 gap-3 pt-4 min-[480px]:grid-cols-4">
+                    {topShows.map((show, index) => show ? (
+                      <ShowPoster key={show.show_id} show={show} className="min-w-0" sizes="(min-width: 1024px) 200px, (min-width: 480px) 25vw, 50vw" />
+                    ) : <div key={`empty-${index}`} aria-hidden="true" />)}
+                  </div>
+                )}
+              </ProfileTopFour>
+              <ShowShelf title="Watching" shows={watchingShows} emptyText="Nothing in progress." />
+              <ShowShelf title="Finished" shows={watchedShows} emptyText="No finished shows yet." />
+              <ShowShelf title="Saved" shows={savedShows} emptyText="No saved shows yet." />
+              <ShowShelf title="Liked" shows={likedShows} emptyText="No liked shows yet." />
+            </div>
+          </PosterActivityBoundary>
 
           <aside className="lg:sticky lg:top-4">
             <div className="flex items-center justify-between pb-3 border-b border-white/10">

@@ -1,3 +1,4 @@
+import PosterActivityBoundary from "@/components/posterActivityBoundary";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -6,6 +7,7 @@ import Pagination from "@/components/pagination";
 import { POSTER_GRID, PosterGridSkeleton } from "@/components/skeleton";
 import { getBrowseShows } from "@/utils/data/shows";
 import { BROWSABLE_GENRES } from "@/utils/genres";
+import PosterCard from "@/components/posterCard";
 import Poster from "@/components/poster";
 
 /** The title, split into its gradient part and the plain words after it. */
@@ -70,12 +72,12 @@ async function Results({ params, selection }: { params: Awaited<PageProps["searc
   if (totalPages > 0 && selection.filters.page > totalPages) redirect(hrefFor(totalPages));
 
   return (
-    <>
+    <PosterActivityBoundary ids={shows.map(show => show.show_id)}>
       <div className={POSTER_GRID}>
         {shows.map((show) => (
-          <Link
+          <PosterCard
             key={show.show_id}
-            href={`/shows/${show.show_id}`}
+            show={show}
             className="relative w-full aspect-2/3 shadow-md shadow-black/30 rounded-xl overflow-hidden before:absolute before:inset-0 before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:rounded-xl"
           >
             <Poster
@@ -86,12 +88,12 @@ async function Results({ params, selection }: { params: Awaited<PageProps["searc
               name={show.name}
               className="object-cover w-full h-full"
             />
-          </Link>
+          </PosterCard>
         ))}
       </div>
       {shows.length === 0 && <p className="py-8 text-center text-white/60">No shows found.</p>}
       <Pagination page={selection.filters.page} totalPages={totalPages} hrefFor={hrefFor} />
-    </>
+    </PosterActivityBoundary>
   );
 }
 

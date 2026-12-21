@@ -101,3 +101,14 @@ option {
     1px 1px 0 #000;
 }
 
+
+/* Opens up and to the right of the dots; to the left at the right screen edge, below at the top. */
+.poster-menu:popover-open {
+  position: fixed;
+  inset: auto;
+  margin: 8px 0;
+  width: 11rem;
+  position-area: top span-right;
+  position-try-fallbacks: top span-left, bottom span-right, bottom span-left;
+  position-visibility: anchors-visible;
+}

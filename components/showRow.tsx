@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import PosterCard from "@/components/posterCard";
 import Poster from "@/components/poster";
 
 type ShowRowProps = {
@@ -53,9 +54,9 @@ export default function ShowRow({ title, shows, seeAllHref }: ShowRowProps) {
         <ul ref={listRef} className="no-scrollbar flex snap-x gap-2 overflow-x-auto scroll-smooth scroll-px-4 px-4 motion-reduce:scroll-auto sm:scroll-px-12 sm:gap-3 sm:px-12 md:scroll-px-17 md:px-17">
           {shows.map((show) => (
             <li key={show.show_id} className="w-32 shrink-0 snap-start sm:w-44">
-              <Link href={`/shows/${show.show_id}`} className="relative block aspect-2/3 overflow-hidden rounded-xl before:pointer-events-none before:absolute before:inset-0 before:rounded-xl before:ring-2 before:ring-inset before:ring-white/10 hover:before:ring-white/20 before:transition-shadow focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+              <PosterCard show={show} className="relative block aspect-2/3 overflow-hidden rounded-xl before:pointer-events-none before:absolute before:inset-0 before:rounded-xl before:ring-2 before:ring-inset before:ring-white/10 hover:before:ring-white/20 before:transition-shadow focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
                 <Poster src={show.img_vertical} name={show.name} width={176} height={264} sizes="(min-width: 640px) 176px, 128px" className="h-full w-full object-cover" />
-              </Link>
+              </PosterCard>
             </li>
           ))}
         </ul>

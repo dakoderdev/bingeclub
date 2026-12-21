@@ -1,6 +1,7 @@
 "use client";
-import Link from "next/link";
+
 import { useState, useMemo } from "react";
+import PosterCard from "@/components/posterCard";
 import Poster from "@/components/poster";
 
 type ShowItem = { show_id: number; name: string; img_vertical: string | null };
@@ -28,10 +29,10 @@ export default function ShowListTop10({ bestShows }: ShowListProps) {
 
         <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 sm:hidden">
           {bestShows.map((item, index) => (
-            <Link key={item.show_id} href={`/shows/${item.show_id}`} className="relative w-[45%] shrink-0 snap-start aspect-2/3 shadow-md shadow-black/30 rounded-2xl overflow-hidden before:inset-0 before:absolute before:pointer-events-none before:bg-linear-30 before:from-black/60 before:to-transparent before:to-70% before:rounded-2xl">
+            <PosterCard key={item.show_id} show={item} className="relative w-[45%] shrink-0 snap-start aspect-2/3 shadow-md shadow-black/30 rounded-2xl overflow-hidden before:inset-0 before:absolute before:pointer-events-none before:bg-linear-30 before:from-black/60 before:to-transparent before:to-70% before:rounded-2xl">
               <Poster src={item.img_vertical} width={500} height={750} sizes="45vw" name={item.name} className="object-cover w-full h-full" />
               <p className="absolute bottom-1 left-2 text-7xl font-semibold drop-shadow-sm bg-linear-to-t from-neutral-300 to-foreground bg-clip-text text-transparent">{index + 1}</p>
-            </Link>
+            </PosterCard>
           ))}
         </div>
         <div className="relative hidden sm:block">
@@ -53,10 +54,10 @@ export default function ShowListTop10({ bestShows }: ShowListProps) {
                     const globalIndex = groupIndex * 4 + index;
                     const showData = item;
                     return (
-                      <Link key={item.show_id} href={`/shows/${item.show_id}`} className="group relative cursor-pointer w-full aspect-[2/3] shadow-md shadow-black/30 rounded-xl md:rounded-2xl overflow-hidden before:inset-0 before:absolute before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:bg-linear-30 before:from-black/60 before:to-transparent before:to-70% before:rounded-2xl">
+                      <PosterCard key={item.show_id} show={item} className="group relative cursor-pointer w-full aspect-[2/3] shadow-md shadow-black/30 rounded-xl md:rounded-2xl overflow-hidden before:inset-0 before:absolute before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:bg-linear-30 before:from-black/60 before:to-transparent before:to-70% before:rounded-2xl">
                         <Poster src={showData.img_vertical} width={500} height={750} sizes="(min-width: 768px) 25vw, 50vw" name={showData.name} className="object-cover w-full h-full" />
                         <p className="absolute bottom-2 left-3.5 text-6xl sm:text-7xl md:text-8xl font-semibold drop-shadow-sm bg-linear-to-t from-neutral-300 to-foreground bg-clip-text text-transparent drop-shadow-black/40 group-hover:-translate-y-1 transition-transform">{globalIndex + 1}</p>
-                      </Link>
+                      </PosterCard>
                     );
                   })}
                 </div>

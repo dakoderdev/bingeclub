@@ -24,6 +24,17 @@ const showLevel = (userId: string, showId: number) => and(eq(diaryEntries.userId
 
 type Choices = { saved: boolean; liked: boolean };
 
+/** Set one library flag without changing the other. Repeated clicks are idempotent. */
+export async function setPosterChoice(showId: number, key: unknown, value: boolean): Promise<ActionResult> {
+  if (!isId(showId) || !isBool(value) || (key !== "liked" && key !== "saved")) return { ok: false, reason: "invalid" };
+  const user = await prepareWrite(showId);
+  if (!user) return { ok: false, reason: "signed-out" };
+  const flag = key === "liked" ? { liked: value } : { saved: value };
+  await database().insert(library).values({ userId: user.id, showId, ...flag })
+    .onConflictDoUpdate({ target: [library.userId, library.showId], set: flag });
+  return { ok: true };
+}
+
 /** Saves Save and Like for a show. */
 export async function setShowChoices(showId: number, choices: Choices): Promise<ActionResult> {
   if (!isId(showId) || !isBool(choices.saved) || !isBool(choices.liked)) return { ok: false, reason: "invalid" };
