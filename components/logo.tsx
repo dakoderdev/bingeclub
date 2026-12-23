@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 // TWEAK: how far down the page (px) the wordmark folds into the B, and how far back up it unfolds.
 // Two thresholds so hovering around one line doesn't flick the animation back and forth.
@@ -9,6 +9,7 @@ const EXPAND_AT = 8;
 /** The Bingeclub logotype: the full word at the top of the page, folding into its B once you scroll. */
 export default function Logo({ className = "", alwaysCollapsed = false }: { className?: string; alwaysCollapsed?: boolean }) {
   const [scrolledPast, setCollapsed] = useState(false);
+  const colorAnimation = useRef<Animation | null>(null);
   const collapsed = alwaysCollapsed || scrolledPast;
 
   useEffect(() => {
@@ -25,7 +26,22 @@ export default function Logo({ className = "", alwaysCollapsed = false }: { clas
     <span
       className={`block h-7 overflow-hidden transition-[width,scale] duration-300 will-change-[width] ease-[cubic-bezier(0.65,0,0.35,1)] ${collapsed ? "w-[calc(1.75rem*38/49)]" : "w-[calc(1.75rem*226/49)]"} ${className}`}
     >
-      <svg className="h-7 w-auto max-w-none" viewBox="0 0 226 49" fill="currentColor" role="img" aria-label="Bingeclub">
+      <svg
+        className="h-7 w-auto max-w-none"
+        viewBox="0 0 226 49"
+        fill="white"
+        role="img"
+        aria-label="Bingeclub"
+        onPointerEnter={(event) => {
+          if (event.pointerType === "touch" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+          colorAnimation.current?.cancel();
+          colorAnimation.current = event.currentTarget.animate(
+            { fill: ["#ff0000", "#0000ff", "#00ff00", "white"] },
+            { duration: 440, easing: "steps(3, end)" },
+          );
+        }}
+      >
         {/* Letters show from partway into the B, so they slip under its edge instead of being cut flush against it. TWEAK: x is where they finally disappear. */}
         <clipPath id="logo-letters">
           <rect x="24" y="0" width="202" height="49" />
