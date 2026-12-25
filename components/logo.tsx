@@ -7,7 +7,7 @@ const COLLAPSE_AT = 20;
 const EXPAND_AT = 8;
 
 /** The Bingeclub logotype: the full word at the top of the page, folding into its B once you scroll. */
-export default function Logo({ className = "", alwaysCollapsed = false }: { className?: string; alwaysCollapsed?: boolean }) {
+export default function Logo({ className = "", alwaysCollapsed = false, compactOnMobile = false }: { className?: string; alwaysCollapsed?: boolean; compactOnMobile?: boolean }) {
   const [scrolledPast, setCollapsed] = useState(false);
   const colorAnimation = useRef<Animation | null>(null);
   const collapsed = alwaysCollapsed || scrolledPast;
@@ -24,7 +24,7 @@ export default function Logo({ className = "", alwaysCollapsed = false }: { clas
     // The box shrinks from the whole word (227 units wide) to just the B (38 units) while the
     // letters slide left 203 units, far enough that the last one ends up fully past the clip at x=24.
     <span
-      className={`block h-7 overflow-hidden transition-[width,scale] duration-300 will-change-[width] ease-[cubic-bezier(0.65,0,0.35,1)] ${collapsed ? "w-[calc(1.75rem*38/49)]" : "w-[calc(1.75rem*227/49)]"} ${className}`}
+      className={`block h-7 overflow-hidden transition-[width,scale] duration-300 will-change-[width] ease-[cubic-bezier(0.65,0,0.35,1)] ${collapsed ? "w-[calc(1.75rem*38/49)]" : "w-[calc(1.75rem*227/49)]"} ${compactOnMobile ? "max-[30rem]:w-[calc(1.75rem*38/49)]" : ""} ${className}`}
     >
       <svg
         className="h-7 w-auto max-w-none"
@@ -48,7 +48,7 @@ export default function Logo({ className = "", alwaysCollapsed = false }: { clas
         </clipPath>
         <g clipPath="url(#logo-letters)">
         <g
-          className={`transition-[translate] duration-300 ease-[cubic-bezier(0.65,0,0.35,1)] ${collapsed ? "-translate-x-[203px]" : "translate-x-0"}`}
+          className={`transition-[translate] duration-300 ease-[cubic-bezier(0.65,0,0.35,1)] ${collapsed ? "-translate-x-[203px]" : "translate-x-0"} ${compactOnMobile ? "max-[30rem]:-translate-x-[203px]" : ""}`}
         >
           <g transform="translate(41.9128 1.67603)">
             <path d="M171.989 38.9673C170.023 38.9673 168.272 38.5385 166.736 37.6809C165.235 36.7875 164.074 35.5726 163.252 34.0361L163.091 38.3241H157.785V0.268066H163.466V13.8289C164.217 12.5782 165.324 11.4883 166.789 10.5593C168.29 9.6302 170.023 9.16567 171.989 9.16567C174.454 9.16567 176.598 9.77313 178.421 10.9881C180.243 12.203 181.637 13.9361 182.601 16.1873C183.602 18.4027 184.102 21.0291 184.102 24.0665C184.102 27.1038 183.602 29.7481 182.601 31.9993C181.637 34.2147 180.243 35.9299 178.421 37.1449C176.598 38.3598 174.454 38.9673 171.989 38.9673ZM171.077 34.0361C173.257 34.0361 174.99 33.1606 176.277 31.4097C177.563 29.623 178.206 27.1753 178.206 24.0665C178.206 20.9577 177.563 18.5278 176.277 16.7769C174.99 14.9902 173.275 14.0969 171.131 14.0969C169.523 14.0969 168.147 14.4899 167.004 15.2761C165.86 16.0622 164.985 17.2057 164.377 18.7065C163.77 20.1715 163.466 21.9582 163.466 24.0665C163.466 26.1033 163.77 27.8721 164.377 29.3729C164.985 30.8737 165.86 32.035 167.004 32.8569C168.147 33.643 169.505 34.0361 171.077 34.0361Z" />
