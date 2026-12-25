@@ -1,3 +1,4 @@
+import { getTranslations } from "@/utils/i18n/server";
 import { parseId } from "@/utils/show";
 import Image from "next/image";
 import ShowDetailAside from "@/components/showDetailAside";
@@ -17,30 +18,33 @@ type PageProps = {
 };
 
 export async function generateMetadata({ params }: PageProps) {
+  const t = await getTranslations();
   const { slug } = await params;
   const show = await getShowById(parseId(slug) ?? 0);
 
   return {
-    title: show?.name || "Show",
+    title: show?.name || t("Show"),
   };
 }
 
-function StreamingSites({ streamingSites }: { streamingSites: { name: string; logo: string | null }[] }) {
+async function StreamingSites({ streamingSites }: { streamingSites: { name: string; logo: string | null }[] }) {
+  const t = await getTranslations();
 return (
     <article className={`${streamingSites.length > 0 ? "block" : "hidden"} self-stretch border-white/10 border-l sm:border sm:self-stretch text-white pl-2 sm:p-2 sm:rounded-2xl justify-center w-fit sm:w-full max-w-80 gap-2 flex flex-col`}>
-      <p className="font-medium hidden sm:block font-inter p-1 pb-2 border-b border-white/10 opacity-60">Where to watch</p>
+      <p className="font-medium hidden sm:block font-inter p-1 pb-2 border-b border-white/10 opacity-60">{t("Where to watch")}</p>
       <div className="flex flex-wrap justify-center sm:justify-start gap-1.5">
-        {streamingSites.flatMap((site) => (site.logo ? [<Image key={site.name} className=" sm:rounded-lg rounded-md w-5 h-5 sm:w-10 sm:h-10" src={site.logo} alt={`${site.name} logo`} title={site.name} width={40} height={40} sizes="40px" />] : []))}
+        {streamingSites.flatMap((site) => (site.logo ? [<Image key={site.name} className=" sm:rounded-lg rounded-md w-5 h-5 sm:w-10 sm:h-10" src={site.logo} alt={t("{0} logo", site.name)} title={site.name} width={40} height={40} sizes="40px" />] : []))}
       </div>
     </article>
   );
 }
 
 export default async function Page({ params, searchParams }: PageProps) {
+  const t = await getTranslations();
   const { slug } = await params;
   const showId = parseId(slug) ?? 0;
   const show = await getShowById(showId);
-  if (!show) return <div>Show not found</div>;
+  if (!show) return <div>{t("Show not found")}</div>;
 
   const query = await searchParams;
   const requested = query.season;
@@ -62,7 +66,7 @@ export default async function Page({ params, searchParams }: PageProps) {
   const usersAverageRating = activity.averageRating;
   const truncatedAverageRating = Math.floor((usersAverageRating / 2) * 10) / 10;
 
-  const formatter = Intl.NumberFormat("en", { notation: "compact" });
+  const formatter = Intl.NumberFormat(t.locale, { notation: "compact" });
   const counts = {
     saved: formatter.format(activity.counts.saved),
     watching: formatter.format(activity.counts.watching),
@@ -85,11 +89,11 @@ export default async function Page({ params, searchParams }: PageProps) {
               </svg>
               <span className="text-xs opacity-40 text-inter text-center">{counts.saved}</span>
             </div>
-            <div className="flex gap-1" title={`${counts.watching} watching`}>
+            <div className="flex gap-1" title={t("{0} watching", counts.watching)}>
               <ProgressRing value={0.65} width={16} height={16} className="text-white/50" />
               <span className="text-xs opacity-40 text-inter text-center">{counts.watching}</span>
             </div>
-            <div className="flex gap-1" title={`${counts.watched} finished`}>
+            <div className="flex gap-1" title={t("{0} finished", counts.watched)}>
               <svg className="text-white/50 transition-all inline-block" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
                 <path stroke="none" d="M0 0h24v24H0z" fill="none" />
                 <path d="M12 4c4.29 0 7.863 2.429 10.665 7.154l.22 .379l.045 .1l.03 .083l.014 .055l.014 .082l.011 .1v.11l-.014 .111a.992 .992 0 0 1 -.026 .11l-.039 .108l-.036 .075l-.016 .03c-2.764 4.836 -6.3 7.38 -10.555 7.499l-.313 .004c-4.396 0 -8.037 -2.549 -10.868 -7.504a1 1 0 0 1 0 -.992c2.831 -4.955 6.472 -7.504 10.868 -7.504zm0 5a3 3 0 1 0 0 6a3 3 0 0 0 0 -6z" />
@@ -123,12 +127,12 @@ export default async function Page({ params, searchParams }: PageProps) {
           <div className="w-fit max-w-full min-w-[min(100%,20rem)]">
             <div className="mb-6 sm:mb-4 gap-1 flex justify-center sm:justify-start">
               <span className="bg-solid text-black rounded-full py-0.5 px-3 text-xs">
-                {show.seasons} {show.seasons === 1 ? "Season" : "Seasons"}
+                {show.seasons} {show.seasons === 1 ? t("Season") : t("Seasons")}
               </span>
-              <span className="bg-solid text-black rounded-full py-0.5 px-3 text-xs">{show.ongoing ? "Ongoing" : "Completed"}</span>
+              <span className="bg-solid text-black rounded-full py-0.5 px-3 text-xs">{show.ongoing ? t("Ongoing") : t("Completed")}</span>
               <span className={`${show.age_rating ? "block" : "hidden"} bg-solid text-black rounded-full py-0.5 px-3 text-xs`}>{show.age_rating}</span>
             </div>
-            <h2 className="text-wrap text-lg opacity-80">{show.description ?? "No description"}</h2>
+            <h2 className="text-wrap text-lg opacity-80">{show.description ?? t("No description")}</h2>
             <div className="w-0 min-w-full">
               <Tab show={{ cast: show.cast, crew: show.crew, genres: show.genres }} />
             </div>

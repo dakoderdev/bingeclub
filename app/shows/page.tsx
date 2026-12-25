@@ -1,3 +1,4 @@
+import { getTranslations } from "@/utils/i18n/server";
 import PosterActivityBoundary from "@/components/posterActivityBoundary";
 import RainbowGlow from "@/components/rainbowGlow";
 import ShowListPreview from "@/components/showListPreview";
@@ -7,6 +8,7 @@ import { getBrowseShows, getPopularShows } from "@/utils/data/shows";
 import { GENRES } from "@/utils/genres";
 
 export default async function Page() {
+  const t = await getTranslations();
   const [popularShows, genreRows] = await Promise.all([
     getPopularShows(4),
     Promise.all(GENRES.map(async (genre) => ({ genre, shows: (await getBrowseShows({ genreId: genre.id })).shows }))),
@@ -21,7 +23,7 @@ export default async function Page() {
       <ShowListPreview popularShows={popularShows} />
       <div className="w-full bg-background pb-12">
         {genreRows.map(({ genre, shows }) => (
-          <ShowRow key={genre.slug} title={genre.name} shows={shows} seeAllHref={`/shows/all?genre=${genre.slug}`} />
+          <ShowRow key={genre.slug} title={t(genre.name)} shows={shows} seeAllHref={`/shows/all?genre=${genre.slug}`} />
         ))}
       </div>
     </PosterActivityBoundary>

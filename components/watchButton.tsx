@@ -1,3 +1,5 @@
+"use client";
+import { useTranslations } from "@/utils/i18n/client";
 import ProgressRing from "./progressRing";
 
 /** The signed-in user's progress: non-special episodes ticked, of those aired, and whether the show is still airing. */
@@ -21,17 +23,18 @@ const TEXT: Record<WatchStatus, string> = { none: "Watch", watching: "Watching",
 
 /** The ring means in progress and the eye means finished, here and everywhere else they appear. Caught up on a show still airing shows as finished. */
 export default function WatchButton({ status, progress, onClick }: { status: WatchStatus; progress: WatchProgress; onClick: () => void }) {
+  const t = useTranslations();
   const active = status !== "none";
   const hint = {
-    none: "Log what you've watched",
-    watching: `${progress.ticked.toString()} of ${progress.aired.toString()} aired episodes. Click to mark the rest watched`,
-    "caught-up": "Every aired episode is ticked; more are on the way. Click to unmark",
-    watched: "You've finished this show. Click to unmark",
+    none: t("Log what you've watched"),
+    watching: t("{0} of {1} aired episodes. Click to mark the rest watched", progress.ticked.toString(), progress.aired.toString()),
+    "caught-up": t("Every aired episode is ticked; more are on the way. Click to unmark"),
+    watched: t("You've finished this show. Click to unmark"),
   }[status];
   const iconClass = "sm:group-hover:scale-105 transition-all group-hover:active:scale-110 w-14 h-14 sm:w-[2.7rem] sm:h-[2.7rem]";
 
   return (
-    <button type="button" onClick={onClick} title={hint} aria-label={`${TEXT[status]}. ${hint}`} className={`group flex flex-col w-12 gap-0.5 items-center justify-center cursor-pointer transition-colors ${active ? "text-accent" : "text-white/10"}`}>
+    <button type="button" onClick={onClick} title={hint} aria-label={`${t(TEXT[status])}. ${hint}`} className={`group flex flex-col w-12 gap-0.5 items-center justify-center cursor-pointer transition-colors ${active ? "text-accent" : "text-white/10"}`}>
       {status === "watching" ? (
         <ProgressRing value={progress.ticked / Math.max(progress.aired, 1)} width={44} height={44} className={iconClass} />
       ) : (
@@ -39,7 +42,7 @@ export default function WatchButton({ status, progress, onClick }: { status: Wat
           <path d={EYE_PATH} />
         </svg>
       )}
-      <p className={`${active ? "text-accent/90" : "text-white/80"} text-xs self-stretch text-center whitespace-nowrap`}>{TEXT[status]}</p>
+      <p className={`${active ? "text-accent/90" : "text-white/80"} text-xs self-stretch text-center whitespace-nowrap`}>{t(TEXT[status])}</p>
     </button>
   );
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { getTranslations } from "../i18n/server";
 import { and, desc, eq, gt, inArray, max, or, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, episodes, follows, profiles, seasons, shows } from "../db/schema";
@@ -63,6 +64,7 @@ export async function getFriendActivity(userId: string, limit = 6): Promise<Frie
     .limit(400);
 
   const now = Date.now();
+  const { locale } = await getTranslations();
   const items = new Map<string, FriendActivity>();
   for (const row of rows) {
     const key = `${row.userId}:${row.showId.toString()}`;
@@ -74,7 +76,7 @@ export async function getFriendActivity(userId: string, limit = 6): Promise<Frie
         user: { id: row.userId, username: row.username, avatar: row.avatar },
         show: { show_id: row.showId, name: row.showName, img_vertical: imageUrl(row.posterPath, 342) },
         at: row.createdAt.toISOString(),
-        ago: timeAgo(row.createdAt.toISOString(), now),
+        ago: timeAgo(row.createdAt.toISOString(), now, locale),
         rating: null,
         review: null,
         furthest: null,
@@ -163,7 +165,7 @@ export async function getContinueWatching(userId: string, limit = 6): Promise<Co
     // The episode's id and title, so it can be ticked and rated from the home page.
     const episode = upcoming ? await fetchSeason(s.id, upcoming.season).then((season) => season.episodes.find((e) => e.episode_number === upcoming.episode) ?? null).catch(() => null) : null;
     return {
-      show: { show_id: s.id, name: s.name, img_vertical: imageUrl(s.posterPath, 342) },
+      show: { show_id: s.id, name: show.name, img_vertical: imageUrl(show.poster_path ?? s.posterPath, 342) },
       ticked: Math.min(s.ticked, aired || s.ticked),
       aired,
       next: upcoming ? { ...upcoming, id: episode?.id ?? null, name: episode?.name ?? null } : null,

@@ -1,3 +1,4 @@
+import { getTranslations } from "@/utils/i18n/server";
 import Image from "next/image"
 
 interface ImageContainerProps {
@@ -22,14 +23,15 @@ export function MarqueeContainer({ children }: { children: ReactNode[] }) {
     )
 }
 
-export function MarqueeGroup() {
+export async function MarqueeGroup() {
+  const t = await getTranslations();
     const images = {
-        netflix: ["logo_netflix.svg", "Logo of Netflix"],
-        disney: ["logo_disney+.svg", "Logo of Disney Plus"],
-        max: ["logo_hbomax.svg", "Logo of HBO Max"],
-        hulu: ["logo_hulu.svg", "Logo of Hulu"],
-        amazon: ["logo_amazonprimevideo.svg", "Logo of Amazon Prime Video"],
-        apple: ["logo_appletv.svg", "Logo of Apple TV"],
+        netflix: ["logo_netflix.svg", t("Logo of Netflix")],
+        disney: ["logo_disney+.svg", t("Logo of Disney Plus")],
+        max: ["logo_hbomax.svg", t("Logo of HBO Max")],
+        hulu: ["logo_hulu.svg", t("Logo of Hulu")],
+        amazon: ["logo_amazonprimevideo.svg", t("Logo of Amazon Prime Video")],
+        apple: ["logo_appletv.svg", t("Logo of Apple TV")],
     } as const;
 
     const imageKeys = Object.keys(images) as (keyof typeof images)[];

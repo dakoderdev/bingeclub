@@ -1,3 +1,4 @@
+import { getTranslations } from "@/utils/i18n/server";
 import Skeleton from "@/components/skeleton";
 
 const times = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -28,9 +29,10 @@ function Shelf() {
 }
 
 /** Same containers and sizes as the profile page, so little moves when the real one arrives. */
-export default function Loading() {
+export default async function Loading() {
+  const t = await getTranslations();
   return (
-    <main role="status" aria-label="Loading profile" className="min-h-dvh px-5 py-8 sm:px-10">
+    <main role="status" aria-label={t("Loading profile")} className="min-h-dvh px-5 py-8 sm:px-10">
       <div className="mx-auto flex max-w-6xl flex-col gap-8">
         <div className="flex flex-col gap-5 border-b border-white/10 pb-8 sm:flex-row sm:items-center sm:gap-7">
           <Skeleton className="size-28 shrink-0 rounded-full sm:size-36" />

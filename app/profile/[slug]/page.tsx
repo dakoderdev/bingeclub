@@ -1,3 +1,4 @@
+import { getTranslations } from "@/utils/i18n/server";
 import PosterActivityBoundary from "@/components/posterActivityBoundary";
 import Image from "next/image";
 import Link from "next/link";
@@ -73,12 +74,13 @@ function ShowShelf({ title, icon, shows, emptyText }: { title: string; icon: Rea
   );
 }
 
-function ReviewCard({ review }: { review: ReviewRow }) {
+async function ReviewCard({ review }: { review: ReviewRow }) {
+  const t = await getTranslations();
   const show = review.shows;
 
   return (
     <article className="relative border border-white/10 bg-neutral-900/35 hover:bg-neutral-900/55 rounded-2xl p-4 transition-colors flex items-start gap-4">
-      <Link href={`/shows/${show.show_id}/reviews/${review.id}`} aria-label={`Read review of ${show.name}`} className="absolute inset-0 z-1 rounded-2xl" />
+      <Link href={`/shows/${show.show_id}/reviews/${review.id}`} aria-label={t("Read review of {0}", show.name)} className="absolute inset-0 z-1 rounded-2xl" />
       <div className="relative aspect-2/3 w-14 shrink-0 overflow-hidden rounded-lg bg-neutral-800 before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-lg before:ring-2 before:ring-inset before:ring-white/10">
         {show.img_vertical ? <Image src={show.img_vertical} alt={show.name} fill sizes="56px" className="object-cover" /> : null}
       </div>
@@ -94,38 +96,40 @@ function ReviewCard({ review }: { review: ReviewRow }) {
 }
 
 export async function generateMetadata({ params }: PageProps) {
+  const t = await getTranslations();
   const { slug } = await params;
   const { profile } = await getProfileData(slug);
 
   return {
-    title: profile?.username ? `${profile.username}'s Profile` : "Profile",
+    title: profile?.username ? t("{0}'s Profile", profile.username) : t("Profile"),
   };
 }
 
 export default async function Page({ params }: PageProps) {
+  const t = await getTranslations();
   const { slug } = await params;
   const { viewerId, profile, watched: watchedShows, watching: watchingShows, saved: savedShows, liked: likedShows, reviews, reviewCount, follows, topShows } = await getProfileData(slug);
 
   if (!profile) {
-    return <div className="min-h-dvh grid place-items-center text-white/70">Profile not found</div>;
+    return <div className="min-h-dvh grid place-items-center text-white/70">{t("Profile not found")}</div>;
   }
 
-  const joinedDate = new Date(profile.created_at).toLocaleDateString("en", { month: "long", year: "numeric", timeZone: "UTC" });
+  const joinedDate = new Date(profile.created_at).toLocaleDateString(t.locale, { month: "long", year: "numeric", timeZone: "UTC" });
   const isOwnProfile = viewerId === slug;
 
   return (
     <main className="min-h-dvh px-5 sm:px-10 py-8 text-white">
       <div className="mx-auto max-w-6xl flex flex-col gap-8">
         <header className="flex flex-col gap-5 border-b border-white/10 pb-8 sm:flex-row sm:items-center sm:gap-7">
-          <Avatar src={profile.profile_picture} priority alt={`${profile.username} avatar`} width={144} height={144} sizes="144px" className="size-28 shrink-0 shadow-md shadow-black/50 sm:size-36" />
+          <Avatar src={profile.profile_picture} priority alt={t("{0} avatar", profile.username)} width={144} height={144} sizes="144px" className="size-28 shrink-0 shadow-md shadow-black/50 sm:size-36" />
           <div className="min-w-0 flex-1">
             <ProfileName username={profile.username} editable={isOwnProfile} />
-            <p className="mt-1 text-sm text-white/60">Member since {joinedDate}</p>
+            <p className="mt-1 text-sm text-white/60">{t("Member since")} {joinedDate}</p>
             <dl className="mt-4 grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-1 md:flex md:gap-x-6">
-              <Stat label="Finished" value={watchedShows.length} />
-              <Stat label={reviewCount === 1 ? "Review" : "Reviews"} value={reviewCount} />
-              <Stat label={follows.followers === 1 ? "Follower" : "Followers"} value={follows.followers} />
-              <Stat label="Following" value={follows.following} />
+              <Stat label={t("Finished")} value={watchedShows.length} />
+              <Stat label={reviewCount === 1 ? t("Review") : t("Reviews")} value={reviewCount} />
+              <Stat label={follows.followers === 1 ? t("Follower") : t("Followers")} value={follows.followers} />
+              <Stat label={t("Following")} value={follows.following} />
             </dl>
           </div>
           {isOwnProfile ? <LogoutButton /> : <FollowButton userId={slug} following={follows.isFollowing} />}
@@ -143,15 +147,15 @@ export default async function Page({ params }: PageProps) {
                   </div>
                 )}
               </ProfileTopFour>
-              <ShowShelf title="Watching" icon={<ProgressRing value={0.65} width={22} height={22} />} shows={watchingShows} emptyText="Nothing in progress." />
-              <ShowShelf title="Finished" icon={<EyeIcon size={22} />} shows={watchedShows} emptyText="No finished shows yet." />
-              <ShowShelf title="Saved" icon={<SaveIcon size={22} />} shows={savedShows} emptyText="No saved shows yet." />
-              <ShowShelf title="Liked" icon={<LikeIcon size={22} />} shows={likedShows} emptyText="No liked shows yet." />
+              <ShowShelf title={t("Watching")} icon={<ProgressRing value={0.65} width={22} height={22} />} shows={watchingShows} emptyText={t("Nothing in progress.")} />
+              <ShowShelf title={t("Finished")} icon={<EyeIcon size={22} />} shows={watchedShows} emptyText={t("No finished shows yet.")} />
+              <ShowShelf title={t("Saved")} icon={<SaveIcon size={22} />} shows={savedShows} emptyText={t("No saved shows yet.")} />
+              <ShowShelf title={t("Liked")} icon={<LikeIcon size={22} />} shows={likedShows} emptyText={t("No liked shows yet.")} />
             </div>
           </PosterActivityBoundary>
 
           <aside className="lg:sticky lg:top-4">
-            <SectionHeading title="Recent Reviews" count={reviewCount} icon={<CommentIcon size={22} />} />
+            <SectionHeading title={t("Recent Reviews")} count={reviewCount} icon={<CommentIcon size={22} />} />
             {reviews.length > 0 ? (
               <div className="flex flex-col gap-3 pt-4">
                 {reviews.map((review) => (
@@ -159,7 +163,7 @@ export default async function Page({ params }: PageProps) {
                 ))}
               </div>
             ) : (
-              <div className="text-white/45 text-sm py-6">No reviews yet.</div>
+              <div className="text-white/45 text-sm py-6">{t("No reviews yet.")}</div>
             )}
           </aside>
         </div>

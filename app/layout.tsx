@@ -1,6 +1,8 @@
+import { getTranslations } from "@/utils/i18n/server";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { LocaleProvider } from "@/utils/i18n/client";
 import Nav from "@/components/nav";
 import ServiceWorker from "@/components/serviceWorker";
 
@@ -14,28 +16,34 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Bingeclub",
-  description: "Track, rate and review the shows you watch.",
-  appleWebApp: { title: "Bingeclub", statusBarStyle: "black" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations();
+  return {
+    title: "Bingeclub",
+    description: t("Track, rate and review the shows you watch."),
+    appleWebApp: { title: "Bingeclub", statusBarStyle: "black" },
+  };
+}
 
 export const viewport: Viewport = { themeColor: "#0a0a0a" };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const t = await getTranslations();
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} font-sans h-full antialiased scroll-smooth`} data-scroll-behavior="smooth">
+    <html lang={t.locale} className={`${geistSans.variable} ${geistMono.variable} font-sans h-full antialiased scroll-smooth`} data-scroll-behavior="smooth">
       <body className="min-h-full flex flex-col pt-14">
-        <Nav />
-        {children}
-        <footer className="border-t border-white/10 bg-neutral-900/20 py-12 text-center text-white/40 text-sm">
-          <p>&copy; 2026 Bingeclub. All rights reserved. Some of the features are still in beta.</p>
-        </footer>
-        <ServiceWorker />
+        <LocaleProvider value={t.locale}>
+          <Nav />
+          {children}
+          <footer className="border-t border-white/10 bg-neutral-900/20 py-12 text-center text-white/40 text-sm">
+            <p>{t("© 2026 Bingeclub. All rights reserved. Some of the features are still in beta.")}</p>
+          </footer>
+          <ServiceWorker />
+        </LocaleProvider>
       </body>
     </html>
   );

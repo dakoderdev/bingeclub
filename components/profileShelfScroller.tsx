@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "@/utils/i18n/client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -6,6 +7,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 const arrow = "absolute inset-y-0 z-20 my-auto hidden size-10 items-center justify-center rounded-full bg-black/80 text-white hover:bg-black focus-visible:outline-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-0 sm:flex";
 
 export default function ProfileShelfScroller({ title, children }: { title: string; children: ReactNode }) {
+  const t = useTranslations();
   const viewport = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   const [canScrollBack, setCanScrollBack] = useState(false);
@@ -40,8 +42,8 @@ export default function ProfileShelfScroller({ title, children }: { title: strin
       <div ref={viewport} className="no-scrollbar overflow-x-auto scroll-smooth py-4 motion-reduce:scroll-auto">
         <div ref={track} className="flex w-max gap-3">{children}</div>
       </div>
-      <button type="button" disabled={!canScrollBack} onClick={() => scroll(-1)} aria-label={`Scroll ${title} back`} className={`${arrow} left-2`}><ChevronLeft size={22} /></button>
-      <button type="button" disabled={!canScrollForward} onClick={() => scroll(1)} aria-label={`Scroll ${title} forward`} className={`${arrow} right-2`}><ChevronRight size={22} /></button>
+      <button type="button" disabled={!canScrollBack} onClick={() => scroll(-1)} aria-label={t("Scroll {0} back", title)} className={`${arrow} left-2`}><ChevronLeft size={22} /></button>
+      <button type="button" disabled={!canScrollForward} onClick={() => scroll(1)} aria-label={t("Scroll {0} forward", title)} className={`${arrow} right-2`}><ChevronRight size={22} /></button>
     </div>
   );
 }

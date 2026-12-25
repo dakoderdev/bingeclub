@@ -1,10 +1,12 @@
 "use client";
+import { useTranslations } from "@/utils/i18n/client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import UsernameForm from "./usernameForm";
 
 /** The profile heading; on your own profile it can be edited. */
 export default function ProfileName({ username, editable }: { username: string; editable: boolean }) {
+  const t = useTranslations();
   const [editing, setEditing] = useState(false);
   const router = useRouter();
 
@@ -12,7 +14,7 @@ export default function ProfileName({ username, editable }: { username: string; 
     return (
       <UsernameForm
         initial={username}
-        submitLabel="Save"
+        submitLabel={t("Save")}
         onCancel={() => setEditing(false)}
         onSaved={() => {
           setEditing(false);
@@ -27,7 +29,7 @@ export default function ProfileName({ username, editable }: { username: string; 
       <h1 className="text-5xl sm:text-6xl font-semibold tracking-[-0.04em] leading-[1.15] wrap-anywhere">{username}</h1>
       {editable && (
         <button type="button" onClick={() => setEditing(true)} className="mt-1 text-sm text-white/60 underline underline-offset-4 hover:text-white">
-          Edit username
+          {t("Edit username")}
         </button>
       )}
     </>

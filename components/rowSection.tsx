@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "@/utils/i18n/client";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ROW_GUTTER } from "./rowGutter";
@@ -11,6 +12,7 @@ const ARROW = "absolute top-0 bottom-0 z-30 my-auto hidden size-12 items-center 
  * `arrowBand` sets the height the arrows centre on (the poster height), so they sit on the posters, not the captions.
  */
 export default function RowSection({ title, action, children, empty, arrowBand = "bottom-0" }: { title: string; action?: ReactNode; children?: ReactNode; empty?: ReactNode; arrowBand?: string }) {
+  const t = useTranslations();
   const headingId = useId();
   const listRef = useRef<HTMLUListElement>(null);
   const [atStart, setAtStart] = useState(true);
@@ -50,10 +52,10 @@ export default function RowSection({ title, action, children, empty, arrowBand =
             {children}
           </ul>
           <div className={`pointer-events-none absolute inset-x-0 top-0 ${arrowBand}`}>
-            <button type="button" onClick={() => { scrollPage(-1); }} disabled={atStart} aria-label={`Scroll ${title} back`} className={`${ARROW} pointer-events-auto left-2 md:left-4`}>
+            <button type="button" onClick={() => { scrollPage(-1); }} disabled={atStart} aria-label={t("Scroll {0} back", title)} className={`${ARROW} pointer-events-auto left-2 md:left-4`}>
               <ChevronLeft size={28} />
             </button>
-            <button type="button" onClick={() => { scrollPage(1); }} disabled={atEnd} aria-label={`Scroll ${title} forward`} className={`${ARROW} pointer-events-auto right-2 md:right-4`}>
+            <button type="button" onClick={() => { scrollPage(1); }} disabled={atEnd} aria-label={t("Scroll {0} forward", title)} className={`${ARROW} pointer-events-auto right-2 md:right-4`}>
               <ChevronRight size={28} />
             </button>
           </div>

@@ -1,5 +1,5 @@
 // Shows a friendly page when there's no connection. Nothing else is cached, so shows and accounts are never out of date.
-const CACHE = "offline-v2";
+const CACHE = "offline-v3";
 const OFFLINE_PAGE = "/offline.html";
 
 self.addEventListener("install", (event) => {

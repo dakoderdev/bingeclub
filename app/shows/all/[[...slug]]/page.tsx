@@ -1,3 +1,4 @@
+import { getTranslations } from "@/utils/i18n/server";
 import PosterActivityBoundary from "@/components/posterActivityBoundary";
 import { Suspense } from "react";
 import Link from "next/link";
@@ -47,22 +48,24 @@ function readFilters(params: Record<string, string | string[] | undefined>) {
   };
 }
 
-function describe({ popular, genre, filters }: ReturnType<typeof readFilters>): Heading {
+async function describe({ popular, genre, filters }: ReturnType<typeof readFilters>): Promise<Heading> {
+  const t = await getTranslations();
   const { q, decade, minStars, isNew } = filters;
-  const decadeText = decade === null ? "" : `from the ${decade.toString()}s`;
-  if (q) return { main: "Results", detail: `for “${q}” ${decadeText}` };
+  const decadeText = decade === null ? "" : t("from the {0}s", decade.toString());
+  if (q) return { main: t("Results"), detail: t("for “{0}” {1}", q, decadeText) };
 
-  const ratingText = minStars === null ? "" : `rated ${minStars.toString()}+`;
+  const ratingText = minStars === null ? "" : t("rated {0}+", minStars.toString());
   const join = (...parts: string[]) => parts.filter(Boolean).join(" ");
-  if (genre) return { main: genre.name, detail: join("shows", isNew ? "new this year" : "", decadeText, ratingText) };
-  if (isNew) return { main: "New shows", detail: join("this year", decadeText, ratingText) };
-  if (minStars !== null && minStars >= 4) return { main: "Highly rated", detail: join("shows", decadeText) };
-  if (decade !== null || minStars !== null) return { main: "Popular shows", detail: join(decadeText, ratingText) };
-  if (popular === "all-time") return { main: "Popular shows", detail: "of all time" };
-  return { main: "Popular shows", detail: popular && Object.hasOwn(POPULAR_DAYS, popular) ? popular.replaceAll("-", " ") : "" };
+  if (genre) return { main: t(genre.name), detail: join(t("shows"), isNew ? t("new this year") : "", decadeText, ratingText) };
+  if (isNew) return { main: t("New shows"), detail: join(t("this year"), decadeText, ratingText) };
+  if (minStars !== null && minStars >= 4) return { main: t("Highly rated"), detail: join(t("shows"), decadeText) };
+  if (decade !== null || minStars !== null) return { main: t("Popular shows"), detail: join(decadeText, ratingText) };
+  if (popular === "all-time") return { main: t("Popular shows"), detail: t("of all time") };
+  return { main: t("Popular shows"), detail: popular && Object.hasOwn(POPULAR_DAYS, popular) ? t(popular.replaceAll("-", " ")) : "" };
 }
 
 async function Results({ params, selection }: { params: Awaited<PageProps["searchParams"]>; selection: ReturnType<typeof readFilters> }) {
+  const t = await getTranslations();
   const { shows, totalPages } = await getBrowseShows({ ...selection.filters, perPage: 40 });
   const hrefFor = (page: number) => {
     const query = new URLSearchParams(Object.entries(params).flatMap(([key, value]) => (typeof value === "string" ? [[key, value]] : [])));
@@ -91,23 +94,24 @@ async function Results({ params, selection }: { params: Awaited<PageProps["searc
           </PosterCard>
         ))}
       </div>
-      {shows.length === 0 && <p className="py-8 text-center text-white/60">No shows found.</p>}
+      {shows.length === 0 && <p className="py-8 text-center text-white/60">{t("No shows found.")}</p>}
       <Pagination page={selection.filters.page} totalPages={totalPages} hrefFor={hrefFor} />
     </PosterActivityBoundary>
   );
 }
 
 export default async function Page({ searchParams }: PageProps) {
+  const t = await getTranslations();
   const params = await searchParams;
   const selection = readFilters(params);
-  const heading = describe(selection);
+  const heading = await describe(selection);
 
   return (
     <section className="flex justify-center items-center gap-4 w-full py-4 sm:px-12 md:px-17">
       <div className="flex flex-col w-full gap-4 px-4 sm:px-0 pb-4">
         <Link href="/shows" className="flex w-fit items-center gap-1.5 text-sm text-foreground/60 transition-colors hover:text-foreground">
           <ArrowLeft size={16} aria-hidden />
-          Back to shows
+          {t("Back to shows")}
         </Link>
         <h2 className="text-6xl tracking-tighter text-foreground/90 font-semibold">
           <strong className="gradient-text bg-clip-text text-white/70 font-semibold">{heading.main}</strong> {heading.detail}

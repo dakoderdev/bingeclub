@@ -21,7 +21,7 @@ export async function ensureShow(showId: number) {
   const stored = (await db.select().from(shows).where(eq(shows.tmdbId, showId))).at(0);
   if (stored && isFresh(stored.fetchedAt, stored.status)) return;
 
-  const show = await fetchShow(showId);
+  const show = await fetchShow(showId, "en");
   const row = { name: show.name, posterPath: show.poster_path, firstAirDate: show.first_air_date || null, status: show.status, fetchedAt: new Date() };
   await db
     .insert(shows)
@@ -41,7 +41,7 @@ export async function ensureSeason(showId: number, seasonNumber: number) {
   const stored = rows.at(0);
   if (stored && isFresh(stored.fetchedAt, stored.status)) return;
 
-  const season = await fetchSeason(showId, seasonNumber);
+  const season = await fetchSeason(showId, seasonNumber, "en");
   await db.transaction(async (tx) => {
     await tx
       .insert(seasons)

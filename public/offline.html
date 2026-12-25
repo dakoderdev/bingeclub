@@ -20,6 +20,17 @@
     <h1>You're offline</h1>
     <p>Bingeclub needs a connection to load your shows. Check it and try again.</p>
     <button type="button" onclick="location.reload()">Try again</button>
-    <script>addEventListener("online", () => location.reload());</script>
+    <script>
+      const language = navigator.languages.map((tag) => tag.toLowerCase().split("-")[0])
+        .find((tag) => tag === "en" || tag === "es");
+      if (language === "es") {
+        document.documentElement.lang = "es";
+        document.title = "Sin conexión | Bingeclub";
+        document.querySelector("h1").textContent = "Sin conexión";
+        document.querySelector("p").textContent = "Bingeclub necesita conexión para cargar tus series. Comprueba tu conexión y vuelve a intentarlo.";
+        document.querySelector("button").textContent = "Volver a intentar";
+      }
+      addEventListener("online", () => location.reload());
+    </script>
   </body>
 </html>

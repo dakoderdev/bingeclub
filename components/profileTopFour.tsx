@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "@/utils/i18n/client";
 
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Plus, Search, X } from "lucide-react";
@@ -13,6 +14,7 @@ const iconControl = "inline-flex size-8 items-center justify-center rounded-full
 const posterFrame = "relative aspect-2/3 overflow-hidden rounded-xl before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-[inherit] before:ring-2 before:ring-inset before:ring-white/10";
 
 export default function ProfileTopFour({ shows, editable, children }: { shows: (ShowCard | null)[]; editable: boolean; children: ReactNode }) {
+  const t = useTranslations();
   const [draft, setDraft] = useState<(ShowCard | null)[] | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -81,17 +83,17 @@ export default function ProfileTopFour({ shows, editable, children }: { shows: (
   return (
     <section className="min-w-0">
       <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
-        <h2 className="text-2xl font-medium text-white/85">Top 4</h2>
-        {editable && !draft && <button type="button" onClick={start} className={control}>{hasShows ? "Edit Top 4" : "Choose shows"}</button>}
+        <h2 className="text-2xl font-medium text-white/85">{t("Top 4")}</h2>
+        {editable && !draft && <button type="button" onClick={start} className={control}>{hasShows ? t("Edit Top 4") : t("Choose shows")}</button>}
       </div>
       {draft ? (
         <div className="space-y-4 py-4">
           <form onSubmit={(event) => void search(event)} className="flex items-stretch rounded-full border border-white/15 bg-neutral-900 focus-within:border-white/40">
             <Search size={16} aria-hidden="true" className="my-auto ml-4 shrink-0 text-white/50" />
-            <input ref={searchInput} type="search" enterKeyHint="search" aria-label="Search shows" placeholder="Search shows" value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} disabled={pending !== null || activeSlot < 0} className="min-w-0 flex-1 rounded-l-full bg-transparent px-3 py-2.5 text-sm outline-none placeholder:text-white/50 disabled:opacity-40" />
-            <button type="submit" className="min-h-10 shrink-0 rounded-r-full border-l border-white/15 px-4 text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:opacity-40" disabled={pending !== null || !query.trim() || activeSlot < 0}>{pending === "search" ? "Searching…" : "Search"}</button>
+            <input ref={searchInput} type="search" enterKeyHint="search" aria-label={t("Search shows")} placeholder={t("Search shows")} value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} disabled={pending !== null || activeSlot < 0} className="min-w-0 flex-1 rounded-l-full bg-transparent px-3 py-2.5 text-sm outline-none placeholder:text-white/50 disabled:opacity-40" />
+            <button type="submit" className="min-h-10 shrink-0 rounded-r-full border-l border-white/15 px-4 text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent disabled:opacity-40" disabled={pending !== null || !query.trim() || activeSlot < 0}>{pending === "search" ? t("Searching…") : t("Search")}</button>
           </form>
-          <p role="status" className="text-sm text-white/65">{activeSlot < 0 ? "All four slots are filled." : `Your next pick goes in slot ${(activeSlot + 1).toString()}.`}</p>
+          <p role="status" className="text-sm text-white/65">{activeSlot < 0 ? t("All four slots are filled.") : t("Your next pick goes in slot {0}.", (activeSlot + 1).toString())}</p>
           <ol className="grid grid-cols-2 gap-3 min-[480px]:grid-cols-4">
             {draft.map((show, index) => show ? (
               <li key={show.show_id} className="min-w-0">
@@ -100,9 +102,9 @@ export default function ProfileTopFour({ shows, editable, children }: { shows: (
                 </div>
                 <p className="mt-2 truncate text-sm text-white/80" title={show.name}>{show.name}</p>
                 <div className="mt-1 flex flex-wrap items-center">
-                  <button type="button" className={iconControl} onClick={() => move(index, -1)} disabled={pending !== null || index === 0} aria-label={`Move ${show.name} earlier`}><ArrowLeft size={16} /></button>
-                  <button type="button" className={iconControl} onClick={() => move(index, 1)} disabled={pending !== null || index === draft.length - 1} aria-label={`Move ${show.name} later`}><ArrowRight size={16} /></button>
-                  <button type="button" className={iconControl} onClick={() => setDraft(draft.map((pick, position) => position === index ? null : pick))} disabled={pending !== null} aria-label={`Remove ${show.name}`}><X size={16} /></button>
+                  <button type="button" className={iconControl} onClick={() => move(index, -1)} disabled={pending !== null || index === 0} aria-label={t("Move {0} earlier", show.name)}><ArrowLeft size={16} /></button>
+                  <button type="button" className={iconControl} onClick={() => move(index, 1)} disabled={pending !== null || index === draft.length - 1} aria-label={t("Move {0} later", show.name)}><ArrowRight size={16} /></button>
+                  <button type="button" className={iconControl} onClick={() => setDraft(draft.map((pick, position) => position === index ? null : pick))} disabled={pending !== null} aria-label={t("Remove {0}", show.name)}><X size={16} /></button>
                 </div>
               </li>
             ) : (
@@ -110,15 +112,15 @@ export default function ProfileTopFour({ shows, editable, children }: { shows: (
                 <button type="button" onClick={() => {
                   setSelectedSlot(index);
                   searchInput.current?.focus();
-                }} disabled={pending !== null} aria-label={`Add a show to slot ${(index + 1).toString()}`} aria-pressed={activeSlot === index} className={`flex aspect-2/3 w-full flex-col items-center justify-center gap-2 rounded-xl border focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${activeSlot === index ? "border-accent bg-accent/10 text-accent ring-1 ring-inset ring-accent" : "border-dashed border-white/20 bg-white/5 text-white/55 hover:border-white/40 hover:text-white"}`}>
+                }} disabled={pending !== null} aria-label={t("Add a show to slot {0}", (index + 1).toString())} aria-pressed={activeSlot === index} className={`flex aspect-2/3 w-full flex-col items-center justify-center gap-2 rounded-xl border focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${activeSlot === index ? "border-accent bg-accent/10 text-accent ring-1 ring-inset ring-accent" : "border-dashed border-white/20 bg-white/5 text-white/55 hover:border-white/40 hover:text-white"}`}>
                   <Plus size={22} />
-                  <span className="text-xs">Slot {index + 1}</span>
+                  <span className="text-xs">{t("Slot")} {index + 1}</span>
                 </button>
               </li>
             ))}
           </ol>
-          {searchError && <p role="alert" className="text-sm text-red-300">Couldn’t search shows. Try again.</p>}
-          {results?.length === 0 && <p role="status" className="text-sm text-white/60">No shows found.</p>}
+          {searchError && <p role="alert" className="text-sm text-red-300">{t("Couldn’t search shows. Try again.")}</p>}
+          {results?.length === 0 && <p role="status" className="text-sm text-white/60">{t("No shows found.")}</p>}
           {results && results.length > 0 && activeSlot >= 0 && (
             <ul className="max-h-56 divide-y divide-white/10 overflow-y-auto">
               {results.map((show) => {
@@ -131,16 +133,16 @@ export default function ProfileTopFour({ shows, editable, children }: { shows: (
                       </div>
                       <span className="min-w-0 wrap-anywhere">{show.name} {show.release_year !== null && <span className="text-white/50">({show.release_year})</span>}</span>
                     </div>
-                    <button type="button" className={control} disabled={selected || pending !== null} aria-label={`Add ${show.name} to slot ${(activeSlot + 1).toString()}`} onClick={() => add(show)}>{selected ? "Added" : "Add"}</button>
+                    <button type="button" className={control} disabled={selected || pending !== null} aria-label={t("Add {0} to slot {1}", show.name, (activeSlot + 1).toString())} onClick={() => add(show)}>{selected ? t("Added") : t("Add")}</button>
                   </li>
                 );
               })}
             </ul>
           )}
-          <ActionError reason={saveError} signedOutText="to edit your Top 4." />
+          <ActionError reason={saveError} signedOutText={t("to edit your Top 4.")} />
           <div className="flex justify-end gap-2">
-            <button type="button" className={control} onClick={() => setDraft(null)} disabled={pending !== null}>Cancel</button>
-            <button type="button" className="min-h-9 rounded-full bg-solid px-4 text-sm font-medium text-black hover:bg-white disabled:opacity-40" onClick={() => void save()} disabled={pending !== null}>{pending === "save" ? "Saving…" : "Save Top 4"}</button>
+            <button type="button" className={control} onClick={() => setDraft(null)} disabled={pending !== null}>{t("Cancel")}</button>
+            <button type="button" className="min-h-9 rounded-full bg-solid px-4 text-sm font-medium text-black hover:bg-white disabled:opacity-40" onClick={() => void save()} disabled={pending !== null}>{pending === "save" ? t("Saving…") : t("Save Top 4")}</button>
           </div>
         </div>
       ) : children}

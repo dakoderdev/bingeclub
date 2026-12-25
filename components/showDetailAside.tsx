@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "@/utils/i18n/client";
 import { useOptimistic, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { rateShow, setShowChoices, setShowWatched, type ActionResult } from "@/utils/data/actions";
@@ -27,6 +28,7 @@ export function MainButtons({
   onStart: () => void;
   onResult: (result: ActionResult) => void;
 }) {
+  const t = useTranslations();
   const [, startTransition] = useTransition();
   const [confirming, setConfirming] = useState<"finish" | "unmark" | null>(null);
   const router = useRouter();
@@ -58,9 +60,9 @@ export function MainButtons({
     <ConfirmDialog
       open={confirming === "finish"}
       tone="neutral"
-      title="Mark the rest watched?"
-      body={`This ticks the ${remaining.toString()} aired ${remaining === 1 ? "episode" : "episodes"} you haven't ticked yet.`}
-      confirmLabel="Mark watched"
+      title={t("Mark the rest watched?")}
+      body={t("This ticks the {0} aired {1} you haven't ticked yet.", remaining.toString(), remaining === 1 ? t("episode") : t("episodes"))}
+      confirmLabel={t("Mark watched")}
       onCancel={() => setConfirming(null)}
       onConfirm={() => {
         setConfirming(null);
@@ -69,9 +71,9 @@ export function MainButtons({
     />
     <ConfirmDialog
       open={confirming === "unmark"}
-      title="Unmark this show?"
-      body="This removes every episode you've ticked and every rating for this show. Entries with a written review are kept."
-      confirmLabel="Unmark"
+      title={t("Unmark this show?")}
+      body={t("This removes every episode you've ticked and every rating for this show. Entries with a written review are kept.")}
+      confirmLabel={t("Unmark")}
       onCancel={() => setConfirming(null)}
       onConfirm={() => {
         setConfirming(null);
@@ -95,7 +97,7 @@ export function MainButtons({
               {label === "Save" && <path d={SAVE_PATH} />}
               {label === "Like" && <path d={LIKE_PATH} />}
             </svg>
-            <p className={`${isSelected ? "text-accent/90 rounded-sm" : "text-white/80"} text-xs self-stretch text-center`}>{label}</p>
+            <p className={`${isSelected ? "text-accent/90 rounded-sm" : "text-white/80"} text-xs self-stretch text-center`}>{t(label)}</p>
           </button>
         );
       })}
@@ -105,6 +107,7 @@ export function MainButtons({
 }
 
 export function Ratings({ showId, userRating, canRate, onUnwatched, onResult }: { showId: number; userRating: number | null; canRate: boolean; onUnwatched: (rating: number) => void; onResult: (result: ActionResult) => void }) {
+  const t = useTranslations();
   const router = useRouter();
   const [rating, showRating] = useOptimistic(userRating ?? 0);
   const [, startTransition] = useTransition();
@@ -126,13 +129,14 @@ export function Ratings({ showId, userRating, canRate, onUnwatched, onResult }: 
   };
   return (
     <article className="bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 p-4 rounded-2xl text-white/80 justify-center gap-2 flex w-full max-w-80 items-center">
-      <span className="text-xs">Stars:</span>
+      <span className="text-xs">{t("Stars:")}</span>
       <StarInput rating={rating} onRate={handleRate} starClassName="w-10 h-10 sm:w-6 sm:h-6" />
     </article>
   );
 }
 
 export default function ShowDetailAside({ initialLogOpen, showId, show, userChoices, progress, userRating, canRate, initialReview }: { initialLogOpen: boolean; showId: number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; progress: WatchProgress; userRating: number | null; canRate: boolean; initialReview: { rating: number | null; comment: string | null } | null }) {
+  const t = useTranslations();
   const [logOpen, setLogOpen] = useState(initialLogOpen);
   const [logSaving, setLogSaving] = useState(false);
   // A star clicked on an unwatched show, carried into the log menu.
@@ -148,7 +152,7 @@ export default function ShowDetailAside({ initialLogOpen, showId, show, userChoi
         setStartRating(value);
         setLogOpen(true);
       }} />
-      <ActionError reason={error} signedOutText="to track and rate shows." />
+      <ActionError reason={error} signedOutText={t("to track and rate shows.")} />
       {(logOpen || logSaving) && (
         <LogShowDialog key={showId} open={logOpen} saving={logSaving} setSaving={setLogSaving} onClose={() => {
           setLogOpen(false);
@@ -156,7 +160,7 @@ export default function ShowDetailAside({ initialLogOpen, showId, show, userChoi
         }} show={show} userChoices={choices} initialReview={startRating === null ? initialReview : { rating: startRating, comment: null }} onSaved={setChoices} />
       )}
       <button type="button" onClick={() => setLogOpen(true)} className="w-full max-w-80 rounded-2xl border border-white/10 bg-neutral-900/70 py-3 text-sm text-white/80 shadow-sm shadow-black/80 transition-colors hover:bg-neutral-800/80 hover:text-white">
-        Review or log…
+        {t("Review or log…")}
       </button>
     </aside>
   );

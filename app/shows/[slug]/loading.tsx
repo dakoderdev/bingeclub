@@ -1,3 +1,4 @@
+import { getTranslations } from "@/utils/i18n/server";
 import Skeleton from "@/components/skeleton";
 
 const times = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -74,9 +75,10 @@ function Seasons() {
 }
 
 /** Same containers and sizes as the show page, so little moves when the real one arrives. */
-export default function Loading() {
+export default async function Loading() {
+  const t = await getTranslations();
   return (
-    <main role="status" aria-label="Loading show" className="flex min-h-[200vh] flex-col gap-4 px-8 sm:flex-row sm:px-12 md:px-17">
+    <main role="status" aria-label={t("Loading show")} className="flex min-h-[200vh] flex-col gap-4 px-8 sm:flex-row sm:px-12 md:px-17">
       <PosterColumn />
       <div className="min-w-0 flex-1">
         <div className="mb-2 flex flex-wrap items-end justify-center gap-x-4 border-white/10 sm:justify-start sm:border-b sm:pb-4 lg:gap-x-6">

@@ -1,3 +1,5 @@
+"use client";
+import { useTranslations } from "@/utils/i18n/client";
 const STAR_PATH =
   "M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z";
 
@@ -20,8 +22,9 @@ function Star({ position, rating }: { position: number; rating: number }) {
 }
 
 export function StarDisplay({ rating, starClassName = "w-5 h-5" }: { rating: number; starClassName?: string }) {
+  const t = useTranslations();
   return (
-    <div className="flex gap-px" role="img" aria-label={`Rated ${rating / 2} out of 5 stars`}>
+    <div className="flex gap-px" role="img" aria-label={t("Rated {0} out of 5 stars", rating / 2)}>
       {POSITIONS.map((position) => (
         <div key={position} className={`relative inline-block ${starClassName}`}>
           <Star position={position} rating={rating} />
@@ -40,8 +43,9 @@ type StarInputProps = {
 
 /** Clickable stars. Each half of a star is its own button. */
 export function StarInput({ rating, onRate, disabled = false, starClassName = "w-6 h-6" }: StarInputProps) {
+  const t = useTranslations();
   return (
-    <div className="flex" role="group" aria-label="Rating">
+    <div className="flex" role="group" aria-label={t("Rating")}>
       {POSITIONS.map((position) => (
         <div key={position} className={`relative inline-block ${starClassName}`}>
           <Star position={position} rating={rating} />
@@ -53,7 +57,7 @@ export function StarInput({ rating, onRate, disabled = false, starClassName = "w
                 type="button"
                 onClick={() => onRate(value)}
                 disabled={disabled}
-                aria-label={`Rate ${value / 2} out of 5 stars`}
+                aria-label={t("Rate {0} out of 5 stars", value / 2)}
                 aria-pressed={rating === value}
                 className={`absolute inset-y-0 w-1/2 cursor-pointer disabled:cursor-wait ${half === 1 ? "left-0" : "right-0"}`}
               />

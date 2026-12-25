@@ -1,11 +1,14 @@
+import { getTranslations } from "./utils/i18n/server";
 import type { MetadataRoute } from "next";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const t = await getTranslations();
   return {
     id: "/",
     name: "Bingeclub",
     short_name: "Bingeclub",
-    description: "Track, rate and review the shows you watch.",
+    lang: t.locale,
+    description: t("Track, rate and review the shows you watch."),
     start_url: "/",
     display: "standalone",
     background_color: "#0a0a0a",

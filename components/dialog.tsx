@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "@/utils/i18n/client";
 
 import { startTransition, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Poster from "./poster";
@@ -22,6 +23,7 @@ export type ShowLogSummary = {
 };
 
 function LikeButton({ liked, setLiked }: { liked: boolean; setLiked: (l: boolean) => void }) {
+  const t = useTranslations();
   return (
     <button
       type="button"
@@ -29,7 +31,7 @@ function LikeButton({ liked, setLiked }: { liked: boolean; setLiked: (l: boolean
       className={`group flex flex-col w-12 h-12 items-center justify-center cursor-pointer transition-colors
         ${liked ? "text-accent" : "text-white/10"}`}
       aria-pressed={liked}
-      aria-label={liked ? "Unlike" : "Like"}
+      aria-label={liked ? t("Unlike") : t("Like")}
     >
       <svg className={`${liked ? "" : "stroke-[0.5px] stroke-white/10"} group-hover:scale-105 transition-all group-active:scale-110 w-6 h-6`} viewBox="0 0 24 24" fill="currentColor">
         <path stroke="none" d="M0 0h24v24H0z" fill="none" />
@@ -63,6 +65,7 @@ export default function LogShowDialog({
   initialReview: InitialReview;
   onSaved?: (userChoices: UserChoices) => void;
 }) {
+  const t = useTranslations();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
 
@@ -95,10 +98,10 @@ export default function LogShowDialog({
   const lastPicked = formState.picked.at(-1);
   const summary =
     formState.scope === "review"
-      ? "Adds a diary entry. Your ticked episodes stay as they are."
+      ? t("Adds a diary entry. Your ticked episodes stay as they are.")
       : missingSeasons
-        ? "Pick the seasons you watched."
-        : `Marks ${episodeCount.toString()} ${episodeCount === 1 ? "episode" : "episodes"} watched${formState.scope === "seasons" && lastPicked !== undefined ? `. Your rating and review go on season ${lastPicked.toString()}` : ""}.`;
+        ? t("Pick the seasons you watched.")
+        : t("Marks {0} {1} watched{2}.", episodeCount.toString(), episodeCount === 1 ? t("episode") : t("episodes"), formState.scope === "seasons" && lastPicked !== undefined ? t(". Your rating and review go on season {0}", lastPicked.toString()) : "");
 
   useEffect(() => {
     const el = dialogRef.current;
@@ -174,30 +177,30 @@ export default function LogShowDialog({
         <button type="button" onClick={onClose} className="absolute top-3 right-3 text-white/40 hover:text-white text-sm">
           ✕
         </button>
-        <p className="text-lg font-medium pb-2 mb-5 border-b border-white/10 w-full pr-6 truncate">Log {show.name}</p>
+        <p className="text-lg font-medium pb-2 mb-5 border-b border-white/10 w-full pr-6 truncate">{t("Log")} {show.name}</p>
         <form onSubmit={(ev) => void handleSave(ev)} className="flex flex-col gap-4 text-sm text-white/80">
           <LogScope scope={formState.scope} setScope={(scope) => set("scope", scope)} canReview={show.ticked} seasons={show.seasons} picked={formState.picked} setPicked={(picked) => set("picked", picked)} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
             <label className="flex items-center gap-2">
-              Watched on
-              <input aria-label="Watched on" type="date" max={localToday()} value={formState.watchedDate} onChange={(ev) => set("watchedDate", ev.target.value)} disabled={!formState.remembersDate} className="bg-neutral-800 border border-white/10 rounded px-2 py-1 disabled:opacity-40" />
+              {t("Watched on")}
+              <input aria-label={t("Watched on")} type="date" max={localToday()} value={formState.watchedDate} onChange={(ev) => set("watchedDate", ev.target.value)} disabled={!formState.remembersDate} className="bg-neutral-800 border border-white/10 rounded px-2 py-1 disabled:opacity-40" />
             </label>
             <label className="flex items-center gap-2 text-white/60">
-              <input aria-label="I don't remember when" type="checkbox" checked={!formState.remembersDate} onChange={() => set("remembersDate", !formState.remembersDate)} />
-              I don&apos;t remember when
+              <input aria-label={t("I don't remember when")} type="checkbox" checked={!formState.remembersDate} onChange={() => set("remembersDate", !formState.remembersDate)} />
+              {t("I don't remember when")}
             </label>
           </div>
-          <textarea aria-label="Review" maxLength={10_000} value={formState.thoughts} onChange={(ev) => set("thoughts", ev.target.value)} placeholder="Write a review (optional)…" className="min-h-[120px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
-          <label className="flex items-center gap-2 text-white/70"><input aria-label="Contains spoilers" type="checkbox" checked={formState.containsSpoilers} onChange={(ev) => set("containsSpoilers", ev.target.checked)} /> Contains spoilers</label>
+          <textarea aria-label={t("Review")} maxLength={10_000} value={formState.thoughts} onChange={(ev) => set("thoughts", ev.target.value)} placeholder={t("Write a review (optional)…")} className="min-h-[120px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
+          <label className="flex items-center gap-2 text-white/70"><input aria-label={t("Contains spoilers")} type="checkbox" checked={formState.containsSpoilers} onChange={(ev) => set("containsSpoilers", ev.target.checked)} /> {t("Contains spoilers")}</label>
           <p className={`text-xs ${missingSeasons ? "text-white/40" : "text-accent/80"}`} aria-live="polite">{summary}</p>
-          <ActionError reason={saveUnconfirmed ? null : error} signedOutText="to log your watch." />
+          <ActionError reason={saveUnconfirmed ? null : error} signedOutText={t("to log your watch.")} />
           {((saving && slow) || saveUnconfirmed) && (
             <div className="space-y-1 text-xs">
               <p role={saveUnconfirmed ? "alert" : "status"}>
-                {saveUnconfirmed ? "Couldn’t confirm the save. Check your diary before trying again." : "This is taking longer than usual. You can keep waiting or reload to check your diary."}{" "}
-                Reloading clears this draft.
+                {saveUnconfirmed ? t("Couldn’t confirm the save. Check your diary before trying again.") : t("This is taking longer than usual. You can keep waiting or reload to check your diary.")}{" "}
+                {t("Reloading clears this draft.")}
               </p>
-              <button type="button" onClick={() => window.location.reload()} className="cursor-pointer underline hover:text-white">Reload to check</button>
+              <button type="button" onClick={() => window.location.reload()} className="cursor-pointer underline hover:text-white">{t("Reload to check")}</button>
             </div>
           )}
           <section className="flex gap-3 items-center flex-wrap">
@@ -206,7 +209,7 @@ export default function LogShowDialog({
             </div>
             <LikeButton liked={formState.liked} setLiked={(liked) => set("liked", liked)} />
             <button type="submit" disabled={saving || missingSeasons} className="relative w-24 py-3 px-2 bg-solid text-black font-medium hover:bg-white cursor-pointer transition-colors overflow-hidden rounded-full flex items-center justify-center z-2 save disabled:opacity-50 disabled:cursor-not-allowed">
-              {saving ? "Saving…" : "Save"}
+              {saving ? t("Saving…") : t("Save")}
             </button>
           </section>
         </form>

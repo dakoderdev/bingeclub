@@ -1,9 +1,11 @@
 "use client";
+import { useTranslations } from "@/utils/i18n/client";
 import { useState } from "react";
 import { signInWithGoogle, signInWithPassword } from "@/utils/auth/client";
 import { useRouter } from "next/navigation";
 
 export default function LogIn() {
+  const t = useTranslations();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,28 +32,28 @@ export default function LogIn() {
   return (
     <div className="flex flex-col items-stretch gap-8 w-full max-w-xs">
       <div className="flex flex-col w-full items-stretch gap-2">
-        <h1 className="text-3xl font-semibold tracking-tight">Access your account</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{t("Access your account")}</h1>
         <p className="text-white/50 text-sm">
-          Don&apos;t have an account?{" "}
+          {t("Don't have an account?")}{" "}
           <a href="/auth/signup" className="text-white hover:underline">
-            Sign up
+            {t("Sign up")}
           </a>
         </p>
       </div>
 
-      {error && <p className="text-red-400 text-sm">{error}</p>}
+      {error && <p className="text-red-400 text-sm">{t(error)}</p>}
 
       <form onSubmit={(e) => void handleLogIn(e)} className="flex flex-col items-stretch w-full gap-3">
-        <input type="email" placeholder="Email" value={email} required onChange={(e) => setEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
-        <input type="password" placeholder="Password" value={password} required onChange={(e) => setPassword(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
+        <input type="email" placeholder={t("Email")} value={email} required onChange={(e) => setEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
+        <input type="password" placeholder={t("Password")} value={password} required onChange={(e) => setPassword(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
         <button disabled={loading} className="w-full bg-solid hover:bg-white text-black font-medium py-2.5 px-6 rounded-full text-sm transition-colors disabled:opacity-50">
-          {loading ? "Logging in..." : "Log in"}
+          {loading ? t("Logging in...") : t("Log in")}
         </button>
       </form>
 
       <div className="flex items-center gap-3">
         <div className="flex-1 h-px bg-white/10" />
-        <span className="text-white/30 text-xs">or</span>
+        <span className="text-white/30 text-xs">{t("or")}</span>
         <div className="flex-1 h-px bg-white/10" />
       </div>
 
@@ -63,7 +65,7 @@ export default function LogIn() {
               d="M32.582 370.734C15.127 336.291 5.12 297.425 5.12 256c0-41.426 10.007-80.291 27.462-114.735C74.705 57.484 161.047 0 261.12 0c69.12 0 126.836 25.367 171.287 66.793l-73.31 73.309c-26.763-25.135-60.276-38.168-97.977-38.168-66.56 0-123.113 44.917-143.36 105.426-5.12 15.36-8.146 31.65-8.146 48.64 0 16.989 3.026 33.28 8.146 48.64l-.303.232h.303c20.247 60.51 76.8 105.426 143.36 105.426 34.443 0 63.534-9.31 86.341-24.67 27.23-18.152 45.382-45.148 51.433-77.032H261.12v-99.142h241.105c3.025 16.757 4.654 34.211 4.654 52.364 0 77.963-27.927 143.592-76.334 188.276-42.356 39.098-100.305 61.905-169.425 61.905-100.073 0-186.415-57.483-228.538-141.032v-.233z"
             />
           </svg>
-          Continue with Google
+          {t("Continue with Google")}
         </button>
       </div>
     </div>

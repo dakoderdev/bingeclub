@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "@/utils/i18n/client";
 
 import { useState, useMemo } from "react";
 import PosterCard from "@/components/posterCard";
@@ -15,6 +16,7 @@ function chunkArray<T>(arr: T[], size: number): T[][] {
 }
 
 export default function ShowListTop10({ bestShows }: ShowListProps) {
+  const t = useTranslations();
   const groups = useMemo(() => chunkArray(bestShows, 4), [bestShows]);
   const [currentGroup, setCurrentGroup] = useState(0);
 
@@ -24,7 +26,7 @@ export default function ShowListTop10({ bestShows }: ShowListProps) {
     <section className="relative w-full px-0 pt-14 pb-16 sm:px-12 md:px-17 border-y border-white/10 gradient-linear-to-r from-[#01020a] to-[#050106] overflow-hidden">
       <div className="flex flex-col gap-6 px-4 sm:px-0 pb-4">
         <h2 className="text-6xl tracking-tighter text-center font-semibold text-white/90">
-          <strong className="gradient-text bg-clip-text text-white/70 font-semibold">Most Popular</strong> Right Now
+          <strong className="gradient-text bg-clip-text text-white/70 font-semibold">{t("Most Popular")}</strong> {t("Right Now")}
         </h2>
 
         <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 sm:hidden">
@@ -36,12 +38,12 @@ export default function ShowListTop10({ bestShows }: ShowListProps) {
           ))}
         </div>
         <div className="relative hidden sm:block">
-          <button onClick={() => setCurrentGroup((g) => Math.max(0, g - 1))} disabled={currentGroup === 0} className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-black/60 backdrop-blur-sm shadow-sm text-white disabled:opacity-0 hover:bg-black/80 transition-colors text-2xl" aria-label="Previous">
+          <button onClick={() => setCurrentGroup((g) => Math.max(0, g - 1))} disabled={currentGroup === 0} className="absolute left-0 top-1/2 -translate-y-1/2 -translate-x-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-black/60 backdrop-blur-sm shadow-sm text-white disabled:opacity-0 hover:bg-black/80 transition-colors text-2xl" aria-label={t("Previous")}>
             <svg className="w-7 h-7" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m15 18-6-6 6-6" />
             </svg>
           </button>
-          <button onClick={() => setCurrentGroup((g) => Math.min(groups.length - 1, g + 1))} disabled={currentGroup === groups.length - 1} className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-black/60 backdrop-blur-sm shadow-sm text-white disabled:opacity-0 hover:bg-black/80 transition-colors text-2xl" aria-label="Next">
+          <button onClick={() => setCurrentGroup((g) => Math.min(groups.length - 1, g + 1))} disabled={currentGroup === groups.length - 1} className="absolute right-0 top-1/2 -translate-y-1/2 translate-x-1/2 z-10 w-12 h-12 flex items-center justify-center rounded-full bg-black/60 backdrop-blur-sm shadow-sm text-white disabled:opacity-0 hover:bg-black/80 transition-colors text-2xl" aria-label={t("Next")}>
             <svg className="w-7 h-7" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="m9 18 6-6-6-6" />
             </svg>

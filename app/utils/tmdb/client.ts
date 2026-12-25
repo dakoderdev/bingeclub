@@ -1,4 +1,6 @@
 import "server-only";
+import type { Locale } from "../i18n";
+import { getTranslations } from "../i18n/server";
 
 const API = "https://api.themoviedb.org/3";
 const HOUR = 60 * 60;
@@ -59,12 +61,12 @@ export class TmdbError extends Error {
   }
 }
 
-async function get<T>(path: string, revalidate: number, params: Record<string, string> = {}): Promise<T> {
+async function get<T>(path: string, revalidate: number, params: Record<string, string> = {}, locale?: Locale): Promise<T> {
   const token = process.env.TMDB_TOKEN;
   if (!token) throw new Error("TMDB_TOKEN is not set");
 
   const url = new URL(API + path);
-  url.search = new URLSearchParams(params).toString();
+  url.search = new URLSearchParams({ ...params, language: (locale ?? (await getTranslations()).locale) === "es" ? "es-ES" : "en-US" }).toString();
   const response = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, next: { revalidate } });
   if (!response.ok) throw new TmdbError(path, response.status);
   // Trusted to match TMDB's documented shape; not validated at runtime.
@@ -87,7 +89,7 @@ export async function trendingShows() {
 type DiscoverFilters = { airedFrom?: string; airedTo?: string; fromDate?: string; toDate?: string; minScore?: number; genreId?: number; page?: number };
 
 /** Popular scripted series and miniseries, filtered by first-air date (YYYY-MM-DD), minimum TMDB score (0 to 10) and genre. */
-export async function discoverShows({ airedFrom, airedTo, fromDate, toDate, minScore, genreId, page = 1 }: DiscoverFilters) {
+export async function discoverShows({ airedFrom, airedTo, fromDate, toDate, minScore, genreId, page = 1 }: DiscoverFilters, locale?: Locale) {
   const params: Record<string, string> = { sort_by: "popularity.desc", with_type: "4|2", without_genres: HIDDEN_GENRES.join(","), "vote_count.gte": "100", page: page.toString() };
   if (airedFrom !== undefined) params["air_date.gte"] = airedFrom;
   if (airedTo !== undefined) params["air_date.lte"] = airedTo;
@@ -95,13 +97,13 @@ export async function discoverShows({ airedFrom, airedTo, fromDate, toDate, minS
   if (toDate !== undefined) params["first_air_date.lte"] = toDate;
   if (minScore !== undefined) params["vote_average.gte"] = minScore.toString();
   if (genreId !== undefined) params.with_genres = genreId.toString();
-  return get<Page>("/discover/tv", 6 * HOUR, params);
+  return get<Page>("/discover/tv", 6 * HOUR, params, locale);
 }
 
 /** Acclaimed shows (TMDB score 8 or higher): the 5 most popular with episodes in the last month, then 3 from the last year that aren't already among them. */
 export async function featuredShows() {
   const daysAgo = (days: number) => new Date(Date.now() - days * 24 * HOUR * 1000).toISOString().slice(0, 10);
-  const [month, year] = await Promise.all([30, 365].map((days) => discoverShows({ airedFrom: daysAgo(days), airedTo: daysAgo(0), minScore: 8 })));
+  const [month, year] = await Promise.all([30, 365].map((days) => discoverShows({ airedFrom: daysAgo(days), airedTo: daysAgo(0), minScore: 8 }, "en")));
   const featured = month.results.filter((s) => s.backdrop_path).slice(0, 5);
   const taken = new Set(featured.map((s) => s.id));
   return [...featured, ...year.results.filter((s) => s.backdrop_path && !taken.has(s.id)).slice(0, 3)];
@@ -109,13 +111,13 @@ export async function featuredShows() {
 
 /** A show's top wide image without text on it, if it has one. */
 export async function textlessBackdrop(id: number) {
-  const { backdrops } = await get<{ backdrops: { file_path: string }[] }>(`/tv/${id.toString()}/images`, 6 * HOUR, { include_image_language: "null" });
+  const { backdrops } = await get<{ backdrops: { file_path: string }[] }>(`/tv/${id.toString()}/images`, 6 * HOUR, { include_image_language: "null" }, "en");
   return backdrops.at(0)?.file_path;
 }
 
 /** Show details with cast, crew, age ratings and streaming providers. */
-export function fetchShow(id: number) {
-  return get<TmdbShow>(`/tv/${id.toString()}`, HOUR, { append_to_response: "credits,content_ratings,watch/providers" });
+export function fetchShow(id: number, locale?: Locale) {
+  return get<TmdbShow>(`/tv/${id.toString()}`, HOUR, { append_to_response: "credits,content_ratings,watch/providers" }, locale);
 }
 
 /** Numbers of the seasons that have started airing, not counting specials. TMDB's number_of_seasons includes announced ones. */
@@ -132,8 +134,8 @@ export function airedEpisodeCount(show: TmdbShow) {
   return before + last.episode_number;
 }
 
-export function fetchSeason(showId: number, seasonNumber: number) {
-  return get<TmdbSeason>(`/tv/${showId.toString()}/season/${seasonNumber.toString()}`, HOUR);
+export function fetchSeason(showId: number, seasonNumber: number, locale?: Locale) {
+  return get<TmdbSeason>(`/tv/${showId.toString()}/season/${seasonNumber.toString()}`, HOUR, {}, locale);
 }
 
 export function imageUrl(path: string | null, width: 92 | 185 | 342 | 500 | 780 = 500) {

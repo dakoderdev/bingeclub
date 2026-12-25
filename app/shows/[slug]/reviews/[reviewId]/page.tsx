@@ -1,3 +1,4 @@
+import { getTranslations } from "@/utils/i18n/server";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Avatar from "@/components/avatar";
@@ -17,19 +18,20 @@ type PageProps = {
 };
 
 export default async function ReviewPage({ params }: PageProps) {
+  const t = await getTranslations();
   const { slug, reviewId } = await params;
 
   const [review, viewer] = await Promise.all([getReviewById(parseId(reviewId) ?? 0), getCurrentUser()]);
 
   if (!review) {
-    return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">Review not found</div>;
+    return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">{t("Review not found")}</div>;
   }
 
   const user = review.users;
   const likes = await getReviewLikes(review.id, viewer?.id ?? null);
   const show = review.shows;
 
-  const reviewDate = new Date(review.created_at).toLocaleDateString();
+  const reviewDate = new Date(review.created_at).toLocaleDateString(t.locale);
 
   return (
     <div className="min-h-dvh bg-neutral-950">
@@ -37,7 +39,7 @@ export default async function ReviewPage({ params }: PageProps) {
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
           <Link href={`/shows/${slug}`} className="flex items-center gap-2 text-white/60 hover:text-white transition-colors group">
             <ArrowLeft className="w-5 h-5 group-hover:-translate-x-0.5 transition-transform" />
-            <span className="text-sm font-medium">Back to show</span>
+            <span className="text-sm font-medium">{t("Back to show")}</span>
           </Link>
         </div>
       </header>
