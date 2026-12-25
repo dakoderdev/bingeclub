@@ -1,6 +1,6 @@
 "use client";
 import { useTranslations } from "@/utils/i18n/client";
-import { useAccount } from "@/utils/auth/client";
+import { useAccount, type Account as SignedInAccount } from "@/utils/auth/client";
 import Link from "next/link";
 import Form from "next/form";
 import { Search, X } from "lucide-react";
@@ -9,9 +9,8 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import AccountMenu from "./accountMenu";
 
-export function Account() {
+function Account({ account }: { account: SignedInAccount | null | undefined }) {
   const t = useTranslations();
-  const account = useAccount();
 
   if (account) return <AccountMenu account={account} />;
   // Not known yet: hold the space rather than offering to log in.
@@ -20,12 +19,12 @@ export function Account() {
   return (
     <ul className="flex h-10 sm:gap-1 bg-solid p-1 xs:p-2 rounded-full shadow-none sm:shadow-xs sm:shadow-gray-950/10">
       <li className="rounded-full w-fit hover:bg-black hover:text-white transition-colors">
-        <Link href="/auth/login" className="flex font-medium sm:font-normal items-center w-full h-full py-1 px-4 text-sm sm:text-[0.938rem] text-nowrap">
+        <Link href="/auth/login" className="flex font-medium sm:font-normal items-center w-full h-full py-1 px-2 sm:px-4 text-sm sm:text-[0.938rem] text-nowrap">
           {t("Log In")}
         </Link>
       </li>
       <li className="rounded-full w-fit bg-black text-white transition-all">
-        <Link href="/auth/signup" className="flex font-medium sm:font-normal items-center w-full h-full py-1 px-4 text-sm sm:text-[0.938rem] text-nowrap">
+        <Link href="/auth/signup" className="flex font-medium sm:font-normal items-center w-full h-full py-1 px-2 sm:px-4 text-sm sm:text-[0.938rem] text-nowrap">
           {t("Sign Up")}
         </Link>
       </li>
@@ -35,6 +34,7 @@ export function Account() {
 
 export default function Nav() {
   const t = useTranslations();
+  const account = useAccount();
   const pathname = usePathname();
   const [searching, setSearching] = useState(false);
   return (
@@ -45,14 +45,14 @@ export default function Nav() {
         <Logo compactOnMobile alwaysCollapsed={/^\/shows\/(?!all(\/|$))[^/]+\/?$/.test(pathname)} />
       </Link>
       <div className="flex h-10 gap-1 sm:gap-2">
-        <ul className="flex items-stretch sm:gap-1 bg-neutral-700/40 backdrop-blur-sm sm:p-1 rounded-full shadow-none sm:shadow-xs sm:shadow-gray-950/10">
+        <ul className={`${account ? "flex" : "hidden sm:flex"} items-stretch sm:gap-1 bg-neutral-700/40 backdrop-blur-sm sm:p-1 rounded-full shadow-none sm:shadow-xs sm:shadow-gray-950/10`}>
           <li className={`${pathname === "/" ? "bg-foreground text-black" : "text-white"} hidden sm:block rounded-full w-fit hover:bg-foreground target:bg-neutral-100/65 hover:text-black transition-colors`}>
             <Link className=" sm:flex font-normal items-center w-full h-full py-1 px-4 text-sm sm:text-[0.938rem]" href="/">
               {t("Home")}
             </Link>
           </li>
           <li className={`${pathname === "/shows" ? "bg-foreground text-black" : "text-white"} rounded-full w-fit hover:bg-foreground target:bg-neutral-100/65 hover:text-black transition-colors`}>
-            <Link className="flex font-medium sm:font-normal items-center w-full h-full py-1 px-4 text-sm sm:text-[0.938rem]" href="/shows">
+            <Link className="flex font-medium sm:font-normal items-center w-full h-full py-1 px-2 sm:px-4 text-sm sm:text-[0.938rem]" href="/shows">
               {t("Shows")}
             </Link>
           </li>
@@ -86,7 +86,7 @@ export default function Nav() {
           <Search size={16} aria-hidden className="shrink-0 text-white/50" />
           <input type="search" name="q" required maxLength={100} aria-label={t("Search shows")} placeholder={t("Search")} className="w-40 bg-transparent text-sm outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none sm:text-[0.938rem]" />
         </Form>
-        <Account />
+        <Account account={account} />
       </div>
     </nav>
   );
