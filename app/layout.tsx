@@ -1,4 +1,5 @@
 import { getTranslations } from "@/utils/i18n/server";
+import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
@@ -44,6 +45,7 @@ export default async function RootLayout({
           </footer>
           <ServiceWorker />
         </LocaleProvider>
+        <Analytics />
       </body>
     </html>
   );
