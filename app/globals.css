@@ -45,6 +45,30 @@ button {
   cursor: pointer;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  #account-menu {
+    opacity: 0;
+    transform: translateY(-0.5rem) scale(0.95);
+    transform-origin: top right;
+    transition: opacity 120ms ease-in, transform 120ms ease-in,
+      display 120ms allow-discrete, overlay 120ms allow-discrete;
+  }
+
+  #account-menu:popover-open {
+    opacity: 1;
+    transform: none;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+
+  @starting-style {
+    #account-menu:popover-open {
+      opacity: 0;
+      transform: translateY(-0.5rem) scale(0.95);
+    }
+  }
+}
+
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--color-accent);

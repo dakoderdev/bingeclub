@@ -110,14 +110,6 @@ export default function LogShowDialog({
     if (!open && el.open) el.close();
   }, [open]);
 
-  useEffect(() => {
-    if (!saving) return;
-    const timer = window.setTimeout(() => {
-      if (savingRef.current) setSlow(true);
-    }, SLOW_SAVE_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [saving]);
-
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     if (saving || savingRef.current || missingSeasons) return;
@@ -133,6 +125,7 @@ export default function LogShowDialog({
       liked: formState.liked,
     };
 
+    const timer = window.setTimeout(() => setSlow(true), SLOW_SAVE_DELAY_MS);
     const result = await run(() =>
       logWatch({
         showId: show.show_id,
@@ -144,7 +137,7 @@ export default function LogShowDialog({
         watchedAt: formState.remembersDate ? formState.watchedDate : null,
         seasonsWatched: formState.scope === "review" ? null : covered.map((s) => s.number),
       }),
-    );
+    ).finally(() => window.clearTimeout(timer));
 
     savingRef.current = false;
     setSaving(false);

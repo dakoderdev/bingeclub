@@ -3,7 +3,7 @@
 import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { refresh, revalidatePath } from "next/cache";
 import { database } from "../db";
-import { diaryEntries, follows, library, reviewLikes } from "../db/schema";
+import { diaryEntries, follows, library, notifications, reviewLikes } from "../db/schema";
 import { airedSeasonNumbers, fetchShow } from "../tmdb/client";
 import { ensureProfile, getCurrentUser, hasProfile } from "./db";
 import { dropOrphanRatings, hasTicked, loadSeason, tickLoadedEpisodes, tickWholeShow } from "./progress";
@@ -124,11 +124,22 @@ export async function setReviewLiked(reviewId: number, liked: boolean): Promise<
   if (!user) return { ok: false, reason: "signed-out" };
   await ensureProfile(user);
   const db = database();
-  const review = (await db.select({ id: diaryEntries.id }).from(diaryEntries).where(and(eq(diaryEntries.id, reviewId), isNotNull(diaryEntries.review))).limit(1)).at(0);
-  if (!review) return { ok: false, reason: "invalid" };
-  if (liked) await db.insert(reviewLikes).values({ userId: user.id, reviewId }).onConflictDoNothing();
-  else await db.delete(reviewLikes).where(and(eq(reviewLikes.userId, user.id), eq(reviewLikes.reviewId, reviewId)));
-  return { ok: true };
+  return db.transaction(async (tx) => {
+    const review = (await tx.select({ authorId: diaryEntries.userId }).from(diaryEntries)
+      .where(and(eq(diaryEntries.id, reviewId), isNotNull(diaryEntries.review))).for("key share")).at(0);
+    if (!review) return { ok: false, reason: "invalid" };
+
+    if (liked) {
+      const inserted = await tx.insert(reviewLikes).values({ userId: user.id, reviewId })
+        .onConflictDoNothing().returning({ reviewId: reviewLikes.reviewId });
+      if (inserted.length > 0 && review.authorId !== user.id) {
+        await tx.insert(notifications).values({ recipientId: review.authorId, actorId: user.id, reviewId });
+      }
+    } else {
+      await tx.delete(reviewLikes).where(and(eq(reviewLikes.userId, user.id), eq(reviewLikes.reviewId, reviewId)));
+    }
+    return { ok: true };
+  });
 }
 
 /** Follows or unfollows someone. Repeated clicks are idempotent. */
@@ -139,9 +150,26 @@ export async function setFollowing(userId: string, following: boolean): Promise<
   if (user.id === userId || !(await hasProfile(userId))) return { ok: false, reason: "invalid" };
   await ensureProfile(user);
   const db = database();
-  if (following) await db.insert(follows).values({ followerId: user.id, followedId: userId }).onConflictDoNothing();
-  else await db.delete(follows).where(and(eq(follows.followerId, user.id), eq(follows.followedId, userId)));
+  if (following) {
+    await db.transaction(async (tx) => {
+      const inserted = await tx.insert(follows).values({ followerId: user.id, followedId: userId })
+        .onConflictDoNothing().returning({ followedId: follows.followedId });
+      if (inserted.length > 0) {
+        await tx.insert(notifications).values({ recipientId: userId, actorId: user.id });
+      }
+    });
+  } else {
+    await db.delete(follows).where(and(eq(follows.followerId, user.id), eq(follows.followedId, userId)));
+  }
   refresh();
+  return { ok: true };
+}
+
+export async function markNotificationsRead(accountId: string): Promise<ActionResult> {
+  const user = await getCurrentUser();
+  if (!user || user.id !== accountId) return { ok: false, reason: "signed-out" };
+  await database().update(notifications).set({ readAt: new Date() })
+    .where(and(eq(notifications.recipientId, user.id), isNull(notifications.readAt)));
   return { ok: true };
 }
 

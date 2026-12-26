@@ -94,6 +94,23 @@ export const follows = pgTable("follows", {
   check("follows_not_self", sql`${t.followerId} <> ${t.followedId}`),
 ]);
 
+export const notifications = pgTable("notifications", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  recipientId: text("recipient_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
+  actorId: text("actor_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
+  // A notification without a review is a follow.
+  reviewId: integer("review_id").references(() => diaryEntries.id, { onDelete: "cascade" }),
+  // Review likes recorded before notifications have no timestamp.
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
+  readAt: timestamp("read_at", { withTimezone: true }),
+}, (t) => [
+  check("notifications_not_self", sql`${t.actorId} <> ${t.recipientId}`),
+  index("notifications_inbox").on(t.recipientId, t.createdAt.desc().nullsLast(), t.id.desc()),
+  index("notifications_unread").on(t.recipientId).where(sql`${t.readAt} is null`),
+  index("notifications_actor").on(t.actorId),
+  index("notifications_review").on(t.reviewId),
+]);
+
 export const library = pgTable(
   "library",
   {

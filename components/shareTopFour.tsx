@@ -84,6 +84,7 @@ function StoryPreview({ shows, username }: Props) {
   const [rendered, setResult] = useState<{ style: number; file: File; url: string }>();
   const result = rendered?.style === style ? rendered : undefined;
   const [error, setError] = useState(false);
+  const [shareFailed, setShareFailed] = useState(false);
   useEffect(() => {
     let active = true;
     let url = "";
@@ -97,8 +98,16 @@ function StoryPreview({ shows, username }: Props) {
 
   async function share() {
     if (!result) return;
+    setShareFailed(false);
     try { await navigator.share({ files: [result.file] }); }
-    catch (err) { if (!(err instanceof Error && err.name === "AbortError")) setError(true); }
+    catch (err) { if (!(err instanceof Error && err.name === "AbortError")) setShareFailed(true); }
+  }
+
+  function selectStyle(index: number) {
+    setStyle(index);
+    setResult(undefined);
+    setError(false);
+    setShareFailed(false);
   }
 
   return <>
@@ -109,8 +118,8 @@ function StoryPreview({ shows, username }: Props) {
       <div className="grid grid-cols-4 gap-2">
         {styles.map((name, index) => (
           <label key={name} className="relative min-w-0 cursor-pointer">
-            <input type="radio" name="story-template" value={index} checked={style === index}
-              onChange={() => setStyle(index)} className="peer sr-only" />
+            <input type="radio" name="story-template" value={index} checked={style === index} aria-label={t(name)}
+              onChange={() => selectStyle(index)} className="peer sr-only" />
             <span className="block overflow-hidden rounded-xl border border-white/15 bg-neutral-900 peer-checked:border-accent/40 peer-checked:bg-accent/10 peer-checked:text-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent">
               <span aria-hidden="true" className="block aspect-[3/2] bg-cover bg-top bg-no-repeat"
                 style={{ backgroundColor: index === 0 ? "white" : "black", backgroundImage: `url(/stories/top-${index + 1}.svg)` }} />
@@ -125,10 +134,10 @@ function StoryPreview({ shows, username }: Props) {
     </fieldset>
     {result && <>
       <div className="flex flex-wrap gap-2">
-        {navigator.canShare?.({files: [result.file]}) && <button className={control} onClick={share}>{t("Share image")}</button>}
+        {Reflect.has(navigator, "canShare") && navigator.canShare({ files: [result.file] }) && <button className={control} onClick={() => void share()}>{t("Share image")}</button>}
         <a className={control} download={result.file.name} href={result.url}>{t("Download PNG")}</a>
       </div>
-      {error && <p role="alert">{t("Sharing failed. Download the image instead.")}</p>}
+      {shareFailed && <p role="alert">{t("Sharing failed. Download the image instead.")}</p>}
     </>}
   </>;
 }

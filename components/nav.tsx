@@ -12,7 +12,7 @@ import AccountMenu from "./accountMenu";
 function Account({ account }: { account: SignedInAccount | null | undefined }) {
   const t = useTranslations();
 
-  if (account) return <AccountMenu account={account} />;
+  if (account) return <AccountMenu key={account.userId} account={account} />;
   // Not known yet: hold the space rather than offering to log in.
   if (account === undefined) return <div aria-hidden className="h-10 w-10 rounded-full bg-neutral-700/40 animate-pulse" />;
 
