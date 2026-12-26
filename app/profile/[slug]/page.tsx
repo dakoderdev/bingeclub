@@ -13,6 +13,7 @@ import ProfileTopFour from "@/components/profileTopFour";
 import PosterCard from "@/components/posterCard";
 import Poster from "@/components/poster";
 import Avatar from "@/components/avatar";
+import AvatarPicker from "@/components/avatarPicker";
 import { getProfileData } from "@/utils/data/profile";
 import { StarDisplay } from "@/components/stars";
 import type { Review } from "@/utils/data/reviews";
@@ -27,10 +28,10 @@ type ShowSummary = ShowCard;
 
 type ReviewRow = Review;
 
-function Stat({ label, value }: { label: string; value: number }) {
+function Stat({ label, value, href }: { label: string; value: number; href?: string }) {
   return (
-    <div className="flex flex-row-reverse items-baseline justify-end gap-1.5">
-      <dt className="text-sm text-white/60">{label}</dt>
+    <div className={`relative flex flex-row-reverse items-baseline justify-end gap-1.5 ${href ? "[&_dt]:hover:text-white" : ""}`}>
+      <dt className="text-sm text-white/60">{href ? <Link href={href} className="after:absolute after:inset-0">{label}</Link> : label}</dt>
       <dd className="text-lg font-semibold tabular-nums text-white/90">{value}</dd>
     </div>
   );
@@ -116,20 +117,21 @@ export default async function Page({ params }: PageProps) {
 
   const joinedDate = new Date(profile.created_at).toLocaleDateString(t.locale, { month: "long", year: "numeric", timeZone: "UTC" });
   const isOwnProfile = viewerId === slug;
+  const avatar = <Avatar src={profile.profile_picture} priority alt={t("{0} avatar", profile.username)} width={144} height={144} sizes="144px" className="size-28 shrink-0 shadow-md shadow-black/50 sm:size-36" />;
 
   return (
     <main className="min-h-dvh px-5 sm:px-10 py-8 text-white">
       <div className="mx-auto max-w-6xl flex flex-col gap-8">
         <header className="flex flex-col gap-5 border-b border-white/10 pb-8 sm:flex-row sm:items-center sm:gap-7">
-          <Avatar src={profile.profile_picture} priority alt={t("{0} avatar", profile.username)} width={144} height={144} sizes="144px" className="size-28 shrink-0 shadow-md shadow-black/50 sm:size-36" />
+          {isOwnProfile ? <AvatarPicker>{avatar}</AvatarPicker> : avatar}
           <div className="min-w-0 flex-1">
             <ProfileName username={profile.username} editable={isOwnProfile} />
             <p className="mt-1 text-sm text-white/60">{t("Member since")} {joinedDate}</p>
             <dl className="mt-4 grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-1 md:flex md:gap-x-6">
               <Stat label={t("Finished")} value={watchedShows.length} />
               <Stat label={reviewCount === 1 ? t("Review") : t("Reviews")} value={reviewCount} />
-              <Stat label={follows.followers === 1 ? t("Follower") : t("Followers")} value={follows.followers} />
-              <Stat label={t("Following")} value={follows.following} />
+              <Stat label={follows.followers === 1 ? t("Follower") : t("Followers")} value={follows.followers} href={`/profile/${slug}/followers`} />
+              <Stat label={t("Following")} value={follows.following} href={`/profile/${slug}/following`} />
             </dl>
           </div>
           {isOwnProfile ? <LogoutButton /> : <FollowButton userId={slug} following={follows.isFollowing} />}

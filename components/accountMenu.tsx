@@ -95,7 +95,7 @@ export default function AccountMenu({ account }: { account: Account }) {
     <>
       <button type="button" aria-label={t(inbox?.hasUnread ? "Account menu, unread notifications" : "Account menu")} popoverTarget="account-menu"
         onClick={() => { if (!menu.current?.matches(":popover-open")) setShowInbox(false); }} className="relative size-10 cursor-pointer">
-        <Avatar src={account.image} alt="" width={32} height={32} sizes="32px" className="w-full h-full" />
+        <Avatar src={inbox?.avatarUrl ?? account.image} alt="" width={32} height={32} sizes="32px" className="w-full h-full" />
         {inbox?.hasUnread && <span aria-hidden="true" className="absolute right-0 top-0 size-3 rounded-full border-2 border-background bg-red-500" />}
       </button>
       <div ref={menu} id="account-menu" popover="auto" onToggle={(event) => {

@@ -11,6 +11,12 @@ export const profiles = pgTable("profiles", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Uploaded profile pictures: small square JPEGs, base64. profiles.avatar_url points at them. */
+export const avatars = pgTable("avatars", {
+  userId: text("user_id").primaryKey().references(() => profiles.userId, { onDelete: "cascade" }),
+  data: text("data").notNull(),
+});
+
 export const shows = pgTable("shows", {
   tmdbId: integer("tmdb_id").primaryKey(),
   name: text("name").notNull(),

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { getTranslations } from "@/utils/i18n/server";
 import Link from "next/link";
 import Avatar from "@/components/avatar";
@@ -97,11 +98,14 @@ export default async function SignedInHome({ username, continueWatching, friends
   suggested: Suggested[];
 }) {
   const t = await getTranslations();
+  // Each language places the name, so its punctuation can wrap around it.
+  const [beforeName, afterName] = t("Welcome back, {0}").split("{0}");
+
   return (
     <div className="relative w-full bg-linear-to-b from-transparent to-background to-[12rem] pt-5 pb-16 sm:pt-4">
       <RainbowGlow animated />
-      <h1 className="px-4 pb-8 text-center text-5xl font-semibold tracking-tighter text-balance text-white/90 sm:text-6xl">
-        {t("Welcome back")}{username && <>, <strong className="gradient-text bg-clip-text font-semibold text-white/70 wrap-anywhere">{username}</strong> ;D</>}
+      <h1 className="px-4 pb-3 text-center text-4xl font-semibold tracking-tighter text-balance text-white/90 sm:text-5xl">
+        {username ? <>{beforeName}<strong className="gradient-text bg-clip-text font-semibold text-white/70 wrap-anywhere">{username}</strong>{afterName} <Image src="/emoticons/wink.png" alt=";D" width={28} height={28} className="inline-block align-[calc(0.5ex-12px)]" /></> : t("Welcome back")}
       </h1>
 
       {continueWatching.length > 0 && <ContinueLogging items={continueWatching} />}

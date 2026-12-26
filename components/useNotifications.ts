@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { NotificationInbox } from "@/utils/data/notifications";
 
+/** Fired on window after uploading a picture, so the menu shows it right away. */
+export const AVATAR_CHANGED = "avatar-changed";
+
 type Item = NotificationInbox["items"][number];
 
 function isItem(value: unknown): value is Item {
@@ -19,6 +22,7 @@ function isItem(value: unknown): value is Item {
 function isInbox(value: unknown): value is NotificationInbox {
   return typeof value === "object" && value !== null
     && "accountId" in value && typeof value.accountId === "string"
+    && "avatarUrl" in value && (value.avatarUrl === null || typeof value.avatarUrl === "string")
     && "hasUnread" in value && typeof value.hasUnread === "boolean"
     && "items" in value && Array.isArray(value.items) && value.items.every(isItem);
 }
@@ -59,10 +63,12 @@ export function useNotifications(accountId: string) {
     refreshWhileVisible();
     const interval = window.setInterval(refreshWhileVisible, 30_000);
     document.addEventListener("visibilitychange", refreshWhileVisible);
+    window.addEventListener(AVATAR_CHANGED, refreshWhileVisible);
     return () => {
       request.current?.abort();
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", refreshWhileVisible);
+      window.removeEventListener(AVATAR_CHANGED, refreshWhileVisible);
     };
   }, [refresh]);
 

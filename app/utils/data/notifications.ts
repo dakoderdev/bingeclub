@@ -7,6 +7,7 @@ export async function getNotifications(accountId: string) {
   const db = database();
   const inbox = eq(notifications.recipientId, accountId);
   const unread = db.select({ id: notifications.id }).from(notifications).where(and(inbox, isNull(notifications.readAt)));
+  const own = await db.select({ avatarUrl: profiles.avatarUrl }).from(profiles).where(eq(profiles.userId, accountId));
   const rows = await db.select({
     id: notifications.id,
     actorId: notifications.actorId,
@@ -28,6 +29,7 @@ export async function getNotifications(accountId: string) {
 
   return {
     accountId,
+    avatarUrl: own.at(0)?.avatarUrl ?? null,
     hasUnread: rows.at(0)?.hasUnread ?? false,
     items: rows.map((row) => ({
       id: row.id,
