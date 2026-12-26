@@ -58,7 +58,7 @@ export default function Nav() {
           </li>
         </ul>
         {/* Phones have no room for the field, so a button opens it over the nav. */}
-        <button type="button" onClick={() => setSearching(true)} aria-label={t("Search shows")} aria-expanded={searching} className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-700/40 text-white backdrop-blur-sm sm:hidden">
+        <button type="button" onClick={() => setSearching(true)} aria-label={t("Search shows or usernames")} aria-expanded={searching} className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-700/40 text-white backdrop-blur-sm sm:hidden">
           <Search size={18} />
         </button>
         {searching && (
@@ -76,7 +76,7 @@ export default function Nav() {
           >
             <Search size={16} aria-hidden className="shrink-0 text-white/50" />
             {/* 16px text stops iOS zooming in on focus. */}
-            <input type="search" name="q" autoFocus required maxLength={100} enterKeyHint="search" aria-label={t("Search shows")} placeholder={t("Search shows")} className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none" />
+            <input type="search" name="q" autoFocus required maxLength={100} enterKeyHint="search" aria-label={t("Search shows or usernames")} placeholder={t("Shows or usernames")} className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none" />
             <button type="button" onClick={() => setSearching(false)} aria-label={t("Close search")} className="flex h-10 w-10 shrink-0 items-center justify-center text-white/60">
               <X size={18} />
             </button>
@@ -84,7 +84,7 @@ export default function Nav() {
         )}
         <Form action="/shows/all" role="search" className="hidden h-10 items-center gap-2 rounded-full bg-neutral-700/40 px-4 text-white backdrop-blur-sm focus-within:outline-1 focus-within:outline-white/30 sm:flex">
           <Search size={16} aria-hidden className="shrink-0 text-white/50" />
-          <input type="search" name="q" required maxLength={100} aria-label={t("Search shows")} placeholder={t("Search")} className="w-40 bg-transparent text-sm outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none sm:text-[0.938rem]" />
+          <input type="search" name="q" required maxLength={100} aria-label={t("Search shows or usernames")} placeholder={t("Search")} className="w-40 bg-transparent text-sm outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none sm:text-[0.938rem]" />
         </Form>
         <Account account={account} />
       </div>

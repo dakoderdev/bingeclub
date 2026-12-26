@@ -8,6 +8,20 @@ import { ensureProfile, getCurrentUser } from "./db";
 import { getFollows } from "./follows";
 import { countUserReviews, getUserReviews } from "./reviews";
 import type { ShowCard } from "./shows";
+import { USERNAME_MAX } from "../username";
+
+export async function searchProfiles(query: string) {
+  const term = query.replace(/^@/, "").trim().toLowerCase();
+  if (!term || term.length > USERNAME_MAX) return [];
+
+  const username = sql`lower(${profiles.username})`;
+  return database()
+    .select({ userId: profiles.userId, username: profiles.username, avatarUrl: profiles.avatarUrl })
+    .from(profiles)
+    .where(sql`strpos(${username}, ${term}) > 0`)
+    .orderBy(sql`case when ${username} = ${term} then 0 when strpos(${username}, ${term}) = 1 then 1 else 2 end`, profiles.username)
+    .limit(12);
+}
 
 const card = (s: { id: number; name: string; posterPath: string | null; firstAirDate: string | null }): ShowCard => ({
   show_id: s.id,

@@ -4,15 +4,16 @@ import RainbowGlow from "@/components/rainbowGlow";
 import ShowListPreview from "@/components/showListPreview";
 import ShowRow from "@/components/showRow";
 import ShowsBrowseFilters from "@/components/showsBrowseFilters";
-import { getBrowseShows, getPopularShows } from "@/utils/data/shows";
+import { getBrowseShows, WEEKLY_POPULAR_DAYS } from "@/utils/data/shows";
 import { GENRES } from "@/utils/genres";
 
 export default async function Page() {
   const t = await getTranslations();
-  const [popularShows, genreRows] = await Promise.all([
-    getPopularShows(4),
+  const [{ shows: weeklyShows }, genreRows] = await Promise.all([
+    getBrowseShows({ popular: true, popularDays: WEEKLY_POPULAR_DAYS }),
     Promise.all(GENRES.map(async (genre) => ({ genre, shows: (await getBrowseShows({ genreId: genre.id })).shows }))),
   ]);
+  const popularShows = weeklyShows.slice(0, 5);
 
   return (
     <PosterActivityBoundary ids={[...popularShows, ...genreRows.flatMap(row => row.shows)].map(show => show.show_id)}>

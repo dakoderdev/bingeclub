@@ -6,10 +6,13 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import Pagination from "@/components/pagination";
 import { POSTER_GRID, PosterGridSkeleton } from "@/components/skeleton";
-import { getBrowseShows } from "@/utils/data/shows";
+import { getBrowseShows, WEEKLY_POPULAR_DAYS } from "@/utils/data/shows";
 import { BROWSABLE_GENRES } from "@/utils/genres";
 import PosterCard from "@/components/posterCard";
 import Poster from "@/components/poster";
+import Avatar from "@/components/avatar";
+import ShowsBrowseFilters from "@/components/showsBrowseFilters";
+import { searchProfiles } from "@/utils/data/profile";
 
 /** The title, split into its gradient part and the plain words after it. */
 type Heading = { main: string; detail: string };
@@ -18,7 +21,7 @@ type PageProps = {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
 
-const POPULAR_DAYS: Partial<Record<string, number>> = { "this-week": 7, "this-month": 30, "this-year": 365 };
+const POPULAR_DAYS: Partial<Record<string, number>> = { "this-week": WEEKLY_POPULAR_DAYS, "this-month": 30, "this-year": 365 };
 
 function readFilters(params: Record<string, string | string[] | undefined>) {
   const get = (key: string) => {
@@ -36,12 +39,12 @@ function readFilters(params: Record<string, string | string[] | undefined>) {
     popular,
     genre,
     filters: {
-      q: get("q")?.trim() || null,
+      q: get("q")?.trim().slice(0, 100) || null,
       decade: number("year"),
       minStars: number("rating"),
       genreId: genre?.id ?? null,
       isNew: get("new") === "this-year",
-      since: days ? new Date(Date.now() - days * 24 * 60 * 60 * 1000) : null,
+      popularDays: days ?? null,
       popular: popular !== null,
       page: Math.min(Math.max(Math.trunc(number("page") ?? 1), 1), 500),
     },
@@ -62,6 +65,31 @@ async function describe({ popular, genre, filters }: ReturnType<typeof readFilte
   if (decade !== null || minStars !== null) return { main: t("Popular shows"), detail: join(decadeText, ratingText) };
   if (popular === "all-time") return { main: t("Popular shows"), detail: t("of all time") };
   return { main: t("Popular shows"), detail: popular && Object.hasOwn(POPULAR_DAYS, popular) ? t(popular.replaceAll("-", " ")) : "" };
+}
+
+async function ProfileResults({ query }: { query: string }) {
+  const [t, matches] = await Promise.all([getTranslations(), searchProfiles(query)]);
+  if (matches.length === 0 && !query.startsWith("@")) return null;
+
+  return (
+    <section aria-label={t("Profiles")} className="flex flex-col gap-3">
+      <h2 className="text-xl font-semibold">{t("Profiles")}</h2>
+      {matches.length === 0 ? (
+        <p className="text-white/60">{t("No profiles found.")}</p>
+      ) : (
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {matches.map(({ userId, username, avatarUrl }) => (
+            <li key={userId} className="min-w-0">
+              <Link href={`/profile/${encodeURIComponent(userId)}`} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 hover:bg-white/10">
+                <Avatar src={avatarUrl} alt="" width={36} height={36} className="size-9 shrink-0" />
+                <span className="truncate font-medium">@{username}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 async function Results({ params, selection }: { params: Awaited<PageProps["searchParams"]>; selection: ReturnType<typeof readFilters> }) {
@@ -105,6 +133,15 @@ export default async function Page({ searchParams }: PageProps) {
   const params = await searchParams;
   const selection = readFilters(params);
   const heading = await describe(selection);
+  const { q, decade, minStars, isNew } = selection.filters;
+  const initialFilters = {
+    q: q ?? "",
+    year: decade?.toString(),
+    rating: minStars?.toString(),
+    genre: selection.genre?.slug,
+    popular: selection.popular ?? "",
+    isNew,
+  };
 
   return (
     <section className="flex justify-center items-center gap-4 w-full py-4 sm:px-12 md:px-17">
@@ -113,13 +150,27 @@ export default async function Page({ searchParams }: PageProps) {
           <ArrowLeft size={16} aria-hidden />
           {t("Back to shows")}
         </Link>
-        <h2 className="text-6xl tracking-tighter text-foreground/90 font-semibold">
-          <strong className="gradient-text bg-clip-text text-white/70 font-semibold">{heading.main}</strong> {heading.detail}
-        </h2>
-        {/* A new key for every search or page shows the skeleton again instead of the old results. */}
-        <Suspense key={JSON.stringify(params)} fallback={<PosterGridSkeleton />}>
-          <Results params={params} selection={selection} />
-        </Suspense>
+        <h1 className="break-words text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          {q ? (
+            <><span className="font-medium text-foreground/65">{heading.main}</span> {heading.detail}</>
+          ) : (
+            <>{heading.main} <span className="text-foreground/75">{heading.detail}</span></>
+          )}
+        </h1>
+        <ShowsBrowseFilters key={JSON.stringify(initialFilters)} initial={initialFilters} compact />
+        {q && (
+          <Suspense key={q} fallback={null}>
+            <ProfileResults query={q} />
+          </Suspense>
+        )}
+        {!q?.startsWith("@") && (
+          <>
+            {q && <h2 className="text-xl font-semibold">{t("Shows")}</h2>}
+            <Suspense key={JSON.stringify(params)} fallback={<PosterGridSkeleton />}>
+              <Results params={params} selection={selection} />
+            </Suspense>
+          </>
+        )}
       </div>
     </section>
   );

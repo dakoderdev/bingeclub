@@ -15,6 +15,7 @@ export type TmdbShowSummary = {
   backdrop_path?: string | null;
   first_air_date?: string;
   genre_ids?: number[];
+  vote_average?: number;
 };
 
 export type TmdbSeasonSummary = { id: number; name: string; season_number: number; episode_count: number; air_date: string | null };

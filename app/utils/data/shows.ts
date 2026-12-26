@@ -31,7 +31,7 @@ export const getPopularShows = cache(async (limit: number, since: Date | null = 
     .innerJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
     .where(since ? gte(diaryEntries.createdAt, since) : undefined)
     .groupBy(shows.tmdbId)
-    .orderBy(desc(countDistinct(diaryEntries.userId)))
+    .orderBy(desc(countDistinct(diaryEntries.userId)), shows.tmdbId)
     .limit(limit);
 
   const result: ShowCard[] = logged.map((s) => ({ show_id: s.id, name: s.name, img_vertical: imageUrl(s.posterPath), release_year: year(s.firstAirDate) }));
@@ -51,8 +51,8 @@ export type BrowseFilters = {
   /** Only shows that first aired in the past year. */
   isNew?: boolean;
   popular?: boolean;
-  /** Counts popularity from this date. */
-  since?: Date | null;
+  /** Counts popularity over the past number of days. */
+  popularDays?: number | null;
   page?: number;
   perPage?: 20 | 40;
 };
@@ -67,14 +67,16 @@ async function searchAll(query: string) {
   const first = await searchShows(query);
   const others = Math.max(Math.min(first.total_pages, SEARCH_PAGES) - 1, 0);
   const rest = await Promise.all(Array.from({ length: others }, (_, i) => searchShows(query, i + 2)));
-  const unique = new Map([first, ...rest].flatMap((p) => p.results).map((s) => [s.id, fromTmdb(s)]));
+  const unique = new Map([first, ...rest].flatMap((p) => p.results).map((s) => [s.id, s]));
   return [...unique.values()];
 }
 
 const YEAR = 365 * 24 * 60 * 60 * 1000;
 
 /** Shows for the browse page and the rows that link to it: a search, a filtered list, or the most popular. */
-export async function getBrowseShows({ q = null, decade = null, minStars = null, genreId = null, isNew = false, popular = false, since = null, page = 1, perPage = 20 }: BrowseFilters) {
+export const WEEKLY_POPULAR_DAYS = 7;
+
+export async function getBrowseShows({ q = null, decade = null, minStars = null, genreId = null, isNew = false, popular = false, popularDays = null, page = 1, perPage = 20 }: BrowseFilters) {
   const inDecade = (s: ShowCard) => decade === null || (s.release_year !== null && s.release_year >= decade && s.release_year < decade + 10);
   // TMDB pages hold 20 shows, so a page of 40 joins two of them.
   const perRequest = perPage / 20;
@@ -86,16 +88,30 @@ export async function getBrowseShows({ q = null, decade = null, minStars = null,
     return { shows: [...unique.values()], totalPages: Math.ceil(Math.min(pages[0].total_pages, MAX_PAGE) / perRequest) };
   };
   if (q) {
-    const found = (await searchAll(q.slice(0, 100))).filter(inDecade);
+    const recentStart = new Date(Date.now() - YEAR).toISOString().slice(0, 10);
+    const found = (await searchAll(q.slice(0, 100)))
+      .filter((show) =>
+        (genreId === null || show.genre_ids?.includes(genreId)) &&
+        (minStars === null || (show.vote_average ?? 0) >= minStars * 2) &&
+        (!isNew || (show.first_air_date ?? "") >= recentStart),
+      )
+      .map(fromTmdb)
+      .filter(inDecade);
     const totalPages = Math.ceil(found.length / perPage);
     return { shows: found.slice((page - 1) * perPage, page * perPage), totalPages };
   }
   const unfiltered = decade === null && minStars === null && genreId === null && !isNew;
-  if (popular && unfiltered) return { shows: await getPopularShows(40, since, since ? "trending" : "all-time"), totalPages: 1 };
+  if (popular && unfiltered) {
+    const since = popularDays === null ? null : new Date(Date.now() - popularDays * 24 * 60 * 60 * 1000);
+    return { shows: await getPopularShows(40, since, since ? "trending" : "all-time"), totalPages: 1 };
+  }
   const decadeStart = decade === null ? undefined : `${decade.toString()}-01-01`;
+  const decadeEnd = decade === null ? undefined : `${(decade + 9).toString()}-12-31`;
+  const recentStart = new Date(Date.now() - YEAR).toISOString().slice(0, 10);
+  if (isNew && decadeEnd && decadeEnd < recentStart) return { shows: [], totalPages: 0 };
   const discover = {
-    fromDate: isNew ? new Date(Date.now() - YEAR).toISOString().slice(0, 10) : decadeStart,
-    toDate: decade === null ? undefined : `${(decade + 9).toString()}-12-31`,
+    fromDate: isNew && (!decadeStart || decadeStart < recentStart) ? recentStart : decadeStart,
+    toDate: decadeEnd,
     minScore: minStars === null ? undefined : minStars * 2,
     genreId: genreId ?? undefined,
   };
