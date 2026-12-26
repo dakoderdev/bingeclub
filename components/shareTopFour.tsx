@@ -19,14 +19,15 @@ async function loadImage(src: string) {
 
 async function renderStory({ shows, username }: Props, style: number) {
   const [overlay, posters] = await Promise.all([
-    loadImage(`/stories/top-${style + 1}.svg`),
+    loadImage(`/stories/top-${style + 1}.png`),
     Promise.all(shows.map(show => show?.img_vertical ? loadImage(show.img_vertical).catch(() => null) : null)),
   ]);
   const canvas = document.createElement("canvas");
-  canvas.width = 1080;
-  canvas.height = 1920;
+  canvas.width = 2160;
+  canvas.height = 3840;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
+  ctx.scale(2, 2);
   ctx.fillStyle = style === 0 ? "white" : "black";
   ctx.fillRect(0, 0, 1080, 1920);
   const positions = style === 0 ? [[124,379],[592,491],[111,1066],[592,1141]] : [[162,617],[604,617],[162,1180],[604,1180]];
@@ -53,7 +54,7 @@ async function renderStory({ shows, username }: Props, style: number) {
     }
     ctx.restore();
   });
-  ctx.drawImage(overlay, 0, 0);
+  ctx.drawImage(overlay, 0, 0, 1080, 1920);
   ctx.fillStyle = style === 0 ? "black" : "white";
   ctx.font = "bold 42px sans-serif";
   ctx.fillText(`@${username}`, 74, 1843, 610);
@@ -61,7 +62,17 @@ async function renderStory({ shows, username }: Props, style: number) {
   ctx.font = "500 28px sans-serif";
   ctx.globalAlpha = 0.75;
   ctx.fillText("@_thebingeclub", 1024, 1780);
-  return new Promise<File>((resolve, reject) => canvas.toBlob(blob => {
+  const output = document.createElement("canvas");
+  output.width = 1080;
+  output.height = 1920;
+  const finalCtx = output.getContext("2d", { alpha: false });
+  if (!finalCtx) throw new Error("Canvas unavailable");
+  finalCtx.imageSmoothingEnabled = true;
+  finalCtx.imageSmoothingQuality = "high";
+  finalCtx.drawImage(canvas, 0, 0, output.width, output.height);
+  canvas.width = canvas.height = 0;
+  // Preview, download and native share all use this single PNG.
+  return new Promise<File>((resolve, reject) => output.toBlob(blob => {
     if (blob) resolve(new File([blob], "bingeclub-top-4.png", { type: "image/png" }));
     else reject(new Error("PNG unavailable"));
   }, "image/png"));
