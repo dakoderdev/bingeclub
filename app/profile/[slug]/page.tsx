@@ -138,7 +138,7 @@ export default async function Page({ params }: PageProps) {
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_22rem] gap-8 items-start">
           <PosterActivityBoundary ids={[...topShows, ...watchedShows, ...watchingShows, ...savedShows, ...likedShows].flatMap(show => show ? [show.show_id] : [])}>
             <div className="flex flex-col gap-8 min-w-0">
-              <ProfileTopFour shows={topShows} editable={isOwnProfile}>
+              <ProfileTopFour username={profile.username} shows={topShows} editable={isOwnProfile}>
                 {topShows.some(Boolean) && (
                   <div className="grid grid-cols-2 gap-3 pt-4 min-[480px]:grid-cols-4">
                     {topShows.map((show, index) => show ? (

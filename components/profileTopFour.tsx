@@ -7,13 +7,14 @@ import { saveTopShows, searchTopShows } from "@/utils/data/topShows";
 import { run, type FailReason } from "@/utils/data/run";
 import type { ShowCard } from "@/utils/data/shows";
 import ActionError from "./actionError";
+import ShareTopFour from "./shareTopFour";
 import Poster from "./poster";
 
 const control = "inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 px-3 text-sm text-white/80 hover:border-white/30 hover:text-white disabled:opacity-40";
 const iconControl = "inline-flex size-8 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-30";
 const posterFrame = "relative aspect-2/3 overflow-hidden rounded-xl before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-[inherit] before:ring-2 before:ring-inset before:ring-white/10";
 
-export default function ProfileTopFour({ shows, editable, children }: { shows: (ShowCard | null)[]; editable: boolean; children: ReactNode }) {
+export default function ProfileTopFour({ shows, username, editable, children }: { username: string; shows: (ShowCard | null)[]; editable: boolean; children: ReactNode }) {
   const t = useTranslations();
   const [draft, setDraft] = useState<(ShowCard | null)[] | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
@@ -84,7 +85,10 @@ export default function ProfileTopFour({ shows, editable, children }: { shows: (
     <section className="min-w-0">
       <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
         <h2 className="text-2xl font-medium text-white/85">{t("Top 4")}</h2>
-        {editable && !draft && <button type="button" onClick={start} className={control}>{hasShows ? t("Edit Top 4") : t("Choose shows")}</button>}
+        <div className="flex flex-wrap justify-end gap-2">
+          {hasShows && !draft && <ShareTopFour triggerClassName={control} shows={shows} username={username} />}
+          {editable && !draft && <button type="button" onClick={start} className={control}>{hasShows ? t("Edit Top 4") : t("Choose shows")}</button>}
+        </div>
       </div>
       {draft ? (
         <div className="space-y-4 py-4">
