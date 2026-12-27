@@ -128,6 +128,12 @@ export const library = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.showId] })],
 );
 
+/** The show whose image tops someone's profile. No row means no banner. */
+export const profileBanners = pgTable("profile_banners", {
+  userId: text("user_id").primaryKey().references(() => profiles.userId, { onDelete: "cascade" }),
+  showId: integer("show_id").notNull().references(() => shows.tmdbId, { onDelete: "cascade" }),
+});
+
 export const profileTopShows = pgTable("profile_top_shows", {
   userId: text("user_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
   showId: integer("show_id").notNull().references(() => shows.tmdbId, { onDelete: "cascade" }),

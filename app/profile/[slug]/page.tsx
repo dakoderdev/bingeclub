@@ -1,105 +1,82 @@
 import { getTranslations } from "@/utils/i18n/server";
-import PosterActivityBoundary from "@/components/posterActivityBoundary";
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { EyeIcon } from "@/components/watchButton";
-import { CommentIcon, LikeIcon, SaveIcon } from "@/components/icons";
+import BannerPicker from "@/components/bannerPicker";
+import TestCard from "@/components/testCard";
+import PosterActivityBoundary from "@/components/posterActivityBoundary";
 import FollowButton from "@/components/followButton";
 import LogoutButton from "@/components/logOutButton";
-import ProgressRing from "@/components/progressRing";
 import ProfileName from "@/components/profileName";
-import ProfileShelfScroller from "@/components/profileShelfScroller";
+import ProfileReview from "@/components/profileReview";
+import { DiaryPreview, PosterStrip, RatingsChart, SideSection } from "@/components/profileSidebar";
 import ProfileTopFour from "@/components/profileTopFour";
 import PosterCard from "@/components/posterCard";
 import Poster from "@/components/poster";
 import Avatar from "@/components/avatar";
 import AvatarPicker from "@/components/avatarPicker";
-import { getProfileData } from "@/utils/data/profile";
+import { PROFILE_COLUMN, PROFILE_GUTTER } from "@/components/rowGutter";
+import ShowRow from "@/components/showRow";
 import { StarDisplay } from "@/components/stars";
-import type { Review } from "@/utils/data/reviews";
-import SpoilerText from "@/components/spoilerText";
+import { getUserDiary } from "@/utils/data/diary";
 import type { ShowCard } from "@/utils/data/shows";
+import { getProfileData, getProfileHeader, type WatchingShow } from "@/utils/data/profile";
+
+/** Two rows of four. */
+const GRID_PREVIEW = 8;
+const POSTERS = "grid grid-cols-2 gap-x-2 gap-y-4 min-[480px]:grid-cols-4 sm:gap-x-3";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
-type ShowSummary = ShowCard;
-
-type ReviewRow = Review;
-
 function Stat({ label, value, href }: { label: string; value: number; href?: string }) {
   return (
-    <div className={`relative flex flex-row-reverse items-baseline justify-end gap-1.5 ${href ? "[&_dt]:hover:text-white" : ""}`}>
-      <dt className="text-sm text-white/60">{href ? <Link href={href} className="after:absolute after:inset-0">{label}</Link> : label}</dt>
-      <dd className="text-lg font-semibold tabular-nums text-white/90">{value}</dd>
+    <div className="group relative flex flex-col-reverse items-center sm:flex-row-reverse sm:items-baseline sm:justify-end sm:gap-1.5">
+      <dt className="text-xs sm:text-sm text-white/60 underline-offset-4 has-[a]:group-hover:text-white has-[a]:group-hover:underline">{href === undefined ? label : <Link href={href} className="after:absolute after:inset-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{label}</Link>}</dt>
+      <dd className="text-lg font-medium tabular-nums text-white/90">{value}</dd>
     </div>
   );
 }
 
-function SectionHeading({ title, count, icon }: { title: string; count: number; icon: React.ReactNode }) {
+/** The line under a heading that has nothing to list. */
+function Nothing({ children }: { children: ReactNode }) {
+  return <p className="text-sm text-white/55">{children}</p>;
+}
+
+function ShowPoster({ show }: { show: ShowCard }) {
   return (
-    <div className="flex items-center gap-2.5 border-b border-white/10 pb-3">
-      <span className="text-accent/90">{icon}</span>
-      <h2 className="text-2xl font-medium text-white/85">{title}</h2>
-      <span className="ml-auto text-sm text-white/60">{count}</span>
-    </div>
+    <PosterCard show={show} className="relative block aspect-2/3 overflow-hidden rounded-xl before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-xl before:ring-2 before:ring-inset before:ring-white/10 before:transition-shadow hover:before:ring-white/20">
+      <Poster src={show.img_vertical} name={show.name} fill sizes="(min-width: 1024px) 200px, (min-width: 480px) 25vw, 50vw" className="object-cover" />
+    </PosterCard>
   );
 }
 
-function ShowPoster({ show, className = "w-28 shrink-0 sm:w-32", sizes = "(min-width: 640px) 128px, 112px" }: { show: ShowSummary; className?: string; sizes?: string }) {
+/** Shows as a grid in the main column, each with a line under its poster, or `empty` when there are none. */
+async function ShowGrid<T extends ShowCard>({ id, title, shows, empty, caption }: { id: string; title: string; shows: T[]; empty: string; caption: (show: T) => ReactNode }) {
+  const t = await getTranslations();
+  const items = (some: T[]) => some.map((show) => <li key={show.show_id} className="min-w-0"><ShowPoster show={show} /><div className="mt-2 min-h-4 text-sm">{caption(show)}</div></li>);
   return (
-    <div className={`group ${className}`}>
-      <PosterCard show={show} className="relative aspect-2/3 overflow-hidden rounded-xl shadow-sm shadow-black/50 before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-xl before:ring-2 before:ring-inset before:ring-white/10">
-        <Poster src={show.img_vertical} name={show.name} fill sizes={sizes} className="object-cover transition-transform duration-300 group-hover:scale-105" />
-      </PosterCard>
-      <Link href={`/shows/${show.show_id}`} className="block text-sm text-white/70 mt-2 truncate group-hover:text-white transition-colors">{show.name}</Link>
-    </div>
-  );
-}
-
-function ShowShelf({ title, icon, shows, emptyText }: { title: string; icon: React.ReactNode; shows: ShowSummary[]; emptyText: string }) {
-  return (
-    <section className="min-w-0">
-      <SectionHeading title={title} count={shows.length} icon={icon} />
-      {shows.length > 0 ? (
-        <ProfileShelfScroller title={title}>
-          {shows.map((show) => (
-            <ShowPoster key={show.show_id} show={show} />
-          ))}
-        </ProfileShelfScroller>
-      ) : (
-        <div className="text-white/45 text-sm py-6">{emptyText}</div>
+    <section id={id} aria-labelledby={`${id}-title`} className="min-w-0 scroll-mt-20">
+      <div className="flex items-baseline gap-4 pb-3">
+        <h2 id={`${id}-title`} className="text-2xl font-semibold tracking-tight text-foreground/90 sm:text-3xl">{title}</h2>
+        <span className="text-sm tabular-nums text-white/55">{shows.length > 0 && shows.length}</span>
+      </div>
+      {shows.length === 0 ? <Nothing>{empty}</Nothing> : <ul className={POSTERS}>{items(shows.slice(0, GRID_PREVIEW))}</ul>}
+      {shows.length > GRID_PREVIEW && (
+        <details className="mt-4">
+          <summary className="w-fit cursor-pointer text-sm text-white/60 hover:text-white">{t("{0} more", shows.length - GRID_PREVIEW)}</summary>
+          <ul className={`mt-4 ${POSTERS}`}>{items(shows.slice(GRID_PREVIEW))}</ul>
+        </details>
       )}
     </section>
-  );
-}
-
-async function ReviewCard({ review }: { review: ReviewRow }) {
-  const t = await getTranslations();
-  const show = review.shows;
-
-  return (
-    <article className="relative border border-white/10 bg-neutral-900/35 hover:bg-neutral-900/55 rounded-2xl p-4 transition-colors flex items-start gap-4">
-      <Link href={`/shows/${show.show_id}/reviews/${review.id}`} aria-label={t("Read review of {0}", show.name)} className="absolute inset-0 z-1 rounded-2xl" />
-      <div className="relative aspect-2/3 w-14 shrink-0 overflow-hidden rounded-lg bg-neutral-800 before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-lg before:ring-2 before:ring-inset before:ring-white/10">
-        {show.img_vertical ? <Image src={show.img_vertical} alt={show.name} fill sizes="56px" className="object-cover" /> : null}
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-          <h3 className="font-medium text-white/85 truncate">{show.name}</h3>
-          <StarDisplay rating={review.rating} starClassName="w-4 h-4" />
-        </div>
-        <SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="wrap-anywhere min-w-0 text-sm text-white/60 line-clamp-3" />
-      </div>
-    </article>
   );
 }
 
 export async function generateMetadata({ params }: PageProps) {
   const t = await getTranslations();
   const { slug } = await params;
-  const { profile } = await getProfileData(slug);
+  const { profile } = await getProfileHeader(slug);
 
   return {
     title: profile?.username ? t("{0}'s Profile", profile.username) : t("Profile"),
@@ -109,7 +86,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function Page({ params }: PageProps) {
   const t = await getTranslations();
   const { slug } = await params;
-  const { viewerId, profile, watched: watchedShows, watching: watchingShows, saved: savedShows, liked: likedShows, reviews, reviewCount, follows, topShows } = await getProfileData(slug);
+  const { viewerId, profile, watched: watchedShows, watching, saved: savedShows, liked: likedShows, reviews, reviewCount, follows, topShows, episodeCount, ratings, banner } = await getProfileData(slug);
 
   if (!profile) {
     return <div className="min-h-dvh grid place-items-center text-white/70">{t("Profile not found")}</div>;
@@ -117,59 +94,118 @@ export default async function Page({ params }: PageProps) {
 
   const joinedDate = new Date(profile.created_at).toLocaleDateString(t.locale, { month: "long", year: "numeric", timeZone: "UTC" });
   const isOwnProfile = viewerId === slug;
-  const avatar = <Avatar src={profile.profile_picture} priority alt={t("{0} avatar", profile.username)} width={144} height={144} sizes="144px" className="size-28 shrink-0 shadow-md shadow-black/50 sm:size-36" />;
+  const avatar = <Avatar src={profile.profile_picture} priority alt={t("{0} avatar", profile.username)} width={112} height={112} sizes="112px" className="size-24 shrink-0 sm:size-28" />;
+  const diary = isOwnProfile ? await getUserDiary(viewerId) : [];
+
+  // Every section shows, even with nothing in it yet; only another person's empty Top 4 is left out. The main column should
+  // hold two sections of posters, so the finished and then the liked shows move up from the rows below to fill it.
+  const hasTopFour = topShows.some(Boolean);
+  const upper = Number(hasTopFour || isOwnProfile) + Number(watching.length > 0);
+  const finishedInGrid = upper < 2 && watchedShows.length > 0;
+  const likedInGrid = upper + Number(finishedInGrid) < 2 && likedShows.length > 0;
+  const blank = watching.length + watchedShows.length + likedShows.length + savedShows.length + reviews.length + ratings.size + diary.length === 0;
+  const own = [...topShows, ...watching, ...watchedShows, ...likedShows].filter((show) => show !== null);
+  const bannerSuggestions = [...new Map(own.map((show) => [show.show_id, show])).values()].slice(0, 20);
+  const bannerImage = banner?.image ?? null;
+  // Your own profile keeps a place for a banner before there is one.
+  const hasBanner = bannerImage !== null || isOwnProfile;
+
+  const topFour = (
+    <ProfileTopFour username={profile.username} shows={topShows} editable={isOwnProfile}>
+      <div className={POSTERS}>
+        {topShows.map((show, index) => show ? <ShowPoster key={show.show_id} show={show} /> : <div key={`empty-${index.toString()}`} aria-hidden="true" />)}
+      </div>
+    </ProfileTopFour>
+  );
+  const stars = (show: ShowCard) => {
+    const rating = ratings.get(show.show_id);
+    return rating !== undefined && <StarDisplay rating={rating} starClassName="size-4" />;
+  };
+  const progress = (show: WatchingShow) => (
+    <p className="flex flex-wrap justify-between gap-x-2 tabular-nums text-white/55">
+      {show.at && <span className="text-white/85">{t("S{0}", show.at.season)} E{show.at.episode}</span>}
+      {show.aired > 0 && <span>{t("{0} of {1}", show.ticked, show.aired)}</span>}
+    </p>
+  );
 
   return (
-    <main className="min-h-dvh px-5 sm:px-10 py-8 text-white">
-      <div className="mx-auto max-w-6xl flex flex-col gap-8">
-        <header className="flex flex-col gap-5 border-b border-white/10 pb-8 sm:flex-row sm:items-center sm:gap-7">
-          {isOwnProfile ? <AvatarPicker>{avatar}</AvatarPicker> : avatar}
-          <div className="min-w-0 flex-1">
-            <ProfileName username={profile.username} editable={isOwnProfile} />
-            <p className="mt-1 text-sm text-white/60">{t("Member since")} {joinedDate}</p>
-            <dl className="mt-4 grid w-fit grid-cols-[auto_auto] gap-x-8 gap-y-1 md:flex md:gap-x-6">
-              <Stat label={t("Finished")} value={watchedShows.length} />
-              <Stat label={reviewCount === 1 ? t("Review") : t("Reviews")} value={reviewCount} />
-              <Stat label={follows.followers === 1 ? t("Follower") : t("Followers")} value={follows.followers} href={`/profile/${slug}/followers`} />
-              <Stat label={t("Following")} value={follows.following} href={`/profile/${slug}/following`} />
-            </dl>
+    <main className={`flex min-h-dvh flex-col gap-6 pt-6 pb-16 text-white sm:gap-8 sm:pt-8 ${PROFILE_COLUMN}`}>
+      {hasBanner && (
+        <div className={PROFILE_GUTTER}>
+          <div className={`relative overflow-hidden rounded-xl ${bannerImage === null ? "h-28 border-2 border-dashed border-white/10 sm:h-36" : "h-36 bg-neutral-900 after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:ring-2 after:ring-inset after:ring-white/10 sm:h-64"}`}>
+            {bannerImage !== null && <Image src={bannerImage} alt="" fill priority sizes="(min-width: 1288px) 1152px, 100vw" className="object-cover object-[50%_25%]" />}
+            {isOwnProfile && <BannerPicker current={banner?.showId ?? null} suggestions={bannerSuggestions} />}
           </div>
-          {isOwnProfile ? <LogoutButton /> : <FollowButton userId={slug} following={follows.isFollowing} />}
-        </header>
-
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_22rem] gap-8 items-start">
-          <PosterActivityBoundary ids={[...topShows, ...watchedShows, ...watchingShows, ...savedShows, ...likedShows].flatMap(show => show ? [show.show_id] : [])}>
-            <div className="flex flex-col gap-8 min-w-0">
-              <ProfileTopFour username={profile.username} shows={topShows} editable={isOwnProfile}>
-                {topShows.some(Boolean) && (
-                  <div className="grid grid-cols-2 gap-3 pt-4 min-[480px]:grid-cols-4">
-                    {topShows.map((show, index) => show ? (
-                      <ShowPoster key={show.show_id} show={show} className="min-w-0" sizes="(min-width: 1024px) 200px, (min-width: 480px) 25vw, 50vw" />
-                    ) : <div key={`empty-${index}`} aria-hidden="true" />)}
-                  </div>
-                )}
-              </ProfileTopFour>
-              <ShowShelf title={t("Watching")} icon={<ProgressRing value={0.65} width={22} height={22} />} shows={watchingShows} emptyText={t("Nothing in progress.")} />
-              <ShowShelf title={t("Finished")} icon={<EyeIcon size={22} />} shows={watchedShows} emptyText={t("No finished shows yet.")} />
-              <ShowShelf title={t("Saved")} icon={<SaveIcon size={22} />} shows={savedShows} emptyText={t("No saved shows yet.")} />
-              <ShowShelf title={t("Liked")} icon={<LikeIcon size={22} />} shows={likedShows} emptyText={t("No liked shows yet.")} />
-            </div>
-          </PosterActivityBoundary>
-
-          <aside className="lg:sticky lg:top-4">
-            <SectionHeading title={t("Recent Reviews")} count={reviewCount} icon={<CommentIcon size={22} />} />
-            {reviews.length > 0 ? (
-              <div className="flex flex-col gap-3 pt-4">
-                {reviews.map((review) => (
-                  <ReviewCard key={review.id} review={review} />
-                ))}
-              </div>
-            ) : (
-              <div className="text-white/45 text-sm py-6">{t("No reviews yet.")}</div>
-            )}
-          </aside>
         </div>
-      </div>
+      )}
+      <header className={`flex flex-col items-start sm:flex-row sm:gap-6 ${hasBanner ? "gap-3 sm:items-start" : "gap-4"} ${PROFILE_GUTTER}`}>
+        {/* Over a banner, the avatar sits across its bottom edge. */}
+        <div className={hasBanner ? "relative z-10 -mt-18 ml-3 w-fit rounded-full bg-background ring-4 ring-background sm:-mt-20 sm:ml-6" : ""}>{isOwnProfile ? <AvatarPicker>{avatar}</AvatarPicker> : avatar}</div>
+        <div className="w-full min-w-0 sm:flex-1">
+          <ProfileName username={profile.username} editable={isOwnProfile} />
+          <p className="mt-1 text-sm text-white/60">{t("Member since")} {joinedDate}</p>
+          <dl className="mt-5 flex justify-between gap-x-1 sm:mt-3 sm:flex-wrap sm:justify-start sm:gap-x-6 sm:gap-y-1">
+            <Stat label={episodeCount === 1 ? t("Episode") : t("Episodes")} value={episodeCount} href={watching.length > 0 ? "#watching" : undefined} />
+            <Stat label={t("Finished")} value={watchedShows.length} href={watchedShows.length > 0 ? "#finished" : undefined} />
+            <Stat label={reviewCount === 1 ? t("Review") : t("Reviews")} value={reviewCount} href={`/profile/${slug}/reviews`} />
+            <Stat label={follows.followers === 1 ? t("Follower") : t("Followers")} value={follows.followers} href={`/profile/${slug}/followers`} />
+            <Stat label={t("Following")} value={follows.following} href={`/profile/${slug}/following`} />
+          </dl>
+        </div>
+        {isOwnProfile ? (
+          <div className="mt-2 flex w-full items-start gap-2 sm:mt-0 sm:w-auto">
+            <Link href={`/profile/${slug}/diary`} className="min-w-26 rounded-full max-sm:flex-1 border border-transparent bg-solid px-5 py-2 text-center text-sm font-medium text-black transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{t("Diary")}</Link>
+            <LogoutButton />
+          </div>
+        ) : <FollowButton wide userId={slug} following={follows.isFollowing} />}
+      </header>
+
+      <PosterActivityBoundary ids={[...topShows, ...watching, ...watchedShows, ...likedShows].flatMap(show => show ? [show.show_id] : [])}>
+        {blank ? (
+          <div className={`flex flex-col gap-10 py-5 ${PROFILE_GUTTER}`}>
+            {hasTopFour && topFour}
+            <TestCard>
+              {isOwnProfile
+                ? <>{t("Log a show and it turns up here.")} <Link href="/shows" className="text-accent underline-offset-4 hover:underline">[{t("Shows")}]</Link></>
+                : t("{0} hasn't logged anything yet.", profile.username)}
+            </TestCard>
+            {isOwnProfile && !hasTopFour && topFour}
+          </div>
+        ) : (
+          <>
+            <div className={`grid items-start gap-x-8 gap-y-10 py-5 lg:grid-cols-[minmax(0,1fr)_22rem] ${PROFILE_GUTTER}`}>
+              <div className="flex min-w-0 flex-col gap-10">
+                {topFour}
+                <ShowGrid id="watching" title={t("Watching")} shows={watching} empty={t("Nothing in progress.")} caption={progress} />
+                {finishedInGrid && <ShowGrid id="finished" title={t("Finished")} shows={watchedShows} empty="" caption={stars} />}
+                {likedInGrid && <ShowGrid id="liked" title={t("Liked")} shows={likedShows} empty="" caption={stars} />}
+              </div>
+              <div className="flex min-w-0 flex-col gap-8">
+                <SideSection title={t("Recent Reviews")} href={reviewCount > reviews.length ? `/profile/${slug}/reviews` : undefined}>
+                  {reviews.length === 0 ? <Nothing>{t("No reviews yet.")}</Nothing> : <ul className="grid gap-5">{reviews.map((review) => <ProfileReview key={review.id} review={review} />)}</ul>}
+                </SideSection>
+                {isOwnProfile && (
+                  <SideSection title={t("Diary")} href={diary.length > 0 ? `/profile/${slug}/diary` : undefined}>
+                    {diary.some((day) => day.date !== null) ? <DiaryPreview days={diary} /> : <Nothing>{t("Nothing with a date yet.")}</Nothing>}
+                  </SideSection>
+                )}
+                <SideSection title={t("Ratings")} count={ratings.size > 0 ? ratings.size : undefined}>
+                  {ratings.size === 0 ? <Nothing>{t("No rated shows yet.")}</Nothing> : <RatingsChart ratings={[...ratings.values()]} />}
+                </SideSection>
+                <SideSection title={t("Saved")} count={savedShows.length > 0 ? savedShows.length : undefined}>
+                  {savedShows.length === 0 ? <Nothing>{t("No saved shows yet.")}</Nothing> : <PosterStrip shows={savedShows} href={`/profile/${slug}/saved`} label={t("Saved")} />}
+                </SideSection>
+              </div>
+            </div>
+            {!finishedInGrid && (
+              <div id="finished" className="scroll-mt-14">
+                <ShowRow inColumn ratings={ratings} title={t("Finished")} count={watchedShows.length} shows={watchedShows} empty={t("No finished shows yet.")} />
+              </div>
+            )}
+            {!likedInGrid && <ShowRow inColumn ratings={ratings} title={t("Liked")} count={likedShows.length} shows={likedShows} empty={t("No liked shows yet.")} />}
+          </>
+        )}
+      </PosterActivityBoundary>
     </main>
   );
 }

@@ -1,51 +1,33 @@
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import Avatar from "@/components/avatar";
+import FollowButton from "@/components/followButton";
+import ProfileSubpage from "@/components/profileSubpage";
+import { getCurrentUser } from "@/utils/data/db";
 import { getFollowList, type FollowList as List } from "@/utils/data/follows";
-import { getProfileData } from "@/utils/data/profile";
 import { getTranslations } from "@/utils/i18n/server";
 
-const TAB = "flex-1 border-b-2 pb-3 text-center text-sm font-medium transition-colors";
-
-/** The followers and following pages: two tabs over a list of profiles. */
+/** The people on a profile's followers or following page, each with a follow button. */
 export default async function FollowList({ userId, list }: { userId: string; list: List }) {
-  const [t, { profile }, people] = await Promise.all([getTranslations(), getProfileData(userId), getFollowList(userId, list)]);
-
-  if (!profile) {
-    return <div className="min-h-dvh grid place-items-center text-white/70">{t("Profile not found")}</div>;
-  }
-
-  const tabs = [["followers", t("Followers")], ["following", t("Following")]] as const;
+  const [t, viewer, people] = await Promise.all([getTranslations(), getCurrentUser(), getFollowList(userId, list)]);
+  const followed = new Set(viewer ? (await getFollowList(viewer.id, "following")).map((person) => person.userId) : []);
 
   return (
-    <main className="min-h-dvh px-5 sm:px-10 py-8 text-white">
-      <div className="mx-auto flex max-w-xl flex-col gap-5">
-        <Link href={`/profile/${userId}`} className="flex w-fit items-center gap-2 text-sm text-white/60 hover:text-white">
-          <ArrowLeft size={16} aria-hidden="true" />
-          <span className="wrap-anywhere">{profile.username}</span>
-        </Link>
-        <nav className="flex border-b border-white/10">
-          {tabs.map(([key, label]) => (
-            <Link key={key} href={`/profile/${userId}/${key}`} replace aria-current={key === list ? "page" : undefined} className={`${TAB} ${key === list ? "border-accent text-white" : "border-transparent text-white/60 hover:text-white"}`}>
-              {label}
-            </Link>
+    <ProfileSubpage userId={userId} active={list}>
+      {people.length === 0 ? (
+        <p className="text-white/60">{t(list === "followers" ? "No followers yet." : "Not following anyone yet.")}</p>
+      ) : (
+        <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
+          {people.map((person) => (
+            <li key={person.userId} className="flex min-w-0 items-center gap-3">
+              <Link href={`/profile/${encodeURIComponent(person.userId)}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <Avatar src={person.avatarUrl} alt="" width={44} height={44} sizes="44px" className="size-11 shrink-0" />
+                <span className="truncate font-medium text-white/85 transition-colors group-hover:text-white">{person.username}</span>
+              </Link>
+              {person.userId !== viewer?.id && <FollowButton userId={person.userId} following={followed.has(person.userId)} />}
+            </li>
           ))}
-        </nav>
-        {people.length === 0 ? (
-          <p className="py-6 text-center text-sm text-white/60">{t(list === "followers" ? "No followers yet." : "Not following anyone yet.")}</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {people.map((person) => (
-              <li key={person.userId}>
-                <Link href={`/profile/${encodeURIComponent(person.userId)}`} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 hover:bg-white/10">
-                  <Avatar src={person.avatarUrl} alt="" width={36} height={36} sizes="36px" className="size-9 shrink-0" />
-                  <span className="truncate font-medium">@{person.username}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </main>
+        </ul>
+      )}
+    </ProfileSubpage>
   );
 }

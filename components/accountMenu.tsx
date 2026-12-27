@@ -3,7 +3,7 @@ import { useTranslations } from "@/utils/i18n/client";
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bell, LogOut, User } from "lucide-react";
+import { ArrowLeft, Bell, BookOpen, LogOut, User } from "lucide-react";
 import { signOut, type Account } from "@/utils/auth/client";
 import { markNotificationsRead } from "@/utils/data/actions";
 import type { NotificationInbox } from "@/utils/data/notifications";
@@ -103,6 +103,7 @@ export default function AccountMenu({ account }: { account: Account }) {
       }} className="fixed inset-auto top-16 right-3.5 m-0 rounded-2xl border border-white/15 bg-background p-1 text-white shadow-lg shadow-black/60">
         {!showInbox ? <div className="w-44">
           <Link href={`/profile/${account.userId}`} onClick={close} className={ITEM}><User size={16} />{t("Profile")}</Link>
+          <Link href={`/profile/${account.userId}/diary`} onClick={close} className={ITEM}><BookOpen size={16} />{t("Diary")}</Link>
           <button ref={notificationsButton} type="button" onClick={openInbox} className={ITEM}>
             <Bell size={16} aria-hidden="true" />{t("Notifications")}
             {inbox?.hasUnread && <><span className="sr-only">{t("Unread")}</span><span aria-hidden="true" className="ml-auto size-1.5 rounded-full bg-red-500" /></>}

@@ -8,17 +8,11 @@ import { airedSeasonNumbers, fetchShow } from "../tmdb/client";
 import { ensureProfile, getCurrentUser, hasProfile } from "./db";
 import { dropOrphanRatings, hasTicked, loadSeason, tickLoadedEpisodes, tickWholeShow } from "./progress";
 import { onlySeasonNumber, seasonNumberOf, spreadRating, spreadRatingToSeason } from "./spread";
-import { isBool, isId, isRating, prepareWrite } from "./write";
+import { isBool, isId, isRating, isWatchDate, prepareWrite } from "./write";
 
 export type ActionResult = { ok: true } | { ok: false; reason: "signed-out" | "invalid" | "failed" | "review-failed" | "not-watched" | "taken" };
 
 const MAX_COMMENT_LENGTH = 10_000;
-
-/** A YYYY-MM-DD date no later than tomorrow (UTC), so every time zone's "today" passes. */
-const isWatchDate = (value: unknown): value is string => {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number.isNaN(Date.parse(value))) return false;
-  return value >= "1900-01-01" && Date.parse(value) <= Date.now() + 24 * 60 * 60 * 1000;
-};
 
 const showLevel = (userId: string, showId: number) => and(eq(diaryEntries.userId, userId), eq(diaryEntries.showId, showId), isNull(diaryEntries.seasonId), isNull(diaryEntries.episodeId));
 

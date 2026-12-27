@@ -21,8 +21,8 @@ export default function LogoutButton() {
   };
 
   return (
-    <div className="flex flex-col items-start gap-2 sm:items-end">
-      <button type="button" onClick={() => void handleLogOut()} className="min-w-26 rounded-full border border-white/15 px-5 py-2 text-sm font-medium text-white/80 hover:border-white/30 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+    <div className="flex flex-col max-sm:flex-1 items-stretch gap-2 sm:items-end">
+      <button type="button" onClick={() => void handleLogOut()} className="min-w-26 whitespace-nowrap rounded-full border border-white/15 px-5 py-2 text-sm font-medium text-white/80 hover:border-white/30 hover:text-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
         {t("Log Out")}
       </button>
       {error && (

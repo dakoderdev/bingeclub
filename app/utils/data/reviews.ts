@@ -79,8 +79,8 @@ export async function getShowReviews(showId: number) {
   return selectReviews(eq(diaryEntries.showId, showId));
 }
 
-/** A user's newest reviews. */
-export function getUserReviews(userId: string, limit: number) {
+/** A user's reviews, newest first. */
+export function getUserReviews(userId: string, limit?: number) {
   return selectReviews(eq(diaryEntries.userId, userId), limit);
 }
 

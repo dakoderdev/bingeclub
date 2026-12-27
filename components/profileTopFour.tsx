@@ -10,7 +10,7 @@ import ActionError from "./actionError";
 import ShareTopFour from "./shareTopFour";
 import Poster from "./poster";
 
-const control = "inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 px-3 text-sm text-white/80 hover:border-white/30 hover:text-white disabled:opacity-40";
+const control = "inline-flex min-h-9 shrink-0 items-center justify-center rounded-full border border-white/15 px-3 text-sm text-white/80 transition-colors hover:border-white/30 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-40";
 const iconControl = "inline-flex size-8 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-30";
 const posterFrame = "relative aspect-2/3 overflow-hidden rounded-xl before:pointer-events-none before:absolute before:inset-0 before:z-10 before:rounded-[inherit] before:ring-2 before:ring-inset before:ring-white/10";
 
@@ -83,15 +83,15 @@ export default function ProfileTopFour({ shows, username, editable, children }: 
 
   return (
     <section className="min-w-0">
-      <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-3">
-        <h2 className="text-2xl font-medium text-white/85">{t("Top 4")}</h2>
-        <div className="flex flex-wrap justify-end gap-2">
+      <div className="flex items-center justify-between gap-4 pb-3">
+        <h2 className="text-2xl font-semibold tracking-tight text-foreground/90 sm:text-3xl">{editable ? t("My top 4") : t("Top 4")}</h2>
+        <div className="flex shrink-0 gap-2">
           {hasShows && !draft && <ShareTopFour triggerClassName={control} shows={shows} username={username} />}
-          {editable && !draft && <button type="button" onClick={start} className={control}>{hasShows ? t("Edit Top 4") : t("Choose shows")}</button>}
+          {editable && hasShows && !draft && <button type="button" onClick={start} aria-label={t("Edit Top 4")} className={control}>{t("Edit")}</button>}
         </div>
       </div>
       {draft ? (
-        <div className="space-y-4 py-4">
+        <div className="space-y-4">
           <form onSubmit={(event) => void search(event)} className="flex items-stretch rounded-full border border-white/15 bg-neutral-900 focus-within:border-white/40">
             <Search size={16} aria-hidden="true" className="my-auto ml-4 shrink-0 text-white/50" />
             <input ref={searchInput} type="search" enterKeyHint="search" aria-label={t("Search shows")} placeholder={t("Search shows")} value={query} onChange={(event) => setQuery(event.target.value)} maxLength={100} disabled={pending !== null || activeSlot < 0} className="min-w-0 flex-1 rounded-l-full bg-transparent px-3 py-2.5 text-sm outline-none placeholder:text-white/50 disabled:opacity-40" />
@@ -149,7 +149,11 @@ export default function ProfileTopFour({ shows, username, editable, children }: 
             <button type="button" className="min-h-9 rounded-full bg-solid px-4 text-sm font-medium text-black hover:bg-white disabled:opacity-40" onClick={() => void save()} disabled={pending !== null}>{pending === "save" ? t("Saving…") : t("Save Top 4")}</button>
           </div>
         </div>
-      ) : children}
+      ) : hasShows ? children : (
+        <div className="grid min-h-64 place-items-center rounded-xl border-2 border-dashed border-white/10">
+          <button type="button" onClick={start} className={control}>{t("Choose shows")}</button>
+        </div>
+      )}
     </section>
   );
 }

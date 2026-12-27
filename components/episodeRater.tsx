@@ -4,14 +4,15 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import ActionError from "./actionError";
 import { StarInput } from "./stars";
-import { rateSeasonOrEpisode, setEpisodeWatched } from "@/utils/data/episodes";
+import { rateSeasonOrEpisode, setEpisodeDate, setEpisodeWatched } from "@/utils/data/episodes";
 import { run, type FailReason } from "@/utils/data/run";
+import { localToday } from "@/utils/date";
 
 type Episode = { season: number; id: number; code: string };
 
 /**
  * "[Log S6 E5]", which turns into five stars under the mouse. They fill up to wherever it is, and a click logs the
- * episode with that rating. Touch and keyboard open the stars by pressing the label first.
+ * episode as watched today with that rating. Touch and keyboard open the stars by pressing the label first.
  */
 export default function EpisodeRater({ showId, episode, onLogged }: { showId: number; episode: Episode; onLogged: () => void }) {
   const t = useTranslations();
@@ -19,7 +20,9 @@ export default function EpisodeRater({ showId, episode, onLogged }: { showId: nu
   const [pending, start] = useTransition();
   const [open, setOpen] = useState(false);
   const [rating, setRating] = useState(0);
-  const [logged, setLogged] = useState<Episode | null>(null);
+  const [logged, setLogged] = useState<(Episode & { date: string }) | null>(null);
+  /** The date being picked for the last logged episode, while its field is open. */
+  const [newDate, setNewDate] = useState<string | null>(null);
   const [error, setError] = useState<FailReason | null>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const starsRef = useRef<HTMLDivElement>(null);
@@ -43,17 +46,19 @@ export default function EpisodeRater({ showId, episode, onLogged }: { showId: nu
   }, [open]);
 
   const log = (stars: number) => {
+    const today = localToday();
     setRating(stars);
+    setNewDate(null);
     setError(null);
     start(async () => {
-      const ticked = await run(() => setEpisodeWatched(showId, episode.season, episode.id, true));
+      const ticked = await run(() => setEpisodeWatched(showId, episode.season, episode.id, true, today));
       const result = ticked.ok ? await run(() => rateSeasonOrEpisode(showId, episode.season, episode.id, stars)) : ticked;
       start(() => {
         close();
         setError(result.ok ? null : result.reason);
         // Ticked counts as logged even if its rating failed, so it can still be undone.
         if (!ticked.ok) return;
-        setLogged(episode);
+        setLogged({ ...episode, date: today });
         onLogged();
         router.refresh();
       });
@@ -72,12 +77,40 @@ export default function EpisodeRater({ showId, episode, onLogged }: { showId: nu
     });
   };
 
+  const saveDate = (last: Episode, date: string) => {
+    start(async () => {
+      const result = await run(() => setEpisodeDate(last.id, date));
+      start(() => {
+        setError(result.ok ? null : result.reason);
+        if (!result.ok) return;
+        setLogged({ ...last, date });
+        setNewDate(null);
+        router.refresh();
+      });
+    });
+  };
+
+  const formatDate = (date: string) => new Date(date).toLocaleDateString(t.locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+
   return (
     <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4">
       <ActionError reason={error} signedOutText={t("to log your watch.")} />
       <p role="status" className="empty:hidden">
-        {logged && !showStars && <>{t("{0} logged", logged.code)} <button type="button" onClick={() => { undo(logged); }} className="underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-accent">{t("Undo")}</button></>}
+        {logged && !showStars && newDate === null && (
+          <span className="flex flex-wrap gap-x-3">
+            {logged.date === localToday() ? t("{0} logged today", logged.code) : t("{0} logged on {1}", logged.code, formatDate(logged.date))}
+            <button type="button" onClick={() => { undo(logged); }} className="underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-accent">{t("Undo")}</button>
+            <button type="button" onClick={() => { setNewDate(logged.date); }} className="underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-accent">{t("Change date")}</button>
+          </span>
+        )}
       </p>
+      {logged && !showStars && newDate !== null && (
+        <form onSubmit={(event) => { event.preventDefault(); saveDate(logged, newDate); }} className="flex items-center gap-3">
+          <input type="date" autoFocus required max={localToday()} value={newDate} onChange={(event) => { setNewDate(event.target.value); }} aria-label={t("Watched on")} className="h-8 rounded-lg border border-white/10 bg-neutral-800 px-2 text-white" />
+          <button type="submit" className="underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-accent">{t("Save")}</button>
+          <button type="button" onClick={() => { setNewDate(null); }} className="underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-accent">{t("Cancel")}</button>
+        </form>
+      )}
       <div
         ref={boxRef}
         onPointerEnter={(event) => { if (event.pointerType === "mouse") setOpen(true); }}

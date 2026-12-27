@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, Share2, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useTranslations } from "@/utils/i18n/client";
 import type { ShowCard } from "@/utils/data/shows";
 
@@ -147,7 +147,7 @@ export default function ShareTopFour({ triggerClassName, ...props }: Props & { t
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" className={triggerClassName + " gap-2"} onClick={() => { dialog.current?.showModal(); setOpen(true); }}><Share2 size={16} />{t("Share")}</button>
+    <button type="button" className={triggerClassName} onClick={() => { dialog.current?.showModal(); setOpen(true); }}>{t("Share")}</button>
     <dialog ref={dialog} onClose={() => setOpen(false)} aria-label={t("Share Top 4")} className="m-auto max-h-[95dvh] w-[min(92vw,24rem)] space-y-4 overflow-y-auto rounded-2xl border border-white/15 bg-neutral-950 p-5 text-white backdrop:bg-black/75">
       <header className="flex items-center justify-between"><h2 className="text-xl font-medium">{t("Share Top 4")}</h2><button aria-label={t("Close")} onClick={() => dialog.current?.close()}><X size={20} /></button></header>
       {open && <StoryPreview {...props} />}
