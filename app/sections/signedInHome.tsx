@@ -98,7 +98,7 @@ export default async function SignedInHome({ username, continueWatching, fallbac
         <h2 id="friends-title" className="pb-3 text-2xl font-semibold tracking-tight text-foreground/90 sm:text-3xl">{t("From people you follow")}</h2>
         {following === 0 ? <FindPeople people={suggested} />
           : friends.length === 0 ? <p className="text-white/55">{t("Nobody you follow has logged anything yet. Their episodes, ratings and reviews will land here.")}</p>
-          : <ul className="grid gap-x-8 gap-y-6 border-t border-dotted border-white/25 pt-5 sm:grid-cols-2 lg:grid-cols-3">{friends.map((item) => <FriendEntry key={item.key} item={item} />)}</ul>}
+          : <ul className="grid gap-x-8 gap-y-6 border-white/25  sm:grid-cols-2 lg:grid-cols-3">{friends.map((item) => <FriendEntry key={item.key} item={item} />)}</ul>}
       </section>
 
       {friendReviews.length > 0 && <QuotedReviews title={t("Reviews")} reviews={friendReviews} />}
