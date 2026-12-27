@@ -3,7 +3,7 @@ import { cache } from "react";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries } from "../db/schema";
-import { TmdbError, fetchSeason } from "../tmdb/client";
+import { TmdbError, fetchSeason, originalImageUrl } from "../tmdb/client";
 import { getCurrentUser } from "./db";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -43,6 +43,7 @@ export const getSeasonView = cache(async (showId: number, seasonNumber: number) 
       id: e.id,
       number: e.episode_number,
       name: e.name,
+      still: e.still_path ? originalImageUrl(e.still_path) : null,
       airDate: e.air_date,
       aired: e.air_date !== null && e.air_date <= now,
       watched: watched.has(e.id),

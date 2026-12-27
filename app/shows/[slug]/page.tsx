@@ -10,7 +10,9 @@ import { getShowDiary } from "@/utils/data/diary";
 import { getSeasonView, getTickedPerSeason, getWatchedEpisodeCount } from "@/utils/data/seasons";
 import { getShowActivity, getShowById } from "@/utils/data/shows";
 import Poster from "@/components/poster";
+import ShowBackdrop from "@/components/showBackdrop";
 import ProgressRing from "@/components/progressRing";
+import { getShowStill } from "@/utils/data/stills";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -50,12 +52,13 @@ export default async function Page({ params, searchParams }: PageProps) {
   const requested = query.season;
   const firstSeason = show.seasonList.find((s) => s.number > 0) ?? show.seasonList.at(0);
   const chosen = show.seasonList.find((s) => s.number.toString() === requested) ?? firstSeason;
-  const [activity, seasonView, watchedEpisodes, diary, tickedPerSeason] = await Promise.all([
+  const [activity, seasonView, watchedEpisodes, diary, tickedPerSeason, still] = await Promise.all([
     getShowActivity(showId, show.airedEpisodes),
     chosen ? getSeasonView(showId, chosen.number) : null,
     getWatchedEpisodeCount(showId, show.airedEpisodes),
     getShowDiary(showId),
     getTickedPerSeason(showId),
+    getShowStill(showId),
   ]);
 
   // Every aired episode ticked: Watched if the show has ended, caught up if it's still airing.
@@ -75,7 +78,8 @@ export default async function Page({ params, searchParams }: PageProps) {
   };
 
   return (
-    <main className="flex flex-col sm:flex-row gap-4 px-8 sm:px-12  md:px-17 sm:pb-2 min-h-[200vh] font-geist">
+    <main className="relative isolate flex flex-col sm:flex-row gap-4 px-8 sm:px-12  md:px-17 pb-10 min-h-[200vh] font-geist">
+      {still && <ShowBackdrop key={still} src={still} />}
       <section className="sm:sticky top-2 flex flex-col items-center sm:items-stretch gap-2 h-fit">
         <figure className="relative w-fit h-fit -mt-5 sm:mt-0 before:inset-0 before:absolute before:ring-2 before:ring-inset before:ring-white/10 before:rounded-2xl shadow-md shadow-black/30">
           <Poster className="rounded-2xl object-cover min-w-72 md:min-w-80 h-120" src={show.img_vertical} name={show.name} width={320} height={480} sizes="320px" />
@@ -138,12 +142,14 @@ export default async function Page({ params, searchParams }: PageProps) {
             </div>
           </div>
           <ShowDetailAside
+            history={<Diary entries={diary} showName={show.name} still={still} />}
             initialLogOpen={query.log === "1"}
             showId={show.show_id}
             show={{
               show_id: show.show_id,
               name: show.name,
               img_vertical: show.img_vertical,
+              still,
               seasons: show.seasonList.filter((s) => s.number > 0 && s.aired > 0).map((s) => ({ number: s.number, aired: s.aired, done: (tickedPerSeason[s.number] ?? 0) >= s.aired })),
               ticked: activity.ticked,
             }}
@@ -155,7 +161,6 @@ export default async function Page({ params, searchParams }: PageProps) {
           />
         </article>
         <Seasons showId={show.show_id} seasons={show.seasonList.map((s) => ({ ...s, ticked: tickedPerSeason[s.number] ?? 0 }))} view={seasonView} progress={{ watched: watchedEpisodes, total: show.airedEpisodes }} />
-        <Diary entries={diary} />
         <Reviews showId={show.show_id} />
       </section>
     </main>

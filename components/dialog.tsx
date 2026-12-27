@@ -2,7 +2,8 @@
 import { useTranslations } from "@/utils/i18n/client";
 
 import { startTransition, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import Poster from "./poster";
+import Image from "next/image";
+import { X } from "lucide-react";
 import { localToday } from "@/utils/date";
 import { useRouter } from "next/navigation";
 import { logWatch } from "@/utils/data/actions";
@@ -16,6 +17,8 @@ export type ShowLogSummary = {
   show_id: number;
   name: string;
   img_vertical: string | null;
+  /** A wide image with no text on it, to open the log over. */
+  still: string | null;
   /** Aired seasons, specials aside. */
   seasons: LogSeason[];
   /** Whether the user has ticked any episode. */
@@ -164,14 +167,17 @@ export default function LogShowDialog({
       onClick={(ev) => {
         if (ev.target === ev.currentTarget) onClose();
       }}
-      className="fixed justify-center items-center bg-transparent w-full max-w-[100vw] top-1/2 left-1/2 -translate-1/2 outline-0 backdrop:bg-background/80 backdrop:backdrop-blur-xs open:flex"
+      className="fixed justify-center items-center bg-transparent w-full max-w-[100vw] top-1/2 left-1/2 -translate-1/2 outline-0 px-2 backdrop:bg-background/80 backdrop:backdrop-blur-xs open:flex"
     >
-      <div className="p-4 z-2 rounded-2xl w-full max-w-xl bg-background border border-white/20 shadow-sm shadow-black/70 text-white relative">
-        <button type="button" onClick={onClose} className="absolute top-3 right-3 text-white/40 hover:text-white text-sm">
-          ✕
-        </button>
-        <p className="text-lg font-medium pb-2 mb-5 border-b border-white/10 w-full pr-6 truncate">{t("Log")} {show.name}</p>
-        <form onSubmit={(ev) => void handleSave(ev)} className="flex flex-col gap-4 text-sm text-white/80">
+      <div className="w-full max-w-lg max-h-[96dvh] overflow-y-auto outline-0 rounded-2xl bg-background border border-white/10 shadow-sm shadow-black/70 text-white relative">
+        <header className="relative isolate flex aspect-[7/2] shrink-0 items-end justify-center overflow-hidden bg-neutral-900">
+          {show.still && <div className="film-still absolute inset-0 -z-10"><Image src={show.still} alt="" fill sizes="512px" className="object-cover object-[50%_25%] brightness-75" /></div>}
+          <p className="subtitle relative z-10 max-w-full truncate px-4 pb-3 text-center text-xl font-medium">{t("Log")} {show.name}</p>
+          <button type="button" onClick={onClose} aria-label={t("Close")} className="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-full bg-black/60 text-white/80 hover:text-white">
+            <X size={16} />
+          </button>
+        </header>
+        <form onSubmit={(ev) => void handleSave(ev)} className="flex flex-col gap-3 p-4 text-sm text-white/80">
           <LogScope scope={formState.scope} setScope={(scope) => set("scope", scope)} canReview={show.ticked} seasons={show.seasons} picked={formState.picked} setPicked={(picked) => set("picked", picked)} />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs">
             <label className="flex items-center gap-2">
@@ -183,7 +189,7 @@ export default function LogShowDialog({
               {t("I don't remember when")}
             </label>
           </div>
-          <textarea aria-label={t("Review")} maxLength={10_000} value={formState.thoughts} onChange={(ev) => set("thoughts", ev.target.value)} placeholder={t("Write a review (optional)…")} className="min-h-[120px] resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
+          <textarea aria-label={t("Review")} maxLength={10_000} value={formState.thoughts} onChange={(ev) => set("thoughts", ev.target.value)} placeholder={t("Write a review (optional)…")} className="min-h-20 resize-none bg-neutral-800 border border-white/10 rounded-lg p-2" />
           <label className="flex items-center gap-2 text-white/70"><input aria-label={t("Contains spoilers")} type="checkbox" checked={formState.containsSpoilers} onChange={(ev) => set("containsSpoilers", ev.target.checked)} /> {t("Contains spoilers")}</label>
           <p className={`text-xs ${missingSeasons ? "text-white/40" : "text-accent/80"}`} aria-live="polite">{summary}</p>
           <ActionError reason={saveUnconfirmed ? null : error} signedOutText={t("to log your watch.")} />
@@ -201,15 +207,12 @@ export default function LogShowDialog({
               <StarInput rating={formState.rating} onRate={(rating) => set("rating", formState.rating === rating ? 0 : rating)} />
             </div>
             <LikeButton liked={formState.liked} setLiked={(liked) => set("liked", liked)} />
-            <button type="submit" disabled={saving || missingSeasons} className="relative w-24 py-3 px-2 bg-solid text-black font-medium hover:bg-white cursor-pointer transition-colors overflow-hidden rounded-full flex items-center justify-center z-2 save disabled:opacity-50 disabled:cursor-not-allowed">
+            <button type="submit" disabled={saving || missingSeasons} className="relative w-24 py-3 px-2 bg-solid text-black font-medium hover:bg-white cursor-pointer transition-colors rounded-full flex items-center justify-center disabled:opacity-50 disabled:cursor-not-allowed">
               {saving ? t("Saving…") : t("Save")}
             </button>
           </section>
         </form>
       </div>
-      <figure className="relative hidden lg:block w-fit h-fit -ml-6 before:inset-0 before:absolute -translate-x-1/8 rotate-3 before:ring-2 before:ring-inset before:ring-white/10 before:rounded-xl shadow-md shadow-black/30">
-        <Poster className="rounded-xl object-cover w-[200px] h-[300px]" src={show.img_vertical} name={show.name} width={200} height={300} sizes="200px" />
-      </figure>
     </dialog>
   );
 }

@@ -1,14 +1,13 @@
 "use client";
 import { useTranslations } from "@/utils/i18n/client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Check } from "lucide-react";
 import type { SeasonView } from "@/utils/data/seasons";
 import ActionError from "./actionError";
 import LinkPending from "./linkPending";
 import { useSeasonEdits } from "./useSeasonEdits";
 import { StarInput } from "./stars";
-import ProgressRing from "./progressRing";
+import EpisodeCard from "./episodeCard";
 
 type SeasonsProps = {
   showId: number;
@@ -17,29 +16,25 @@ type SeasonsProps = {
   progress: { watched: number | null; total: number };
 };
 
-/** Episodes shown before the list is expanded. */
-const PREVIEW = 3;
+/** Episodes shown before the grid is expanded: two rows of three. */
+const PREVIEW = 6;
 
-
-function Progress({ watched, total }: { watched: number; total: number }) {
-  const t = useTranslations();
-  const percent = total > 0 ? Math.round((watched / total) * 100) : 0;
-  return (
-    <div className="flex items-center gap-3 text-sm text-white/60">
-      <div className="h-1.5 w-32 rounded-full bg-white/10 overflow-hidden" role="progressbar" aria-valuenow={watched} aria-valuemin={0} aria-valuemax={total} aria-label={t("Episodes watched")}>
-        <div className="h-full bg-white/70" style={{ width: `${percent.toString()}%` }} />
-      </div>
-      {watched} {t("of")} {total} {t("watched")}
-    </div>
-  );
-}
+/** Past this many seasons, each shrinks to its number. */
+const MANY = 8;
 
 export default function Seasons({ showId, seasons, view: savedView, progress }: SeasonsProps) {
   const t = useTranslations();
-  const formatDate = (date: string) => new Date(date).toLocaleDateString(t.locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const { view, error, tick, rate } = useSeasonEdits(showId, savedView);
   // Remembering which season was expanded collapses the list again when another season is picked.
   const [expandedSeason, setExpandedSeason] = useState<number | null>(null);
+
+  // Where the run scrolls sideways, keeps the open season in sight.
+  const runRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const bar = runRef.current;
+    const current = bar?.querySelector<HTMLElement>("[aria-current]");
+    if (bar && current) bar.scrollLeft = current.offsetLeft - (bar.clientWidth - current.clientWidth) / 2;
+  }, [view?.number]);
 
   if (seasons.length === 0) return null;
 
@@ -49,39 +44,59 @@ export default function Seasons({ showId, seasons, view: savedView, progress }: 
   const airedEpisodes = view?.episodes.filter((e) => e.aired) ?? [];
   const seasonDone = (airedEpisodes.length > 0 && airedEpisodes.every((e) => e.watched));
   const canRateSeason = view?.episodes.some((e) => e.watched) ?? false;
-  const collapsible = (view?.episodes.length ?? 0) > PREVIEW + 1;
+  const episodes = view?.episodes ?? [];
+  const nextIndex = canRateSeason ? episodes.findIndex((e) => e.aired && !e.watched) : -1;
+  const collapsible = episodes.length > PREVIEW;
   const expanded = !collapsible || expandedSeason === view?.number;
-  const shown = expanded ? (view?.episodes ?? []) : (view?.episodes.slice(0, PREVIEW) ?? []);
+  // Collapsed, the grid starts at the row holding the next episode.
+  const from = expanded ? 0 : Math.min(Math.max(Math.floor(nextIndex / 3) * 3, 0), episodes.length - PREVIEW);
+  const shown = expanded ? episodes : episodes.slice(from, from + PREVIEW);
+  // The run in order, specials after it.
+  const run = [...seasons].sort((a, b) => Number(a.number === 0) - Number(b.number === 0));
+
+  const compact = seasons.length > MANY;
 
   return (
     <section className="mb-12 flex flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-white/10 pb-3">
         <h2 className="text-3xl font-medium">{t("Seasons")}</h2>
-        {progress.watched !== null && <Progress watched={progress.watched + (view?.number === 0 ? 0 : unsaved)} total={progress.total} />}
+        {progress.watched !== null && (
+          <p className="text-sm tabular-nums text-white/60">
+            {progress.watched + (view?.number === 0 ? 0 : unsaved)} {t("of")} {progress.total} {t("watched")}
+          </p>
+        )}
       </div>
 
-      {/* One scrolling row on phones, faded at the edge to show there's more; wrapped rows from sm up. */}
-      <nav className="-mx-8 flex gap-1.5 overflow-x-auto no-scrollbar px-8 mask-x-from-90% mask-x-to-100% sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:mask-none" aria-label={t("Seasons")}>
-        {seasons.map((s) => {
+      {/* The whole run as one bar: each season is as wide as it is long, filled as far as the user has got.
+          Long runs become equal numbered cells, in rows from sm up. Phones swipe along either. */}
+      <nav ref={runRef} className={`relative -mx-8 flex gap-1 overflow-x-auto no-scrollbar px-8 sm:mx-0 sm:px-0 ${compact ? "sm:grid sm:grid-cols-[repeat(auto-fill,minmax(3.5rem,1fr))] sm:overflow-visible" : "sm:flex-wrap sm:overflow-visible"}`} aria-label={t("Seasons")}>
+        {run.map((s) => {
           const current = s.number === view?.number;
-          // Same rule as the show: every aired episode ticked is finished, some ticked is watching.
           const ticked = s.ticked + (current ? unsaved : 0);
-          const status = s.aired > 0 && ticked >= s.aired ? "Finished" : ticked > 0 ? "Watching" : null;
-          const iconColour = current ? "" : "text-accent";
+          const filled = s.aired > 0 ? Math.min(ticked / s.aired, 1) * 100 : 0;
+          const name = s.number === 0 ? t("Specials") : t("Season {0}", s.number.toString());
+          const count = ticked > 0 ? `${ticked.toString()}/${s.aired.toString()}` : s.aired.toString();
           return (
             <Link
               key={s.number}
               href={`?season=${s.number.toString()}`}
               scroll={false}
               aria-current={current ? "page" : undefined}
-              title={status ? t(status) : undefined}
-              className={`shrink-0 rounded-full px-3 py-1 text-sm border transition-colors ${current ? "bg-solid text-black border-solid" : status === "Finished" ? "border-accent/60 bg-accent/15 text-white hover:bg-accent/25" : "border-white/15 text-white/60 hover:text-white"}`}
+              style={{ flexGrow: s.number === 0 ? 0 : Math.max(s.episodeCount, 1) }}
+              title={compact ? `${name} · ${count}` : undefined}
+              aria-label={`${name}, ${count}`}
+              className={`flex shrink-0 flex-col rounded-lg px-1.5 py-2 transition-colors ${compact ? `basis-14 ${s.number === 0 ? "basis-24 sm:col-span-2" : ""}` : "basis-24"} ${current ? "bg-white/10 text-white" : "text-white/50 hover:bg-white/5 hover:text-white"}`}
             >
-              <LinkPending>
-              {status === "Finished" && <Check size={14} aria-hidden="true" className={iconColour} />}
-              {status === "Watching" && <ProgressRing value={ticked / s.aired} width={14} height={14} className={iconColour} />}
-              {s.number === 0 ? t("Specials") : t("Season {0}", s.number.toString())}
-              {status && <span className="sr-only">, {status}</span>}
+              <LinkPending className="w-full">
+                <span className="flex w-full min-w-0 flex-col gap-2">
+                  <span className="flex justify-between gap-2 whitespace-nowrap text-sm">
+                    <span className={compact && s.number > 0 ? "w-full text-center tabular-nums" : ""}>{compact && s.number > 0 ? s.number : name}</span>
+                    {!compact && <span className="text-xs tabular-nums text-white/40">{count}</span>}
+                  </span>
+                  <span aria-hidden="true" className="h-1 w-full overflow-hidden rounded-full bg-white/10">
+                    <span className="block h-full rounded-full bg-accent" style={{ width: `${filled.toString()}%` }} />
+                  </span>
+                </span>
               </LinkPending>
             </Link>
           );
@@ -103,38 +118,23 @@ export default function Seasons({ showId, seasons, view: savedView, progress }: 
           </div>
           <ActionError reason={error} signedOutText={t("to track episodes.")} />
 
-          <div className="relative">
-          <ol id="episode-list" className="flex flex-col divide-y divide-white/5 rounded-2xl border border-white/10 bg-neutral-900/40">
-            {shown.map((e) => {
-              const ticked = e.watched;
-              return (
-                <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-                  <span className="w-6 text-sm tabular-nums text-white/40">{e.number}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-white/85">{e.name || t("Episode {0}", e.number.toString())}</p>
-                    <p className="text-xs text-white/40">{e.airDate ? (e.aired ? formatDate(e.airDate) : t("Airs {0}", formatDate(e.airDate))) : t("Air date unknown")}</p>
-                  </div>
-                  {e.watched && <StarInput rating={e.rating ?? 0} starClassName="w-4 h-4" onRate={(rating) => rate(view.number, e.id, rating)} />}
-                  <button
-                    type="button"
-                    aria-pressed={ticked}
-                    aria-label={t("{0} episode {1} watched", ticked ? t("Unmark") : t("Mark"), e.number.toString())}
-                    title={e.aired ? undefined : t("Hasn't aired yet")}
-                    disabled={!e.aired}
-                    onClick={() => tick(view.number, e.id, !e.watched)}
-                    className={`grid h-8 w-8 place-items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${ticked ? "border-accent bg-accent text-black" : "border-white/20 text-white/40 hover:border-white/50"}`}
-                  >
-                    <Check size={16} />
-                  </button>
-                </li>
-              );
-            })}
-            {view.episodes.length === 0 && <li className="px-4 py-6 text-sm text-white/45">{t("No episodes listed yet.")}</li>}
+          <ol id="episode-list" className="grid grid-cols-2 gap-x-2 gap-y-4 sm:gap-x-3 md:grid-cols-3 2xl:grid-cols-4">
+            {shown.map((e) => (
+              <EpisodeCard
+                key={e.id}
+                episode={e}
+                next={nextIndex >= 0 && episodes[nextIndex]?.id === e.id}
+                onTick={(watched) => tick(view.number, e.id, watched)}
+                onRate={(rating) => {
+                  if (!e.watched) tick(view.number, e.id, true);
+                  rate(view.number, e.id, rating);
+                }}
+              />
+            ))}
+            {episodes.length === 0 && <li className="col-span-full py-6 text-sm text-white/45">{t("No episodes listed yet.")}</li>}
           </ol>
-          {!expanded && <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-20 rounded-b-2xl bg-linear-to-t from-background to-transparent" />}
-          </div>
           {collapsible && (
-            <button type="button" aria-expanded={expanded} aria-controls="episode-list" onClick={() => setExpandedSeason(expanded ? null : view.number)} className="-mt-2 self-center rounded-full border border-white/15 bg-background px-4 py-1.5 text-sm text-white/70 transition-colors hover:border-white/30 hover:text-white">
+            <button type="button" aria-expanded={expanded} aria-controls="episode-list" onClick={() => setExpandedSeason(expanded ? null : view.number)} className="self-center rounded-full border border-white/15 px-4 py-1.5 text-sm text-white/70 transition-colors hover:border-white/30 hover:text-white">
               {expanded ? t("Show fewer") : t("Show all {0} episodes", view.episodes.length.toString())}
             </button>
           )}

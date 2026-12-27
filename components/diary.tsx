@@ -1,20 +1,24 @@
 "use client";
 import { useTranslations } from "@/utils/i18n/client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useParams, useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { deleteEntry } from "@/utils/data/actions";
 import type { DiaryEntry } from "@/utils/data/diary";
 import { run, type FailReason } from "@/utils/data/run";
 import ActionError from "./actionError";
 import { StarDisplay } from "./stars";
 
+/** Entries a group shows before the rest are asked for. */
+const PREVIEW = 5;
+
 /**
- * The user's own entries for a show. Logs and ratings are listed one by one and can be deleted;
- * episode ticks are summed up per season, since they're unticked from the episode list.
+ * A button that opens the user's history with a show: their logs, ratings and reviews, each deletable, with the
+ * whole show, seasons and episodes kept apart. Bare episode ticks are left out; the episode grid shows those.
  */
-export default function Diary({ entries }: { entries: DiaryEntry[] }) {
+export default function Diary({ entries, showName, still }: { entries: DiaryEntry[]; showName: string; still: string | null }) {
   const t = useTranslations();
   const formatDate = (date: string) => new Date(date).toLocaleDateString(t.locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
@@ -24,21 +28,36 @@ export default function Diary({ entries }: { entries: DiaryEntry[] }) {
     if (entry.season === null) return t("Whole show");
     return entry.episode === null ? seasonName(entry.season) : t("{0}, episode {1}", seasonName(entry.season), entry.episode.toString());
   }
+  /** What the entry covers, as short as an episode code. */
+  const code = (entry: DiaryEntry) => {
+    if (entry.season === null) return t("Show");
+    const season = entry.season === 0 ? t("Specials") : `S${entry.season.toString()}`;
+    return entry.episode === null ? season : `${season} E${entry.episode.toString()}`;
+  };
   const router = useRouter();
   const { slug } = useParams<{ slug: string }>();
   const [pending, setPending] = useState<number | null>(null);
   const [error, setError] = useState<FailReason | null>(null);
   // The first click arms the button, the second deletes.
   const [armed, setArmed] = useState<number | null>(null);
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const dialogRef = useRef<HTMLDialogElement>(null);
 
-  if (entries.length === 0) return null;
+  useEffect(() => {
+    const el = dialogRef.current;
+    if (!el) return;
+    if (open && !el.open) el.showModal();
+    if (!open && el.open) el.close();
+  }, [open]);
 
-  // Episode ticks without a rating or review are just progress.
-  const isTick = (e: DiaryEntry) => e.episode !== null && e.rating === null && e.review === null;
-  const logs = entries.filter((e) => !isTick(e));
-  const ticks = new Map<number, number>();
-  for (const e of entries) if (isTick(e) && e.season !== null) ticks.set(e.season, (ticks.get(e.season) ?? 0) + 1);
-  const tickSummary = [...ticks].sort(([a], [b]) => (a === 0 ? 1 : b === 0 ? -1 : a - b));
+  const logs = entries.filter((e) => e.episode === null || e.rating !== null || e.review !== null);
+  if (logs.length === 0) return null;
+  const groups = [
+    { label: t("Show"), rows: logs.filter((e) => e.season === null) },
+    { label: t("Seasons"), rows: logs.filter((e) => e.season !== null && e.episode === null) },
+    { label: t("Episodes"), rows: logs.filter((e) => e.episode !== null) },
+  ].filter((group) => group.rows.length > 0);
 
   const remove = async (entry: DiaryEntry) => {
     if (pending !== null) return;
@@ -54,58 +73,70 @@ export default function Diary({ entries }: { entries: DiaryEntry[] }) {
   };
 
   return (
-    <details className="group mb-12 rounded-2xl border border-white/10 bg-neutral-900/40">
-      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-white/80">
-        <span>{t("Your diary")}</span>
-        <span className="text-xs text-white/40">
-          {logs.length} {logs.length === 1 ? t("entry") : t("entries")} · {[...ticks.values()].reduce((a, b) => a + b, 0)} {t("episodes ticked")}
-          <span className="ml-2 inline-block transition-transform group-open:rotate-180">▾</span>
-        </span>
-      </summary>
-      <div className="flex flex-col gap-4 border-t border-white/10 p-4">
-        <ActionError reason={error} signedOutText={t("to edit your diary.")} />
-        {logs.length > 0 && (
-          <ul className="flex max-h-80 flex-col divide-y divide-white/5 overflow-y-auto">
-            {logs.map((entry) => (
-              <li key={entry.id} className="flex items-center gap-4 py-2.5">
-                <div className="w-24 shrink-0 text-xs tabular-nums text-white/40">{entry.watchedOn ? formatDate(entry.watchedOn) : t("No date")}</div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm text-white/85">{title(entry)}</p>
-                  {entry.review && <p className="truncate text-xs text-white/45">{entry.review}</p>}
-                </div>
-                {entry.rating !== null && <StarDisplay rating={entry.rating} starClassName="w-3.5 h-3.5" />}
-                {entry.review && (
-                  <Link href={`/shows/${slug}/reviews/${entry.id.toString()}`} className="shrink-0 text-xs text-white/50 hover:text-white">
-                    {t("Edit")}
-                  </Link>
-                )}
-                <button
-                  type="button"
-                  disabled={pending !== null}
-                  onClick={() => void remove(entry)}
-                  onBlur={() => setArmed(null)}
-                  aria-label={t("{0} entry for {1}", armed === entry.id ? t("Confirm deleting") : t("Delete"), title(entry))}
-                  className={`shrink-0 text-xs transition-colors hover:text-red-300 disabled:opacity-40 ${armed === entry.id ? "text-red-300" : "text-white/30"}`}
-                >
-                  {armed === entry.id ? (entry.review ? t("Delete with review?") : t("Delete?")) : <Trash2 size={15} />}
+    <>
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="w-full max-w-80 rounded-2xl border border-white/10 bg-neutral-900/70 py-3 text-sm text-white/80 shadow-sm shadow-black/80 transition-colors hover:bg-neutral-800/80 hover:text-white">
+        {t("Your diary")} <span className="tabular-nums text-white/50">· {logs.length}</span>
+      </button>
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="diary-title"
+        onClose={() => setOpen(false)}
+        onClick={(ev) => {
+          if (ev.target === ev.currentTarget) setOpen(false);
+        }}
+        className="fixed top-1/2 left-1/2 w-[calc(100%-1rem)] max-w-lg max-h-[92dvh] -translate-1/2 flex-col overflow-hidden rounded-2xl open:flex border border-white/10 bg-background text-white shadow-sm shadow-black/70 outline-0 backdrop:bg-background/80 backdrop:backdrop-blur-xs"
+      >
+        <header className="relative isolate flex aspect-[7/2] shrink-0 items-end justify-center overflow-hidden bg-neutral-900">
+          {still && <div className="film-still absolute inset-0 -z-10"><Image src={still} alt="" fill sizes="512px" className="object-cover object-[50%_25%] brightness-75" /></div>}
+          <h2 id="diary-title" className="subtitle relative z-10 max-w-full truncate px-4 pb-3 text-xl font-medium">{t("Your diary")} · {showName}</h2>
+          <button type="button" onClick={() => setOpen(false)} aria-label={t("Close")} className="absolute top-2 right-2 z-10 grid size-8 place-items-center rounded-full bg-black/60 text-white/80 hover:text-white">
+            <X size={16} />
+          </button>
+        </header>
+        {/* Only the list scrolls, so the title and the close button stay put. */}
+        <div className="flex min-h-0 flex-col gap-5 overflow-y-auto overscroll-contain p-4">
+          <ActionError reason={error} signedOutText={t("to edit your diary.")} />
+          {groups.map((group) => (
+            <section key={group.label}>
+              <h3 className="border-b border-white/10 pb-2 text-sm text-white/50">{group.label}</h3>
+              <ul className="divide-y divide-white/5">
+                {(expanded.includes(group.label) ? group.rows : group.rows.slice(0, PREVIEW)).map((entry) => (
+                  <li key={entry.id} className="flex items-start gap-3 py-3">
+                    <p className="w-16 shrink-0 text-sm font-medium tabular-nums text-white/90" title={title(entry)}>{code(entry)}</p>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1">
+                      {entry.episodeName && <p className="truncate text-sm text-white/70">{entry.episodeName}</p>}
+                      {entry.review && (
+                        <Link href={`/shows/${slug}/reviews/${entry.id.toString()}`} className="line-clamp-2 text-sm text-white/70 wrap-anywhere hover:text-white">
+                          “{entry.review}”
+                        </Link>
+                      )}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        {entry.rating !== null && <StarDisplay rating={entry.rating} starClassName="size-3.5" />}
+                        <span className="text-xs tabular-nums text-white/40">{entry.watchedOn ? formatDate(entry.watchedOn) : t("No date")}</span>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={pending !== null}
+                      onClick={() => void remove(entry)}
+                      onBlur={() => setArmed(null)}
+                      aria-label={t("{0} entry for {1}", armed === entry.id ? t("Confirm deleting") : t("Delete"), title(entry))}
+                      className={`shrink-0 text-xs transition-colors hover:text-red-300 disabled:opacity-40 ${armed === entry.id ? "text-red-300" : "text-white/30"}`}
+                    >
+                      {armed === entry.id ? (entry.review ? t("Delete with review?") : t("Delete?")) : <Trash2 size={16} />}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {group.rows.length > PREVIEW && (
+                <button type="button" aria-expanded={expanded.includes(group.label)} onClick={() => setExpanded(expanded.includes(group.label) ? expanded.filter((label) => label !== group.label) : [...expanded, group.label])} className="mt-1 text-sm text-white/60 underline underline-offset-4 transition-colors hover:text-white">
+                  {expanded.includes(group.label) ? t("Show fewer") : t("Show all {0} entries", group.rows.length.toString())}
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {tickSummary.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <p className="text-xs text-white/40">{t("Episodes ticked · untick them in the episode list")}</p>
-            <div className="flex flex-wrap gap-1.5">
-              {tickSummary.map(([season, count]) => (
-                <span key={season} className="rounded-md border border-white/10 px-2 py-0.5 text-xs text-white/70">
-                  {season === 0 ? t("Specials") : `S${season.toString()}`} <span className="text-white/40">· {count}</span>
-                </span>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-    </details>
+              )}
+            </section>
+          ))}
+        </div>
+      </dialog>
+    </>
   );
 }

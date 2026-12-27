@@ -1,16 +1,19 @@
 import { getTranslations } from "@/utils/i18n/server";
 import Link from "next/link";
+import Image from "next/image";
+import { getFirstSeasonStills } from "@/utils/data/stills";
 import { getShowReviewsPreview, getReviewsLikes } from "@/utils/data/reviews";
 import { getCurrentUser } from "@/utils/data/db";
 import ReviewLike from "./reviewLike";
 import SpoilerText from "./spoilerText";
-import Avatar from "@/components/avatar";
 import { StarDisplay } from "@/components/stars";
 
 export default async function Reviews({ showId }: { showId: number }) {
   const t = await getTranslations();
   const [reviews, viewer] = await Promise.all([getShowReviewsPreview(showId), getCurrentUser()]);
-  const likes = await getReviewsLikes(reviews.map((review) => review.id), viewer?.id ?? null);
+  const quoted = reviews.filter((r) => r.comment);
+  // Each quote sits over its own still from the first season; the page is fine without them.
+  const [likes, stills] = await Promise.all([getReviewsLikes(quoted.map((review) => review.id), viewer?.id ?? null), quoted.length > 0 ? getFirstSeasonStills(showId) : []]);
 
   return (
     <div>
@@ -20,36 +23,31 @@ export default async function Reviews({ showId }: { showId: number }) {
           {t("See More")}
         </Link>
       </div>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-2">
-        {(() => {
-          const filteredReviews = reviews.filter((r) => r.comment);
-          return filteredReviews.length > 0 ? (
-            filteredReviews.map((review) => {
-              const user = review.users;
-              return (
-                <article key={review.id} className="relative flex flex-col border border-white/10 bg-neutral-900/20 hover:bg-neutral-900/30 rounded-2xl w-full min-h-54 shadow-sm p-4 shadow-black/80 transition-colors">
-                  <Link href={`/shows/${showId}/reviews/${review.id}`} aria-label={t("Read {0}'s review", user.username)} className="absolute inset-0 rounded-2xl" />
-                  <div className="flex gap-4 items-center justify-between border-b border-white/5 pb-3 mb-2.5">
-                    <div className="flex min-w-0 gap-3.5 items-center">
-                      <div className="w-8 h-8 shrink-0">
-                        <Avatar src={user.profile_picture} alt={t("User Avatar")} width={32} height={32} sizes="32px" className="w-full h-full" />
-                      </div>
-                      <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 truncate font-medium text-white/80">@{user.username}</Link>
-                    </div>
-                    <div className="shrink-0"><StarDisplay rating={review.rating} /></div>
-                  </div>
-                  <div className="flex flex-col justify-between grow">
-                    <SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="wrap-anywhere min-w-0 text-white/70 pb-4" />
-                  </div>
-                  <div className="relative z-10 w-fit"><ReviewLike reviewId={review.id} initialLiked={likes.get(review.id)?.liked ?? false} initialCount={likes.get(review.id)?.count ?? 0} className="pt-3" /></div>
-                </article>
-              );
-            })
-          ) : (
-            <div className="text-center text-white/70 py-8">{t("No reviews yet.")}</div>
-          );
-        })()}
-      </div>
+      {quoted.length === 0 ? (
+        <p className="py-8 text-center text-white/70">{t("No reviews yet.")}</p>
+      ) : (
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-2 sm:gap-3">
+          {quoted.map((review, i) => {
+            const still = stills.length > 0 ? stills[i % stills.length] : null;
+            return (
+              <li key={review.id} className="group relative isolate grid min-h-60 place-items-center overflow-hidden rounded-xl bg-neutral-900 px-6 py-8 after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:ring-2 after:ring-inset after:ring-white/10 after:transition-shadow hover:after:ring-white/20">
+                {still && <div className="film-still absolute inset-0 -z-10"><Image src={still} alt="" fill sizes="(min-width: 1024px) 33vw, 100vw" className="object-cover brightness-[0.35] saturate-[0.85]" /></div>}
+                <Link href={`/shows/${showId}/reviews/${review.id}`} aria-label={t("Read {0}'s review", review.users.username)} className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" />
+                <figure className="flex min-w-0 max-w-full flex-col items-center gap-3 text-center">
+                  {review.rating > 0 && <StarDisplay rating={review.rating} starClassName="size-4" />}
+                  <blockquote className="quote max-w-full">
+                    <SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="line-clamp-4 text-xl leading-7 font-medium text-balance text-white wrap-anywhere" />
+                  </blockquote>
+                  <figcaption className="flex items-center gap-3 text-sm">
+                    <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 text-white/90 underline-offset-4 hover:underline">{review.users.username}</Link>
+                    <span className="relative z-10"><ReviewLike reviewId={review.id} initialLiked={likes.get(review.id)?.liked ?? false} initialCount={likes.get(review.id)?.count ?? 0} className="" /></span>
+                  </figcaption>
+                </figure>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

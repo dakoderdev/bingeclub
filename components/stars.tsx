@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { useTranslations } from "@/utils/i18n/client";
 const STAR_PATH =
   "M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z";
@@ -41,21 +42,28 @@ type StarInputProps = {
   starClassName?: string;
 };
 
-/** Clickable stars. Each half of a star is its own button. */
+/** Clickable stars. Each half of a star is its own button, and they fill up to the mouse before the click. */
 export function StarInput({ rating, onRate, disabled = false, starClassName = "w-6 h-6" }: StarInputProps) {
   const t = useTranslations();
+  const [preview, setPreview] = useState<number | null>(null);
+  const shown = disabled ? rating : (preview ?? rating);
   return (
-    <div className="flex" role="group" aria-label={t("Rating")}>
+    <div className="flex" role="group" aria-label={t("Rating")} onPointerLeave={() => setPreview(null)}>
       {POSITIONS.map((position) => (
         <div key={position} className={`relative inline-block ${starClassName}`}>
-          <Star position={position} rating={rating} />
+          <Star position={position} rating={shown} />
           {[1, 2].map((half) => {
             const value = position * 2 + half;
             return (
               <button
                 key={half}
                 type="button"
-                onClick={() => onRate(value)}
+                onPointerEnter={(event) => { if (event.pointerType === "mouse") setPreview(value); }}
+                onClick={() => {
+                  // Back to the real rating, so clicking the current one to clear it shows.
+                  setPreview(null);
+                  onRate(value);
+                }}
                 disabled={disabled}
                 aria-label={t("Rate {0} out of 5 stars", value / 2)}
                 aria-pressed={rating === value}

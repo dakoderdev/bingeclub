@@ -80,7 +80,7 @@ export function MainButtons({
         handleToggle("watched");
       }}
     />
-    <article className="place-items-center lg:w-fit h-fit p-4 pt-2.5 pb-3.5 gap-3 bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 rounded-2xl grid grid-cols-3 w-full max-w-80 font-inter">
+    <article className="place-items-center h-fit p-4 pt-2.5 pb-3.5 gap-3 bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 rounded-2xl grid grid-cols-3 w-full max-w-80 font-inter">
       {(["Save", "Watched", "Like"] as const).map((label) => {
         if (label === "Watched") return <WatchButton key={label} status={status} progress={progress} onClick={handleWatch} />;
         const isSelected = label === "Save" ? choices.saved : choices.liked;
@@ -135,7 +135,7 @@ export function Ratings({ showId, userRating, canRate, onUnwatched, onResult }: 
   );
 }
 
-export default function ShowDetailAside({ initialLogOpen, showId, show, userChoices, progress, userRating, canRate, initialReview }: { initialLogOpen: boolean; showId: number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; progress: WatchProgress; userRating: number | null; canRate: boolean; initialReview: { rating: number | null; comment: string | null } | null }) {
+export default function ShowDetailAside({ history, initialLogOpen, showId, show, userChoices, progress, userRating, canRate, initialReview }: { history: React.ReactNode; initialLogOpen: boolean; showId: number; show: ShowLogSummary; userChoices: { saved: boolean; watched: boolean; liked: boolean }; progress: WatchProgress; userRating: number | null; canRate: boolean; initialReview: { rating: number | null; comment: string | null } | null }) {
   const t = useTranslations();
   const [logOpen, setLogOpen] = useState(initialLogOpen);
   const [logSaving, setLogSaving] = useState(false);
@@ -162,6 +162,7 @@ export default function ShowDetailAside({ initialLogOpen, showId, show, userChoi
       <button type="button" onClick={() => setLogOpen(true)} className="w-full max-w-80 rounded-2xl border border-white/10 bg-neutral-900/70 py-3 text-sm text-white/80 shadow-sm shadow-black/80 transition-colors hover:bg-neutral-800/80 hover:text-white">
         {t("Review or log…")}
       </button>
+      {history}
     </aside>
   );
 }

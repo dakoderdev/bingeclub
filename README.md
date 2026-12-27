@@ -14,6 +14,7 @@
 **App**
 - [x] Installable app (PWA) with an offline page
 - [ ] Decide what else should work offline
+- [ ] Diary button on your profile: everything you watched across all shows, by day, with same-day episodes in one row and rewatches marked (undated logs need their own group)
 - [ ] Give the design its own identity; friends say it looks too much like Letterboxd
 
 # Planned data structure:

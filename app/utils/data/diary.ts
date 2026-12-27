@@ -13,6 +13,7 @@ export async function getShowDiary(showId: number) {
       id: diaryEntries.id,
       season: seasons.number,
       episode: episodes.number,
+      episodeName: episodes.name,
       watchedOn: diaryEntries.watchedOn,
       rating: diaryEntries.rating,
       review: diaryEntries.review,
