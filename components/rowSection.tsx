@@ -10,8 +10,9 @@ const ARROW = "absolute top-0 bottom-0 z-30 my-auto hidden size-12 items-center 
 /**
  * A titled row that scrolls sideways. Children are the row's <li> items.
  * `arrowBand` sets the height the arrows centre on (the poster height), so they sit on the posters, not the captions.
+ * `wholePage` is for items sized to fit exactly: an arrow then moves one full set, rather than most of the width.
  */
-export default function RowSection({ title, action, children, empty, arrowBand = "bottom-0" }: { title: string; action?: ReactNode; children?: ReactNode; empty?: ReactNode; arrowBand?: string }) {
+export default function RowSection({ title, action, children, empty, arrowBand = "bottom-0", wholePage = false }: { title: string; action?: ReactNode; children?: ReactNode; empty?: ReactNode; arrowBand?: string; wholePage?: boolean }) {
   const t = useTranslations();
   const headingId = useId();
   const listRef = useRef<HTMLUListElement>(null);
@@ -37,7 +38,14 @@ export default function RowSection({ title, action, children, empty, arrowBand =
 
   const scrollPage = (direction: 1 | -1) => {
     const list = listRef.current;
-    list?.scrollBy({ left: direction * list.clientWidth * 0.8 });
+    if (!list) return;
+    let step = list.clientWidth * 0.8;
+    if (wholePage) {
+      // What fits between the gutters, plus the gap before the next set.
+      const { paddingLeft, paddingRight, columnGap } = getComputedStyle(list);
+      step = list.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) + parseFloat(columnGap);
+    }
+    list.scrollBy({ left: direction * step });
   };
 
   return (

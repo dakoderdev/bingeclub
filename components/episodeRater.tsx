@@ -97,7 +97,7 @@ export default function EpisodeRater({ showId, episode, onLogged }: { showId: nu
             className={`absolute inset-0 flex cursor-pointer items-center justify-end transition-opacity duration-150 starting:opacity-0 motion-reduce:transition-none ${pending ? "opacity-50" : ""}`}
           >
             <div ref={starsRef}>
-              <StarInput rating={rating} onRate={log} disabled={pending} starClassName="size-5" />
+              <StarInput rating={rating} onRate={log} disabled={pending} starClassName="size-9 sm:size-5" />
             </div>
           </div>
         )}
