@@ -1,13 +1,17 @@
 import { getTranslations } from "@/utils/i18n/server";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import Avatar from "@/components/avatar";
-import { getReviewById, getReviewLikes } from "@/utils/data/reviews";
-import { StarDisplay } from "@/components/stars";
 import Poster from "@/components/poster";
 import ReviewBody from "@/components/reviewBody";
 import ReviewLike from "@/components/reviewLike";
+import { ROW_GUTTER } from "@/components/rowGutter";
+import { StarDisplay } from "@/components/stars";
 import { getCurrentUser } from "@/utils/data/db";
+import { getReviewById, getReviewLikes } from "@/utils/data/reviews";
+import { getShowDiary } from "@/utils/data/diary";
+import { getSeasonStills } from "@/utils/data/stills";
 import { parseId } from "@/utils/show";
 
 type PageProps = {
@@ -24,57 +28,53 @@ export default async function ReviewPage({ params }: PageProps) {
   const [review, viewer] = await Promise.all([getReviewById(parseId(reviewId) ?? 0), getCurrentUser()]);
 
   if (!review) {
-    return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">{t("Review not found")}</div>;
+    return <div className="grid min-h-dvh place-items-center text-white">{t("Review not found")}</div>;
   }
 
-  const user = review.users;
-  const likes = await getReviewLikes(review.id, viewer?.id ?? null);
-  const show = review.shows;
-
-  const reviewDate = new Date(review.created_at).toLocaleDateString(t.locale);
+  const { users: user, shows: show, season } = review;
+  const [likes, diary, frames] = await Promise.all([
+    getReviewLikes(review.id, viewer?.id ?? null),
+    getShowDiary(review.show_id),
+    getSeasonStills(review.show_id, season === null || season === 0 ? 1 : season),
+  ]);
+  const still = frames.length > 0 ? frames[review.id % frames.length] : null;
+  const own = viewer?.id === review.user_id;
+  // As on the reviews page: a season the viewer hasn't reached stays covered until asked for.
+  const covered = !own && viewer != null && season !== null && season > Math.max(0, ...diary.map((entry) => entry.season ?? 0));
 
   return (
-    <div className="min-h-dvh bg-neutral-950">
-      <header className="sticky top-0 z-10 bg-neutral-950/80 backdrop-blur-md border-b border-white/5">
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
-          <Link href={`/shows/${slug}`} className="flex items-center gap-2 text-white/60 hover:text-white transition-colors group">
-            <ArrowLeft className="w-5 h-5 group-hover:-translate-x-0.5 transition-transform" />
-            <span className="text-sm font-medium">{t("Back to show")}</span>
-          </Link>
-        </div>
-      </header>
+    <main className={`flex min-h-dvh w-full flex-col gap-4 pt-6 pb-16 sm:pt-8 ${ROW_GUTTER}`}>
+      <Link href={`/shows/${slug}/reviews${season === null ? "" : `?season=${season.toString()}`}`} className="flex w-fit items-center gap-1.5 text-sm text-foreground/60 transition-colors hover:text-foreground">
+        <ArrowLeft size={16} aria-hidden />
+        {t("All reviews")}
+      </Link>
 
-      <main className="max-w-2xl mx-auto px-4 py-6">
-        <div className="flex gap-4 pl-1 transition-colors mb-3 group">
-          <div className="relative w-10 aspect-2/3 rounded-md overflow-hidden shrink-0">
-            <Poster src={show.img_vertical} name={show.name} fill sizes="40px" className="object-cover" />
-          </div>
-          <div className="flex flex-col justify-center">
-            <h2 className="text-white font-semibold text-lg transition-colors">{show.name}</h2>
-            <p className="text-white/40 text-sm">{show.release_year}</p>
-          </div>
+      <Link href={`/shows/${slug}`} className="group flex w-fit items-center gap-3">
+        <div className="relative aspect-2/3 w-12 shrink-0 overflow-hidden rounded-md">
+          <Poster src={show.img_vertical} name={show.name} fill sizes="48px" className="object-cover" />
         </div>
-        <article className="bg-neutral-900/70 rounded-2xl border border-white/10 overflow-hidden">
-          <div className="p-5 border-b border-white/5">
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex gap-3 items-center">
-                <Avatar src={user.profile_picture} alt={user.username} width={44} height={44} className="size-11 shrink-0" />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="text-white font-medium">@{user.username}</Link>
-                  </div>
-                  <div className="flex items-center gap-3 mt-1">
-                    <StarDisplay rating={review.rating} />
-                    <span className="text-white/30 text-xs">{reviewDate}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground underline-offset-4 wrap-anywhere group-hover:underline sm:text-3xl">{show.name}</h1>
+          <p className="text-sm text-white/55">{season === null ? t("Whole show") : t("Season {0}", season)}</p>
+        </div>
+      </Link>
+
+      <article className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/55">
+          <div className="flex min-w-0 items-center gap-2">
+            <Avatar src={user.profile_picture} alt="" width={32} height={32} sizes="32px" className="size-8 shrink-0" />
+            <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="min-w-0 truncate text-accent underline-offset-4 hover:underline">{user.username}</Link>
           </div>
-          <ReviewBody reviewId={review.id} text={review.comment ?? ""} rating={review.rating} own={viewer?.id === review.user_id} containsSpoilers={review.contains_spoilers} />
-          <ReviewLike reviewId={review.id} initialLiked={likes.liked} initialCount={likes.count} />
-        </article>
-      </main>
-    </div>
+          <time dateTime={review.created_at}>{new Date(review.created_at).toLocaleDateString(t.locale, { month: "short", day: "numeric", year: "numeric" })}</time>
+        </div>
+        <div className="relative isolate flex min-h-80 flex-col items-center justify-center gap-4 overflow-hidden rounded-xl bg-neutral-900 px-4 py-10 sm:min-h-90 sm:px-12">
+          {still && <div className="film-still absolute inset-0 -z-10"><Image src={still} alt="" fill priority sizes="100vw" className={`object-cover object-[50%_25%] brightness-[0.38] saturate-[0.85] ${covered ? "scale-125 blur-xl" : ""}`} /></div>}
+          {review.rating > 0 && <StarDisplay rating={review.rating} />}
+          <ReviewBody reviewId={review.id} text={review.comment ?? ""} rating={review.rating} own={own} containsSpoilers={review.contains_spoilers} covered={covered} />
+        </div>
+
+        <ReviewLike reviewId={review.id} initialLiked={likes.liked} initialCount={likes.count} className="" />
+      </article>
+    </main>
   );
 }
