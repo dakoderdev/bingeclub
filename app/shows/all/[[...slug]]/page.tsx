@@ -8,13 +8,14 @@ import Pagination from "@/components/pagination";
 import { POSTER_GRID, PosterGridSkeleton } from "@/components/skeleton";
 import { getBrowseShows, WEEKLY_POPULAR_DAYS } from "@/utils/data/shows";
 import { BROWSABLE_GENRES } from "@/utils/genres";
+import { HOME_POSTER } from "@/components/homeGrid";
 import PosterCard from "@/components/posterCard";
 import Poster from "@/components/poster";
 import Avatar from "@/components/avatar";
 import ShowsBrowseFilters from "@/components/showsBrowseFilters";
 import { searchProfiles } from "@/utils/data/profile";
 
-/** The title, split into its gradient part and the plain words after it. */
+/** The title, then the active filters in grey. */
 type Heading = { main: string; detail: string };
 
 type PageProps = {
@@ -55,13 +56,14 @@ async function describe({ popular, genre, filters }: ReturnType<typeof readFilte
   const t = await getTranslations();
   const { q, decade, minStars, isNew } = filters;
   const decadeText = decade === null ? "" : t("from the {0}s", decade.toString());
-  if (q) return { main: t("Results"), detail: t("for “{0}” {1}", q, decadeText) };
+  const ratingText = minStars === null ? "" : t("rated {0}+", minStars.toLocaleString(t.locale));
+  const newText = isNew ? t("new this year") : "";
+  const join = (...parts: string[]) => parts.filter(Boolean).join(", ");
 
-  const ratingText = minStars === null ? "" : t("rated {0}+", minStars.toString());
-  const join = (...parts: string[]) => parts.filter(Boolean).join(" ");
-  if (genre) return { main: t(genre.name), detail: join(t("shows"), isNew ? t("new this year") : "", decadeText, ratingText) };
+  if (q) return { main: t("“{0}”", q), detail: q.startsWith("@") ? "" : join(genre ? t(genre.name) : "", newText, decadeText, ratingText) };
+  if (genre) return { main: t(genre.name), detail: join(newText, decadeText, ratingText) };
   if (isNew) return { main: t("New shows"), detail: join(t("this year"), decadeText, ratingText) };
-  if (minStars !== null && minStars >= 4) return { main: t("Highly rated"), detail: join(t("shows"), decadeText) };
+  if (minStars !== null && minStars >= 4) return { main: t("Highly rated"), detail: join(decadeText, minStars > 4 ? ratingText : "") };
   if (decade !== null || minStars !== null) return { main: t("Popular shows"), detail: join(decadeText, ratingText) };
   if (popular === "all-time") return { main: t("Popular shows"), detail: t("of all time") };
   return { main: t("Popular shows"), detail: popular && Object.hasOwn(POPULAR_DAYS, popular) ? t(popular.replaceAll("-", " ")) : "" };
@@ -72,17 +74,17 @@ async function ProfileResults({ query }: { query: string }) {
   if (matches.length === 0 && !query.startsWith("@")) return null;
 
   return (
-    <section aria-label={t("Profiles")} className="flex flex-col gap-3">
+    <section aria-label={t("Profiles")} className="flex flex-col gap-3 pt-4">
       <h2 className="text-xl font-semibold">{t("Profiles")}</h2>
       {matches.length === 0 ? (
         <p className="text-white/60">{t("No profiles found.")}</p>
       ) : (
-        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid gap-x-8 gap-y-4 border-t border-white/25 pt-4 sm:grid-cols-2 lg:grid-cols-4">
           {matches.map(({ userId, username, avatarUrl }) => (
             <li key={userId} className="min-w-0">
-              <Link href={`/profile/${encodeURIComponent(userId)}`} className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2 hover:bg-white/10">
-                <Avatar src={avatarUrl} alt="" width={36} height={36} className="size-9 shrink-0" />
-                <span className="truncate font-medium">@{username}</span>
+              <Link href={`/profile/${encodeURIComponent(userId)}`} className="flex w-fit max-w-full items-center gap-3 text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <Avatar src={avatarUrl} alt="" width={32} height={32} sizes="32px" className="size-8 shrink-0" />
+                <span className="truncate text-sm">{username}</span>
               </Link>
             </li>
           ))}
@@ -106,23 +108,21 @@ async function Results({ params, selection }: { params: Awaited<PageProps["searc
     <PosterActivityBoundary ids={shows.map(show => show.show_id)}>
       <div className={POSTER_GRID}>
         {shows.map((show) => (
-          <PosterCard
-            key={show.show_id}
-            show={show}
-            className="relative w-full aspect-2/3 shadow-md shadow-black/30 rounded-xl overflow-hidden before:absolute before:inset-0 before:pointer-events-none before:ring-2 before:ring-inset before:ring-white/10 before:rounded-xl"
-          >
-            <Poster
-              src={show.img_vertical}
-              width={184}
-              height={272}
-              sizes="(min-width: 1280px) 12vw, (min-width: 1024px) 20vw, (min-width: 640px) 25vw, 50vw"
-              name={show.name}
-              className="object-cover w-full h-full"
-            />
-          </PosterCard>
+          <div key={show.show_id} className="min-w-0">
+            <PosterCard show={show} className={HOME_POSTER}>
+              <Poster src={show.img_vertical} fill sizes="(min-width: 1280px) 12vw, (min-width: 1024px) 20vw, (min-width: 640px) 25vw, 50vw" name={show.name} className="object-cover" />
+            </PosterCard>
+            <p className="mt-2 truncate text-sm font-medium text-white/85" title={show.name}>{show.name}</p>
+            <p className="h-5 text-sm text-white/55 tabular-nums">{show.release_year}</p>
+          </div>
         ))}
       </div>
-      {shows.length === 0 && <p className="py-8 text-center text-white/60">{t("No shows found.")}</p>}
+      {shows.length === 0 && (
+        <div className="space-y-1 py-8 text-center text-white/60">
+          <p>{t("No shows found.")}</p>
+          {selection.filters.q && <p className="text-sm">{t("Use @username to search profiles only.")}</p>}
+        </div>
+      )}
       <Pagination page={selection.filters.page} totalPages={totalPages} hrefFor={hrefFor} />
     </PosterActivityBoundary>
   );
@@ -151,13 +151,9 @@ export default async function Page({ searchParams }: PageProps) {
           {t("Back to shows")}
         </Link>
         <h1 className="break-words text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-          {q ? (
-            <><span className="font-medium text-foreground/65">{heading.main}</span> {heading.detail}</>
-          ) : (
-            <>{heading.main} <span className="text-foreground/75">{heading.detail}</span></>
-          )}
+          {heading.main} <span className="font-medium text-foreground/55">{heading.detail}</span>
         </h1>
-        <ShowsBrowseFilters key={JSON.stringify(initialFilters)} initial={initialFilters} compact />
+        <ShowsBrowseFilters key={JSON.stringify(initialFilters)} initial={initialFilters} />
         {q && (
           <Suspense key={q} fallback={null}>
             <ProfileResults query={q} />
@@ -165,7 +161,7 @@ export default async function Page({ searchParams }: PageProps) {
         )}
         {!q?.startsWith("@") && (
           <>
-            {q && <h2 className="text-xl font-semibold">{t("Shows")}</h2>}
+            {q && <h2 className="pt-4 text-xl font-semibold">{t("Shows")}</h2>}
             <Suspense key={JSON.stringify(params)} fallback={<PosterGridSkeleton />}>
               <Results params={params} selection={selection} />
             </Suspense>
