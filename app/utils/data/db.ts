@@ -1,13 +1,18 @@
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
 import { eq } from "drizzle-orm";
 import { neonAuth } from "../auth/neonServer";
 import { database } from "../db";
 import { profiles } from "../db/schema";
 import { USERNAME_MAX, randomUsername } from "../username";
 
-/** The signed-in user for this request, or null. */
+/** Every Neon Auth cookie starts with this. */
+const AUTH_COOKIE_PREFIX = "__Secure-neon-auth";
+
+/** The signed-in user for this request, or null. Visitors without a login cookie are not looked up, which saves a trip to Neon. */
 export const getCurrentUser = cache(async () => {
+  if (!(await cookies()).getAll().some(({ name }) => name.startsWith(AUTH_COOKIE_PREFIX))) return null;
   const { data } = await neonAuth.getSession();
   return data?.user ?? null;
 });

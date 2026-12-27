@@ -1,22 +1,7 @@
 {
-  "app/sections/sponsorSection.tsx": {
-    "@typescript-eslint/no-unsafe-type-assertion": {
-      "count": 1
-    }
-  },
   "components/logIn.tsx": {
     "jsx-a11y/control-has-associated-label": {
       "count": 2
-    }
-  },
-  "components/reviewsSection.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    }
-  },
-  "components/showListTop10.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
     }
   },
   "components/signUp.tsx": {

@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "@/utils/i18n/server";
 import type { ReactNode } from "react";
 import Image from "next/image";
@@ -89,7 +90,7 @@ export default async function Page({ params }: PageProps) {
   const { viewerId, profile, watched: watchedShows, watching, saved: savedShows, liked: likedShows, reviews, reviewCount, follows, topShows, episodeCount, ratings, banner } = await getProfileData(slug);
 
   if (!profile) {
-    return <div className="min-h-dvh grid place-items-center text-white/70">{t("Profile not found")}</div>;
+    notFound();
   }
 
   const joinedDate = new Date(profile.created_at).toLocaleDateString(t.locale, { month: "long", year: "numeric", timeZone: "UTC" });

@@ -39,7 +39,7 @@ async function friendsByShow(showIds: number[]) {
 }
 
 /** Each show's average rating, counting only everyone's latest rating of the whole show. */
-async function averageRatings(showIds: number[]) {
+export async function averageRatings(showIds: number[]) {
   const db = database();
   const latest = db
     .selectDistinctOn([diaryEntries.showId, diaryEntries.userId], { showId: diaryEntries.showId, rating: diaryEntries.rating })

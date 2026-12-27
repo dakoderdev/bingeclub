@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "@/utils/i18n/server";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,7 +29,7 @@ export default async function ReviewPage({ params }: PageProps) {
   const [review, viewer] = await Promise.all([getReviewById(parseId(reviewId) ?? 0), getCurrentUser()]);
 
   if (!review) {
-    return <div className="grid min-h-dvh place-items-center text-white">{t("Review not found")}</div>;
+    notFound();
   }
 
   const { users: user, shows: show, season } = review;

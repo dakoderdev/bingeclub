@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -13,7 +14,7 @@ export default async function ProfileSubpage({ userId, active, children }: { use
   const [t, { viewerId, profile, reviewCount, follows }] = await Promise.all([getTranslations(), getProfileHeader(userId)]);
 
   if (!profile) {
-    return <div className="grid min-h-dvh place-items-center text-white/70">{t("Profile not found")}</div>;
+    notFound();
   }
 
   const tabs: { key: Tab; label: string; count?: number }[] = [

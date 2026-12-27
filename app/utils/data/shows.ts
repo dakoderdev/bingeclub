@@ -1,5 +1,6 @@
 import "server-only";
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { headers } from "next/headers";
 import { and, count, countDistinct, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { database } from "../db";
@@ -11,21 +12,16 @@ import { BROWSABLE_GENRES } from "../genres";
 
 export type ShowCard = { show_id: number; name: string; img_vertical: string | null; release_year: number | null };
 
+/** How long what the community logs and writes is saved for on the home page. Actions that revalidate "/" refresh it sooner. */
+export const COMMUNITY_SECONDS = 5 * 60;
+
 const year = (date: string | null | undefined) => (date ? Number(date.slice(0, 4)) : null);
 
 export const fromTmdb = (s: TmdbShowSummary): ShowCard => ({ show_id: s.id, name: s.name, img_vertical: imageUrl(s.poster_path), release_year: year(s.first_air_date) });
 
-/** A pool of trending shows that have posters, for the home page hero. */
-export const getShows = cache(async (limit: number = 10) =>
-  (await trendingShows())
-    .filter((s) => s.poster_path)
-    .slice(0, limit)
-    .map(fromTmdb),
-);
-
-/** Shows logged by the most people since a date, topped up from TMDB when there are too few. */
-export const getPopularShows = cache(async (limit: number, since: Date | null = null, fill: "trending" | "all-time" = "trending") => {
-  const logged = await database()
+/** Shows logged by the most people, optionally since a date. */
+const mostLogged = (limit: number, since: Date | null) =>
+  database()
     .select({ id: shows.tmdbId, name: shows.name, posterPath: shows.posterPath, firstAirDate: shows.firstAirDate })
     .from(diaryEntries)
     .innerJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
@@ -33,6 +29,12 @@ export const getPopularShows = cache(async (limit: number, since: Date | null = 
     .groupBy(shows.tmdbId)
     .orderBy(desc(countDistinct(diaryEntries.userId)), shows.tmdbId)
     .limit(limit);
+
+const mostLoggedEver = unstable_cache((limit: number) => mostLogged(limit, null), ["most-logged-ever"], { revalidate: COMMUNITY_SECONDS });
+
+/** Shows logged by the most people since a date, topped up from TMDB when there are too few. The all-time list is saved for a few minutes. */
+export const getPopularShows = cache(async (limit: number, since: Date | null = null, fill: "trending" | "all-time" = "trending") => {
+  const logged = await (since ? mostLogged(limit, since) : mostLoggedEver(limit));
 
   const result: ShowCard[] = logged.map((s) => ({ show_id: s.id, name: s.name, img_vertical: imageUrl(s.posterPath), release_year: year(s.firstAirDate) }));
   if (result.length >= limit) return result;

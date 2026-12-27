@@ -1,6 +1,7 @@
 import "server-only";
 import type { Locale } from "../i18n";
 import { getTranslations } from "../i18n/server";
+import { withFamiliarName } from "./titles";
 
 const API = "https://api.themoviedb.org/3";
 const HOUR = 60 * 60;
@@ -11,6 +12,7 @@ export const REGION = "US";
 export type TmdbShowSummary = {
   id: number;
   name: string;
+  original_name?: string;
   poster_path: string | null;
   backdrop_path?: string | null;
   first_air_date?: string;
@@ -67,7 +69,7 @@ async function get<T>(path: string, revalidate: number, params: Record<string, s
   if (!token) throw new Error("TMDB_TOKEN is not set");
 
   const url = new URL(API + path);
-  url.search = new URLSearchParams({ ...params, language: (locale ?? (await getTranslations()).locale) === "es" ? "es-ES" : "en-US" }).toString();
+  url.search = new URLSearchParams({ ...params, language: (locale ?? (await getTranslations()).locale) === "es" ? "es-MX" : "en-US" }).toString();
   const response = await fetch(url, { headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }, next: { revalidate } });
   if (!response.ok) throw new TmdbError(path, response.status);
   // Trusted to match TMDB's documented shape; not validated at runtime.
@@ -76,29 +78,49 @@ async function get<T>(path: string, revalidate: number, params: Record<string, s
   return body;
 }
 
+/** A page of shows, with the names people know them by. */
+async function getPage(path: string, revalidate: number, params: Record<string, string>, locale?: Locale) {
+  const page = await get<Page>(path, revalidate, params, locale);
+  return { ...page, results: page.results.map(withFamiliarName) };
+}
+
 export function searchShows(query: string, page = 1) {
-  return get<Page>("/search/tv", HOUR, { query, page: page.toString() });
+  return getPage("/search/tv", HOUR, { query, page: page.toString() });
 }
 
 /** This week's trending series. Takes three pages so enough are left after filtering. */
-export async function trendingShows() {
-  const pages = await Promise.all(["1", "2", "3"].map((page) => get<Page>("/trending/tv/week", 6 * HOUR, { page })));
+export async function trendingShows(locale?: Locale) {
+  const pages = await Promise.all(["1", "2", "3"].map((page) => getPage("/trending/tv/week", 6 * HOUR, { page }, locale)));
   const unique = new Map(pages.flatMap((p) => p.results).map((s) => [s.id, s]));
   return [...unique.values()].filter((s) => !s.genre_ids?.some((genre) => HIDDEN_GENRES.includes(genre)));
 }
 
-type DiscoverFilters = { airedFrom?: string; airedTo?: string; fromDate?: string; toDate?: string; minScore?: number; genreId?: number; page?: number };
+type DiscoverFilters = { airedFrom?: string; airedTo?: string; fromDate?: string; toDate?: string; minScore?: number; genreId?: number; page?: number;
+  /** Fewest TMDB votes, 100 unless given. */
+  minVotes?: number;
+  /** Genres to leave out, on top of the hidden ones. */
+  withoutGenres?: number[];
+  /** Language the show was made in, like "ja". */
+  madeIn?: string;
+  /** Only shows included with a streaming subscription in this country, like "AR". */
+  streamingIn?: string;
+};
 
 /** Popular scripted series and miniseries, filtered by first-air date (YYYY-MM-DD), minimum TMDB score (0 to 10) and genre. */
-export async function discoverShows({ airedFrom, airedTo, fromDate, toDate, minScore, genreId, page = 1 }: DiscoverFilters, locale?: Locale) {
-  const params: Record<string, string> = { sort_by: "popularity.desc", with_type: "4|2", without_genres: HIDDEN_GENRES.join(","), "vote_count.gte": "100", page: page.toString() };
+export async function discoverShows({ airedFrom, airedTo, fromDate, toDate, minScore, genreId, page = 1, minVotes = 100, withoutGenres = [], madeIn, streamingIn }: DiscoverFilters, locale?: Locale) {
+  const params: Record<string, string> = { sort_by: "popularity.desc", with_type: "4|2", without_genres: [...HIDDEN_GENRES, ...withoutGenres].join(","), "vote_count.gte": minVotes.toString(), page: page.toString() };
   if (airedFrom !== undefined) params["air_date.gte"] = airedFrom;
   if (airedTo !== undefined) params["air_date.lte"] = airedTo;
   if (fromDate !== undefined) params["first_air_date.gte"] = fromDate;
   if (toDate !== undefined) params["first_air_date.lte"] = toDate;
   if (minScore !== undefined) params["vote_average.gte"] = minScore.toString();
   if (genreId !== undefined) params.with_genres = genreId.toString();
-  return get<Page>("/discover/tv", 6 * HOUR, params, locale);
+  if (madeIn !== undefined) params.with_original_language = madeIn;
+  if (streamingIn !== undefined) {
+    params.watch_region = streamingIn;
+    params.with_watch_monetization_types = "flatrate";
+  }
+  return getPage("/discover/tv", 6 * HOUR, params, locale);
 }
 
 /** Acclaimed shows (TMDB score 8 or higher): the 5 most popular with episodes in the last month, then 3 from the last year that aren't already among them. */
@@ -117,8 +139,8 @@ export async function textlessBackdrop(id: number) {
 }
 
 /** Show details with cast, crew, age ratings and streaming providers. */
-export function fetchShow(id: number, locale?: Locale) {
-  return get<TmdbShow>(`/tv/${id.toString()}`, HOUR, { append_to_response: "credits,content_ratings,watch/providers" }, locale);
+export async function fetchShow(id: number, locale?: Locale) {
+  return withFamiliarName(await get<TmdbShow>(`/tv/${id.toString()}`, HOUR, { append_to_response: "credits,content_ratings,watch/providers" }, locale));
 }
 
 /** Numbers of the seasons that have started airing, not counting specials. TMDB's number_of_seasons includes announced ones. */

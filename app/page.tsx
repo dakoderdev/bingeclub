@@ -1,7 +1,8 @@
+import { Suspense } from "react";
 import { getTranslations } from "@/utils/i18n/server";
 import PosterActivityBoundary from "@/components/posterActivityBoundary";
-import { getBrowseShows, getPopularShows, getShows } from "@/utils/data/shows";
-import { getReviews } from "@/utils/data/reviews";
+import { getHeroShows } from "@/utils/data/hero";
+import { getCommunity, type Community } from "@/utils/data/community";
 import { getCurrentUser } from "@/utils/data/db";
 import {
   getContinueWatching,
@@ -12,87 +13,90 @@ import {
   withStills,
 } from "@/utils/data/home";
 import { dailyBackdrop } from "@/utils/data/backdrop";
+import { getShowStill } from "@/utils/data/stills";
 import { getFollows } from "@/utils/data/follows";
-import ShowListTop10 from "@/components/showListTop10";
 import HeroSection from "./sections/heroSection";
-import SponsorSection from "./sections/sponsorSection";
 import SignedInHome from "./sections/signedInHome";
-import ReviewSection from "@/components/reviewsSection";
+import CommunityRowsSkeleton from "@/components/communityRowsSkeleton";
 import ShowRow from "@/components/showRow";
 import QuotedReviews from "@/components/quotedReviews";
 import RankedRow from "@/components/rankedRow";
 
-const HERO_RANDOM_POOL = 24;
+/** Starts loading the community rows without holding up the top of the page. */
+function startCommunity() {
+  const community = getCommunity();
+  // The rows report a failure when they wait for it. This keeps it from counting as unhandled before then.
+  community.catch(() => undefined);
+  return community;
+}
 
-const shuffleAndSlice = <T,>(array: T[], amount: number): T[] => {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled.slice(0, amount);
-};
-
-/** Rows for everyone, signed in or not. */
-const communityShows = () =>
-  Promise.all([
-    getPopularShows(10),
-    getBrowseShows({ minStars: 4 }).then((r) => r.shows),
-    getBrowseShows({ isNew: true }).then((r) => r.shows),
-  ]);
-
+/** What the community watches and thinks: the end of the page, signed in or not. */
 async function CommunityRows({
-  highlyRated,
-  newShows,
+  community,
+  showReviews,
 }: {
-  highlyRated: { show_id: number; name: string; img_vertical: string | null }[];
-  newShows: typeof highlyRated;
+  community: Promise<Community>;
+  showReviews: boolean;
 }) {
   const t = await getTranslations();
+  const { popular, ratings, reviews, highlyRated, newShows } = await community;
   return (
-    <div className="w-full bg-background pb-12">
+    <PosterActivityBoundary
+      ids={[...popular, ...highlyRated, ...newShows].map(
+        (show) => show.show_id,
+      )}
+    >
+      <RankedRow
+        title={`${t("Most Popular")} ${t("Right Now")}`}
+        shows={popular}
+        ratings={ratings}
+      />
+      {showReviews && reviews.length > 0 && (
+        <QuotedReviews
+          title={`${t("Reviews")} ${t("by Community")}`}
+          reviews={reviews}
+        />
+      )}
       <ShowRow
         title={t("Highly rated on TMDB")}
         shows={highlyRated}
         seeAllHref="/shows/all?rating=4"
+        bracketed
       />
       <ShowRow
         title={t("New this year")}
         shows={newShows}
         seeAllHref="/shows/all?new=this-year"
+        bracketed
       />
-    </div>
+    </PosterActivityBoundary>
+  );
+}
+
+/** The community rows, with placeholders until they arrive. */
+function StreamedCommunityRows(props: {
+  community: Promise<Community>;
+  showReviews: boolean;
+}) {
+  return (
+    <Suspense fallback={<CommunityRowsSkeleton reviews={props.showReviews} />}>
+      <CommunityRows {...props} />
+    </Suspense>
   );
 }
 
 async function SignedIn({ userId }: { userId: string }) {
-  const t = await getTranslations();
-  const [
-    [top10Data, highlyRated, newShows],
-    username,
-    continueWatching,
-    friends,
-    friendReviews,
-    follows,
-  ] = await Promise.all([
-    communityShows(),
-    getUsername(userId),
-    getContinueWatching(userId),
-    getFriendActivity(userId),
-    getFriendReviews(userId).then(withStills),
-    getFollows(userId, null),
-  ]);
+  const community = startCommunity();
+  const [username, continueWatching, friends, friendReviews, follows] =
+    await Promise.all([
+      getUsername(userId),
+      getContinueWatching(userId),
+      getFriendActivity(userId),
+      getFriendReviews(userId).then(withStills),
+      getFollows(userId, null),
+    ]);
   const suggested =
     follows.following === 0 ? await getSuggestedPeople(userId) : [];
-  // Community reviews stand in until the people you follow have written some.
-  const communityReviews =
-    friendReviews.length === 0
-      ? await getReviews({
-          limit: 3,
-          uniquePerUser: true,
-          excludeSpoilers: true,
-        }).then(withStills)
-      : [];
   const fallbackStill = continueWatching.some((c) => c.still)
     ? null
     : await dailyBackdrop("login");
@@ -100,9 +104,6 @@ async function SignedIn({ userId }: { userId: string }) {
   const ids = [
     ...continueWatching.map((c) => c.show),
     ...friends.map((f) => f.show),
-    ...top10Data,
-    ...highlyRated,
-    ...newShows,
   ].map((show) => show.show_id);
   return (
     <PosterActivityBoundary ids={ids}>
@@ -115,27 +116,10 @@ async function SignedIn({ userId }: { userId: string }) {
         following={follows.following}
         suggested={suggested}
       >
-        <RankedRow
-          title={`${t("Most Popular")} ${t("Right Now")}`}
-          shows={top10Data}
-        />
-        {communityReviews.length > 0 && (
-          <QuotedReviews
-            title={`${t("Reviews")} ${t("by Community")}`}
-            reviews={communityReviews}
-          />
-        )}
-        <ShowRow
-          title={t("Highly rated on TMDB")}
-          shows={highlyRated}
-          seeAllHref="/shows/all?rating=4"
-          bracketed
-        />
-        <ShowRow
-          title={t("New this year")}
-          shows={newShows}
-          seeAllHref="/shows/all?new=this-year"
-          bracketed
+        {/* Community reviews stand in until the people you follow have written some. */}
+        <StreamedCommunityRows
+          community={community}
+          showReviews={friendReviews.length === 0}
         />
       </SignedInHome>
     </PosterActivityBoundary>
@@ -146,26 +130,17 @@ export default async function Page() {
   const user = await getCurrentUser();
   if (user) return <SignedIn userId={user.id} />;
 
-  const [heroPool, [top10Data, highlyRated, newShows], reviews] =
-    await Promise.all([
-      getShows(HERO_RANDOM_POOL),
-      communityShows(),
-      getReviews({ limit: 3, uniquePerUser: true, excludeSpoilers: true }),
-    ]);
-
-  const randomShows = shuffleAndSlice(heroPool, 3);
+  const community = startCommunity();
+  const randomShows = await getHeroShows(3);
+  const middleShow = randomShows.at(1);
+  const still = middleShow ? await getShowStill(middleShow.show_id) : null;
 
   return (
-    <PosterActivityBoundary
-      ids={[...randomShows, ...top10Data, ...highlyRated, ...newShows].map(
-        (show) => show.show_id,
-      )}
-    >
-      <HeroSection randomShows={randomShows} />
-      <SponsorSection />
-      <ShowListTop10 bestShows={top10Data} />
-      <ReviewSection reviews={reviews} />
-      <CommunityRows highlyRated={highlyRated} newShows={newShows} />
-    </PosterActivityBoundary>
+    <>
+      <HeroSection randomShows={randomShows} still={still} />
+      <div className="flex flex-col gap-6 pt-6 pb-16 sm:gap-8">
+        <StreamedCommunityRows community={community} showReviews />
+      </div>
+    </>
   );
 }

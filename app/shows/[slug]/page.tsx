@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "@/utils/i18n/server";
 import { parseId } from "@/utils/show";
 import Image from "next/image";
@@ -46,7 +47,7 @@ export default async function Page({ params, searchParams }: PageProps) {
   const { slug } = await params;
   const showId = parseId(slug) ?? 0;
   const show = await getShowById(showId);
-  if (!show) return <div>{t("Show not found")}</div>;
+  if (!show) notFound();
 
   const query = await searchParams;
   const requested = query.season;

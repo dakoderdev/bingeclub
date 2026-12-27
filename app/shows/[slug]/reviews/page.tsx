@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { getTranslations } from "@/utils/i18n/server";
 import { parseId } from "@/utils/show";
 import Link from "next/link";
@@ -40,7 +41,7 @@ export default async function ShowReviewsPage({ params, searchParams }: PageProp
   const [show, reviews, viewer, diary] = await Promise.all([getShowById(showId), getShowReviews(showId), getCurrentUser(), getShowDiary(showId)]);
 
   if (!show) {
-    return <div className="grid min-h-dvh place-items-center text-white">{t("Show not found")}</div>;
+    notFound();
   }
 
   // Tabs follow the show: its aired seasons, plus any other season someone has reviewed.
