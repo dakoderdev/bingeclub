@@ -9,8 +9,10 @@ export async function getShowStill(showId: number) {
   return path ? originalImageUrl(path) : null;
 }
 
-/** Episode stills of a show's first season, in order. */
-export async function getFirstSeasonStills(showId: number) {
-  const season = await fetchSeason(showId, 1).catch(() => null);
+/** Episode stills of one season, in order. */
+export async function getSeasonStills(showId: number, number: number) {
+  const season = await fetchSeason(showId, number).catch(() => null);
   return season?.episodes.flatMap((e) => (e.still_path ? [originalImageUrl(e.still_path)] : [])) ?? [];
 }
+
+export const getFirstSeasonStills = (showId: number) => getSeasonStills(showId, 1);

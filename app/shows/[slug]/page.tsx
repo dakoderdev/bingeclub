@@ -161,7 +161,7 @@ export default async function Page({ params, searchParams }: PageProps) {
           />
         </article>
         <Seasons showId={show.show_id} seasons={show.seasonList.map((s) => ({ ...s, ticked: tickedPerSeason[s.number] ?? 0 }))} view={seasonView} progress={{ watched: watchedEpisodes, total: show.airedEpisodes }} />
-        <Reviews showId={show.show_id} />
+        <Reviews showId={show.show_id} season={typeof requested === "string" ? chosen?.number : undefined} />
       </section>
     </main>
   );

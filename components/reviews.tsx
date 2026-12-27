@@ -8,7 +8,8 @@ import ReviewLike from "./reviewLike";
 import SpoilerText from "./spoilerText";
 import { StarDisplay } from "@/components/stars";
 
-export default async function Reviews({ showId }: { showId: number }) {
+/** `season` is the one picked on the show page, so the reviews page opens on it. */
+export default async function Reviews({ showId, season }: { showId: number; season?: number }) {
   const t = await getTranslations();
   const [reviews, viewer] = await Promise.all([getShowReviewsPreview(showId), getCurrentUser()]);
   const quoted = reviews.filter((r) => r.comment);
@@ -19,7 +20,7 @@ export default async function Reviews({ showId }: { showId: number }) {
     <div>
       <div className="flex justify-between items-end pb-3 mb-2 border-b border-white/10">
         <h3 className="text-3xl font-medium text-white/80">{t("Reviews")}</h3>
-        <Link href={`/shows/${showId}/reviews`} className="bg-neutral-900/70 border border-white/10 text-sm rounded-full py-1 px-4 font-inter text-white/80 hover:bg-neutral-800/80 transition-colors">
+        <Link href={`/shows/${showId}/reviews${season === undefined ? "" : `?season=${season.toString()}`}`} className="bg-neutral-900/70 border border-white/10 text-sm rounded-full py-1 px-4 font-inter text-white/80 hover:bg-neutral-800/80 transition-colors">
           {t("See More")}
         </Link>
       </div>

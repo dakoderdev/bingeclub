@@ -1,8 +1,8 @@
 import "server-only";
 import { cache } from "react";
-import { and, count, desc, eq, inArray, isNotNull, type SQL, type SQLWrapper } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, type SQL, type SQLWrapper, or } from "drizzle-orm";
 import { database } from "../db";
-import { diaryEntries, profiles, reviewLikes, shows } from "../db/schema";
+import { diaryEntries, episodes, profiles, reviewLikes, seasons, shows } from "../db/schema";
 import { imageUrl } from "../tmdb/client";
 import { MAX_ID } from "../show";
 
@@ -25,10 +25,13 @@ async function selectReviews(where: SQL | undefined, limit?: number) {
       showName: shows.name,
       posterPath: shows.posterPath,
       firstAirDate: shows.firstAirDate,
+      season: seasons.number,
     })
     .from(diaryEntries)
     .innerJoin(profiles, eq(profiles.userId, diaryEntries.userId))
     .innerJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
+    .leftJoin(episodes, eq(episodes.tmdbId, diaryEntries.episodeId))
+    .leftJoin(seasons, or(eq(seasons.tmdbId, diaryEntries.seasonId), eq(seasons.tmdbId, episodes.seasonId)))
     .where(and(isNotNull(diaryEntries.review), where))
     .orderBy(desc(diaryEntries.createdAt));
   const rows = limit === undefined ? await query : await query.limit(limit);
@@ -36,6 +39,8 @@ async function selectReviews(where: SQL | undefined, limit?: number) {
   return rows.map((r) => ({
     id: r.id,
     show_id: r.showId,
+    /** Empty for a review of the whole show. */
+    season: r.season,
     user_id: r.userId,
     rating: r.rating ?? 0,
     comment: r.comment,

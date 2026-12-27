@@ -2,60 +2,23 @@ import { getTranslations } from "@/utils/i18n/server";
 import { parseId } from "@/utils/show";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import Avatar from "@/components/avatar";
-import { getShowReviews, getReviewsLikes } from "@/utils/data/reviews";
+import EpisodeRatings from "@/components/episodeRatings";
+import { ROW_GUTTER } from "@/components/rowGutter";
+import ReviewTabs from "@/components/reviewTabs";
+import { ReviewCard, ReviewRow } from "@/components/showReviews";
+import { AverageRating } from "@/components/stars";
+import { getShowDiary } from "@/utils/data/diary";
+import { getSeasonWithAverages } from "@/utils/data/episodeRatings";
+import { getFollowList } from "@/utils/data/follows";
 import { getCurrentUser } from "@/utils/data/db";
-import ReviewLike from "@/components/reviewLike";
-import SpoilerText from "@/components/spoilerText";
-import { getShowById } from "@/utils/data/shows";
-import { StarDisplay } from "@/components/stars";
+import { getShowReviews, getReviewsLikes, type Review } from "@/utils/data/reviews";
+import { getShowActivity, getShowById } from "@/utils/data/shows";
+import { getSeasonStills } from "@/utils/data/stills";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 };
-
-type ReviewUser = {
-  username: string;
-  profile_picture: string | null;
-};
-
-type ReviewItem = {
-  id: number;
-  user_id: string;
-  rating: number;
-  comment: string | null;
-  contains_spoilers: boolean;
-  created_at: string;
-  users: ReviewUser | ReviewUser[] | null;
-};
-
-function firstRelation<T>(value: T | T[] | null): T | null {
-  return Array.isArray(value) ? (value[0] ?? null) : value;
-}
-
-async function ReviewCard({ review, showId, likes }: { review: ReviewItem; showId: string; likes: { liked: boolean; count: number } }) {
-  const t = await getTranslations();
-  const user = firstRelation(review.users) ?? { username: t("Unknown User"), profile_picture: null };
-  const reviewDate = new Date(review.created_at).toLocaleDateString(t.locale);
-
-  return (
-    <article className="relative flex flex-col border border-white/10 bg-neutral-900/30 hover:bg-neutral-900/50 rounded-2xl min-h-56 shadow-sm p-4 shadow-black/80 transition-colors">
-      <Link href={`/shows/${showId}/reviews/${review.id}`} aria-label={t("Read {0}'s review", user.username)} className="absolute inset-0 rounded-2xl" />
-      <div className="flex gap-4 items-center justify-between border-b border-white/5 pb-3 mb-3">
-        <div className="flex gap-3.5 items-center min-w-0">
-          <Avatar src={user.profile_picture} alt={t("User Avatar")} width={36} height={36} sizes="36px" className="w-9 h-9" />
-          <div className="min-w-0">
-            <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 block font-medium text-white/80 truncate">@{user.username}</Link>
-            <div className="text-xs text-white/35">{reviewDate}</div>
-          </div>
-        </div>
-        <StarDisplay rating={review.rating} />
-      </div>
-      <div className="grow"><SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="wrap-anywhere min-w-0 text-white/70 leading-relaxed" /></div>
-      <div className="relative z-10 w-fit"><ReviewLike reviewId={review.id} initialLiked={likes.liked} initialCount={likes.count} className="pt-3" /></div>
-    </article>
-  );
-}
 
 export async function generateMetadata({ params }: PageProps) {
   const t = await getTranslations();
@@ -67,44 +30,126 @@ export async function generateMetadata({ params }: PageProps) {
   };
 }
 
-export default async function ShowReviewsPage({ params }: PageProps) {
+const CARD_GRID = "grid gap-2 sm:gap-3 md:grid-cols-2 xl:grid-cols-3";
+const ROW_GRID = "grid gap-x-8 gap-y-6 border-t border-white/25 pt-5 md:grid-cols-2 xl:grid-cols-3";
+
+export default async function ShowReviewsPage({ params, searchParams }: PageProps) {
   const t = await getTranslations();
-  const { slug } = await params;
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
   const showId = parseId(slug) ?? 0;
-  const [show, data, viewer] = await Promise.all([getShowById(showId), getShowReviews(showId), getCurrentUser()]);
-  const likes = await getReviewsLikes(data.map((review) => review.id), viewer?.id ?? null);
+  const [show, reviews, viewer, diary] = await Promise.all([getShowById(showId), getShowReviews(showId), getCurrentUser(), getShowDiary(showId)]);
 
   if (!show) {
-    return <div className="min-h-dvh bg-neutral-950 text-white flex items-center justify-center">{t("Show not found")}</div>;
+    return <div className="grid min-h-dvh place-items-center text-white">{t("Show not found")}</div>;
   }
 
-  const reviews: ReviewItem[] = data;
+  // Tabs follow the show: its aired seasons, plus any other season someone has reviewed.
+  const seasonNumbers = [...new Set([
+    ...show.seasonList.filter((s) => s.number > 0 && s.aired > 0).map((s) => s.number),
+    ...reviews.flatMap((r) => r.season ?? []),
+  ])].sort((a, b) => a - b);
+  const season = seasonNumbers.find((n) => n.toString() === query.season) ?? null;
+  const scope = season !== null ? season.toString() : query.season === "show" ? "show" : null;
+  const newest = query.sort === "new";
+
+  const [likes, activity, following, seasonRatings] = await Promise.all([
+    getReviewsLikes(reviews.map((r) => r.id), viewer?.id ?? null),
+    getShowActivity(showId, show.airedEpisodes),
+    viewer ? getFollowList(viewer.id, "following") : [],
+    season === null ? null : getSeasonWithAverages(showId, season),
+  ]);
+  const followed = new Set(following.map((person) => person.userId));
+
+  const inScope = reviews.filter((r) => scope === null || (scope === "show" ? r.season === null : r.season === season));
+  // Already newest first, which also breaks ties between equally liked reviews.
+  const sorted = newest ? inScope : inScope.toSorted((a, b) => (likes.get(b.id)?.count ?? 0) - (likes.get(a.id)?.count ?? 0));
+
+  // The furthest season the viewer has logged. Reviews and episodes of later ones are covered. Signed out, only marked spoilers are.
+  const reached = Math.max(0, ...diary.map((entry) => entry.season ?? 0));
+  const ahead = (n: number | null) => viewer != null && n !== null && n > reached;
+  const covered = (r: Review) => r.user_id !== viewer?.id && ahead(r.season);
+  // The viewer's own review comes first, then the people they follow. With neither, everyone gets a card.
+  const mine = sorted.filter((r) => r.user_id === viewer?.id);
+  const friends = sorted.filter((r) => followed.has(r.user_id));
+  const close = [...mine, ...friends];
+  const cards = close.length > 0 ? close : sorted;
+  const rows = close.length > 0 ? sorted.filter((r) => !close.includes(r)) : [];
+  const canWrite = viewer != null && mine.length === 0;
+  const watched = diary.length > 0 && !ahead(season);
+
+  const href = (nextScope: string | null, nextNewest: boolean) => {
+    const search = new URLSearchParams();
+    if (nextScope !== null) search.set("season", nextScope);
+    if (nextNewest) search.set("sort", "new");
+    return `/shows/${slug}/reviews${search.size ? `?${search.toString()}` : ""}`;
+  };
+  const counts = new Map<string, number>();
+  for (const r of reviews) {
+    const key = r.season?.toString() ?? "show";
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  // Each quote gets a still from the season it's about.
+  const stillSeason = (r: Review) => (r.season === null || r.season === 0 ? 1 : r.season);
+  const stillSeasons = [...new Set(cards.map(stillSeason))];
+  const stills = new Map(await Promise.all(stillSeasons.map(async (n) => [n, await getSeasonStills(showId, n)] as const)));
+  const stillFor = (r: Review) => {
+    const frames = stills.get(stillSeason(r)) ?? [];
+    return frames.length > 0 ? frames[cards.indexOf(r) % frames.length] : null;
+  };
+  const heading = "pb-3 text-2xl font-semibold tracking-tight text-foreground/90 sm:text-3xl";
 
   return (
-    <main className="min-h-dvh bg-neutral-950 text-white px-5 sm:px-10 py-6">
-      <div className="mx-auto max-w-5xl">
-        <Link href={`/shows/${slug}`} className="inline-flex items-center gap-2 text-white/55 hover:text-white transition-colors mb-8">
-          <ArrowLeft className="w-5 h-5" />
-          <span className="text-sm font-medium">{t("Back to show")}</span>
+    <main className="flex min-h-dvh w-full flex-col gap-6 pt-6 pb-16 sm:gap-8 sm:pt-8">
+      <header className={ROW_GUTTER}>
+        <Link href={`/shows/${slug}${season === null ? "" : `?season=${season.toString()}`}`} className="flex w-fit items-center gap-1.5 text-sm text-foreground/60 transition-colors hover:text-foreground">
+          <ArrowLeft size={16} aria-hidden />
+          {t("Back to show")}
         </Link>
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h1 className="min-w-0 text-3xl font-semibold tracking-tight text-foreground wrap-anywhere sm:text-4xl">{show.name}</h1>
+          {activity.averageRating > 0 && <span className="text-xl"><AverageRating rating={activity.averageRating} starClassName="size-5" /></span>}
+        </div>
+        <div className="mt-6 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
+          <ReviewTabs seasons={seasonNumbers} scope={scope} counts={counts} total={reviews.length} hrefFor={(next) => href(next, newest)} />
+          {sorted.length > 1 && (
+            <div role="group" aria-label={t("Sort")} className="flex shrink-0 gap-5 text-sm leading-6">
+              {[{ value: false, label: t("Most liked") }, { value: true, label: t("Newest") }].map((option) => (
+                <Link key={option.label} href={href(scope, option.value)} scroll={false} aria-current={option.value === newest ? "true" : undefined} className={`transition-colors ${option.value === newest ? "text-white" : "text-white/45 hover:text-white"}`}>
+                  {option.label}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </header>
 
-        <header className="flex flex-wrap justify-between items-end gap-4 pb-4 mb-5 border-b border-white/10">
-          <div>
-            <h1 className="text-5xl sm:text-6xl font-semibold tracking-tighter">{show.name}</h1>
-            <p className="text-white/45 mt-2">{reviews.length} {t("community reviews")}</p>
-          </div>
-        </header>
+      {seasonRatings && <EpisodeRatings key={season} showId={showId} view={seasonRatings.view} averages={seasonRatings.averages} covered={ahead(season)} />}
 
-        {reviews.length > 0 ? (
-          <section className="grid grid-cols-[repeat(auto-fill,minmax(375px,1fr))] gap-3">
-            {reviews.map((review) => (
-              <ReviewCard key={review.id} review={review} showId={slug} likes={likes.get(review.id) ?? { liked: false, count: 0 }} />
-            ))}
-          </section>
-        ) : (
-          <div className="text-center text-white/60 py-16 border border-white/10 rounded-2xl bg-neutral-900/20">{t("No reviews yet.")}</div>
-        )}
-      </div>
+      <section aria-labelledby="reviews-title" className={ROW_GUTTER}>
+          <h2 id="reviews-title" className={heading}>{close.length === 0 ? t("Reviews") : mine.length === 0 ? t("People you follow") : friends.length === 0 ? t("Your review") : t("You and people you follow")}</h2>
+          {cards.length === 0 && !canWrite && <p className="text-white/60">{t("No reviews yet.")}</p>}
+          <ul className={CARD_GRID}>
+            {cards.map((review) => <ReviewCard key={review.id} review={review} slug={slug} likes={likes} still={stillFor(review)} covered={covered(review)} />)}
+            {canWrite && (
+              <li className="flex min-h-64 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-white/10 px-6 py-6 text-center">
+                <p className="text-lg font-medium text-balance text-white/85">
+                  {watched
+                    ? season === null ? t("What did you think of {0}?", show.name) : t("What did you think of season {0}?", season)
+                    : season === null ? t("Have you watched {0}?", show.name) : t("Have you watched season {0}?", season)}
+                </p>
+                <Link href={`/shows/${slug}?log=1`} prefetch={false} className="py-1 text-sm text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">[{watched ? t("Write a review") : t("Log")}]</Link>
+              </li>
+            )}
+          </ul>
+      </section>
+
+      {rows.length > 0 && (
+        <section aria-labelledby="other-reviews" className={ROW_GUTTER}>
+          <h2 id="other-reviews" className="pb-3 text-lg font-medium text-foreground/90">{t("More reviews")}</h2>
+          <ul className={ROW_GRID}>{rows.map((review) => <ReviewRow key={review.id} review={review} slug={slug} likes={likes} covered={covered(review)} />)}</ul>
+        </section>
+      )}
     </main>
   );
 }

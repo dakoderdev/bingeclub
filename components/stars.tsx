@@ -22,6 +22,21 @@ function Star({ position, rating }: { position: number; rating: number }) {
   );
 }
 
+/** A show's average as a number and one star, like on its own page, so it can't be read as someone's rating. */
+export function AverageRating({ rating, starClassName = "size-4" }: { rating: number; starClassName?: string }) {
+  const t = useTranslations();
+  const average = Math.floor((rating / 2) * 10) / 10;
+  return (
+    <span className="flex shrink-0 items-center gap-1 leading-none text-white tabular-nums">
+      <span className="sr-only">{t("Average rating: {0} out of 5", average)}</span>
+      <span aria-hidden="true">{average}</span>
+      <svg className={`text-accent ${starClassName}`} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d={STAR_PATH} />
+      </svg>
+    </span>
+  );
+}
+
 export function StarDisplay({ rating, starClassName = "w-5 h-5" }: { rating: number; starClassName?: string }) {
   const t = useTranslations();
   return (
