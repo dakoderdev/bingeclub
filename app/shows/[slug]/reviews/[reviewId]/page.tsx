@@ -67,7 +67,7 @@ export default async function ReviewPage({ params }: PageProps) {
           </div>
           <time dateTime={review.created_at}>{new Date(review.created_at).toLocaleDateString(t.locale, { month: "short", day: "numeric", year: "numeric" })}</time>
         </div>
-        <div className="relative isolate flex min-h-80 flex-col items-center justify-center gap-4 overflow-hidden rounded-xl bg-neutral-900 px-4 py-10 sm:min-h-90 sm:px-12">
+        <div className="relative isolate flex max-w-full w-full sm:w-fit flex-col items-center justify-center gap-4 overflow-hidden rounded-xl bg-neutral-900 px-2 py-12 sm:px-32 sm:py-24">
           {still && <div className="film-still absolute inset-0 -z-10"><Image src={still} alt="" fill priority sizes="100vw" className={`object-cover object-[50%_25%] brightness-[0.38] saturate-[0.85] ${covered ? "scale-125 blur-xl" : ""}`} /></div>}
           {review.rating > 0 && <StarDisplay rating={review.rating} />}
           <ReviewBody reviewId={review.id} text={review.comment ?? ""} rating={review.rating} own={own} containsSpoilers={review.contains_spoilers} covered={covered} />
