@@ -40,7 +40,7 @@ export type TmdbSeason = {
   id: number;
   name: string;
   season_number: number;
-  episodes: { id: number; name: string; episode_number: number; air_date: string | null }[];
+  episodes: { id: number; name: string; episode_number: number; air_date: string | null; still_path?: string | null }[];
 };
 
 type Page = { results: TmdbShowSummary[]; total_pages: number };
@@ -137,6 +137,11 @@ export function airedEpisodeCount(show: TmdbShow) {
 
 export function fetchSeason(showId: number, seasonNumber: number, locale?: Locale) {
   return get<TmdbSeason>(`/tv/${showId.toString()}/season/${seasonNumber.toString()}`, HOUR, {}, locale);
+}
+
+/** The full-size image, for next/image to scale down. */
+export function originalImageUrl(path: string) {
+  return `https://image.tmdb.org/t/p/original${path}`;
 }
 
 export function imageUrl(path: string | null, width: 92 | 185 | 342 | 500 | 780 = 500) {

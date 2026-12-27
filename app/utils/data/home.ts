@@ -3,8 +3,8 @@ import { getTranslations } from "../i18n/server";
 import { and, desc, eq, gt, inArray, max, or, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, episodes, follows, profiles, seasons, shows } from "../db/schema";
-import { airedEpisodeCount, fetchSeason, fetchShow, imageUrl, type TmdbShow } from "../tmdb/client";
-import { getReviews, getReviewsByUsers } from "./reviews";
+import { airedEpisodeCount, fetchSeason, fetchShow, imageUrl, originalImageUrl, textlessBackdrop, type TmdbShow } from "../tmdb/client";
+import { getReviews, getReviewsByUsers, type Review } from "./reviews";
 import { timeAgo } from "../date";
 
 /** The user's username, or null before their profile exists. */
@@ -113,7 +113,34 @@ export type ContinueItem = {
   aired: number;
   /** The episode after the furthest one ticked, or null when caught up on what has aired. */
   next: { season: number; episode: number; id: number | null; name: string | null } | null;
+  /** A wide frame from the next episode, or of the show when that episode has none. */
+  still: string | null;
 };
+
+/** A wide image of a show without text on it, or null when TMDB has none or can't be reached. */
+async function showStill(id: number) {
+  try {
+    const path = await textlessBackdrop(id);
+    return path ? originalImageUrl(path) : null;
+  } catch (error) {
+    console.error(error);
+    return null;
+  }
+}
+
+/** A frame from the first season, so it's candid and spoils little. `seed` picks which episode. Falls back to the show's own image. */
+async function firstSeasonStill(id: number, seed: number) {
+  const season = await fetchSeason(id, 1).catch(() => null);
+  const paths = season?.episodes.flatMap((e) => e.still_path ?? []) ?? [];
+  return paths.length > 0 ? originalImageUrl(paths[seed % paths.length]) : showStill(id);
+}
+
+/** Pairs each review with a wide still of its show. */
+export function withStills(reviews: Review[]) {
+  return Promise.all(reviews.map(async (review) => ({ ...review, still: await firstSeasonStill(review.show_id, review.id) })));
+}
+
+export type QuotedReview = Awaited<ReturnType<typeof withStills>>[number];
 
 /** The episode after season s, episode e, if it has aired. */
 function nextEpisode(show: TmdbShow, season: number, episode: number) {
@@ -169,6 +196,7 @@ export async function getContinueWatching(userId: string, limit = 6): Promise<Co
       ticked: Math.min(s.ticked, aired || s.ticked),
       aired,
       next: upcoming ? { ...upcoming, id: episode?.id ?? null, name: episode?.name ?? null } : null,
+      still: episode?.still_path ? originalImageUrl(episode.still_path) : await showStill(s.id),
     };
   }));
   return items.filter((item) => item !== null).slice(0, limit);

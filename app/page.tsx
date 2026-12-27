@@ -9,7 +9,9 @@ import {
   getFriendReviews,
   getSuggestedPeople,
   getUsername,
+  withStills,
 } from "@/utils/data/home";
+import { dailyBackdrop } from "@/utils/data/backdrop";
 import { getFollows } from "@/utils/data/follows";
 import ShowListTop10 from "@/components/showListTop10";
 import HeroSection from "./sections/heroSection";
@@ -17,6 +19,8 @@ import SponsorSection from "./sections/sponsorSection";
 import SignedInHome from "./sections/signedInHome";
 import ReviewSection from "@/components/reviewsSection";
 import ShowRow from "@/components/showRow";
+import QuotedReviews from "@/components/quotedReviews";
+import RankedRow from "@/components/rankedRow";
 
 const HERO_RANDOM_POOL = 24;
 
@@ -62,6 +66,7 @@ async function CommunityRows({
 }
 
 async function SignedIn({ userId }: { userId: string }) {
+  const t = await getTranslations();
   const [
     [top10Data, highlyRated, newShows],
     username,
@@ -74,7 +79,7 @@ async function SignedIn({ userId }: { userId: string }) {
     getUsername(userId),
     getContinueWatching(userId),
     getFriendActivity(userId),
-    getFriendReviews(userId),
+    getFriendReviews(userId).then(withStills),
     getFollows(userId, null),
   ]);
   const suggested =
@@ -86,8 +91,11 @@ async function SignedIn({ userId }: { userId: string }) {
           limit: 3,
           uniquePerUser: true,
           excludeSpoilers: true,
-        })
+        }).then(withStills)
       : [];
+  const fallbackStill = continueWatching.some((c) => c.still)
+    ? null
+    : await dailyBackdrop("login");
 
   const ids = [
     ...continueWatching.map((c) => c.show),
@@ -101,16 +109,35 @@ async function SignedIn({ userId }: { userId: string }) {
       <SignedInHome
         username={username}
         continueWatching={continueWatching}
+        fallbackStill={fallbackStill}
         friends={friends}
         friendReviews={friendReviews}
         following={follows.following}
         suggested={suggested}
-      />
-      <ShowListTop10 bestShows={top10Data} />
-      {communityReviews.length > 0 && (
-        <ReviewSection reviews={communityReviews} />
-      )}
-      <CommunityRows highlyRated={highlyRated} newShows={newShows} />
+      >
+        <RankedRow
+          title={`${t("Most Popular")} ${t("Right Now")}`}
+          shows={top10Data}
+        />
+        {communityReviews.length > 0 && (
+          <QuotedReviews
+            title={`${t("Reviews")} ${t("by Community")}`}
+            reviews={communityReviews}
+          />
+        )}
+        <ShowRow
+          title={t("Highly rated on TMDB")}
+          shows={highlyRated}
+          seeAllHref="/shows/all?rating=4"
+          bracketed
+        />
+        <ShowRow
+          title={t("New this year")}
+          shows={newShows}
+          seeAllHref="/shows/all?new=this-year"
+          bracketed
+        />
+      </SignedInHome>
     </PosterActivityBoundary>
   );
 }
