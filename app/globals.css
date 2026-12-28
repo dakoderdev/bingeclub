@@ -142,3 +142,32 @@ option {
     opacity: 0.35;
   }
 }
+
+/* Notifications on phones: a sheet that fades up over the dimmed page. */
+@media (width < 40rem) {
+  #account-menu {
+    opacity: 0;
+    translate: 0 8px;
+    transition: opacity 160ms ease-out, translate 160ms ease-out, display 160ms allow-discrete, overlay 160ms allow-discrete;
+  }
+
+  #account-menu:popover-open {
+    opacity: 1;
+    translate: 0 0;
+
+    @starting-style {
+      opacity: 0;
+      translate: 0 8px;
+    }
+  }
+
+  #account-menu::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #account-menu {
+    transition: none;
+  }
+}

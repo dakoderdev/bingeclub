@@ -2,8 +2,8 @@
 import { useTranslations } from "@/utils/i18n/client";
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { ArrowLeft, Bell, BookOpen, LogOut, User } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowLeft, Bell, BookOpen, LogOut, User, X } from "lucide-react";
 import { signOut, type Account } from "@/utils/auth/client";
 import { markNotificationsRead } from "@/utils/data/actions";
 import type { NotificationInbox } from "@/utils/data/notifications";
@@ -32,7 +32,7 @@ function NotificationList({ items, close }: { items: NotificationInbox["items"];
   const formatDate = new Intl.DateTimeFormat(t.locale, { dateStyle: "medium", timeStyle: "short" });
 
   return (
-    <ul className="max-h-[min(22rem,50dvh)] overflow-y-auto overscroll-contain">
+    <ul className="max-h-[min(22rem,50dvh)] max-sm:max-h-[calc(100dvh-9rem)] overflow-y-auto overscroll-contain">
       {items.map((item) => {
         const { text, href } = describe(item, t);
         return (
@@ -52,10 +52,15 @@ function NotificationList({ items, close }: { items: NotificationInbox["items"];
   );
 }
 
-/** The avatar button and its menu. The browser closes it on Escape or a click outside. */
+/**
+ * The avatar button and its menu. The browser closes it on Escape or a click outside.
+ * On phones the avatar is a tab that goes to the profile, and a bell in the corner opens the notifications.
+ */
 export default function AccountMenu({ account }: { account: Account }) {
   const t = useTranslations();
   const router = useRouter();
+  const pathname = usePathname();
+  const profile = `/profile/${account.userId}`;
   const menu = useRef<HTMLDivElement>(null);
   const notificationsButton = useRef<HTMLButtonElement>(null);
   const [showInbox, setShowInbox] = useState(false);
@@ -100,14 +105,22 @@ export default function AccountMenu({ account }: { account: Account }) {
 
   return (
     <>
+      <Link href={profile} aria-current={pathname === profile ? "page" : undefined} className={`flex size-full flex-col items-center justify-center gap-0.5 rounded-full text-[10px] font-medium leading-3 text-white sm:hidden ${pathname.startsWith(profile) ? "bg-white/12" : "*:opacity-60"}`}>
+        <Avatar src={inbox ? inbox.avatarUrl : account.image} seed={account.userId} alt="" width={25} height={25} sizes="25px" className="size-[25px]" />
+        {t("Profile")}
+      </Link>
+      <button type="button" aria-label={t("Notifications")} popoverTarget="account-menu" onClick={() => { if (!menu.current?.matches(":popover-open")) openInbox(); }} className="fixed top-3.5 right-3.5 grid size-10 cursor-pointer place-items-center rounded-full bg-neutral-800/85 text-white backdrop-blur-xl sm:hidden">
+        <Bell size={20} aria-hidden="true" />
+        {inbox?.hasUnread && <><span className="sr-only">{t("Unread")}</span><span aria-hidden="true" className="absolute right-0 top-0 size-3 rounded-full border-2 border-background bg-red-500" /></>}
+      </button>
       <button type="button" aria-label={t(inbox?.hasUnread ? "Account menu, unread notifications" : "Account menu")} popoverTarget="account-menu"
-        onClick={() => { if (!menu.current?.matches(":popover-open")) setShowInbox(false); }} className="relative size-10 cursor-pointer">
+        onClick={() => { if (!menu.current?.matches(":popover-open")) setShowInbox(false); }} className="relative hidden size-10 cursor-pointer sm:block">
         <Avatar src={inbox ? inbox.avatarUrl : account.image} seed={account.userId} alt="" width={32} height={32} sizes="32px" className="w-full h-full" />
         {inbox?.hasUnread && <span aria-hidden="true" className="absolute right-0 top-0 size-3 rounded-full border-2 border-background bg-red-500" />}
       </button>
       <div ref={menu} id="account-menu" popover="auto" onToggle={(event) => {
         if (event.newState === "open") void refresh();
-      }} className="fixed inset-auto top-16 right-3.5 m-0 rounded-2xl border border-white/15 bg-background p-1 text-white shadow-lg shadow-black/60">
+      }} className="fixed inset-auto top-16 right-3.5 max-sm:inset-3.5 max-sm:h-auto max-sm:w-auto max-sm:max-h-none max-sm:rounded-[28px] max-sm:bg-neutral-900 max-sm:p-2 m-0 rounded-2xl border border-white/15 bg-background p-1 text-white shadow-lg shadow-black/60">
         {!showInbox ? <div className="w-44">
           <Link href={`/profile/${account.userId}`} onClick={close} className={ITEM}><User size={16} />{t("Profile")}</Link>
           <Link href={`/profile/${account.userId}/diary`} onClick={close} className={ITEM}><BookOpen size={16} />{t("Diary")}</Link>
@@ -118,17 +131,20 @@ export default function AccountMenu({ account }: { account: Account }) {
           <button type="button" onClick={() => void handleLogOut()} className={ITEM}><LogOut size={16} />{t("Log out")}</button>
           {error && <p role="alert" className="px-3 py-1 text-xs text-red-300/90">{error}</p>}
         </div> : (
-          <section aria-labelledby="account-inbox-title" className="w-[min(21rem,calc(100vw-2.5rem))]">
+          <section aria-labelledby="account-inbox-title" className="w-[min(21rem,calc(100vw-2.5rem))] max-sm:w-full">
             <header className="mb-1 flex flex-wrap items-center gap-x-1 border-b border-white/10 p-1">
-              <button ref={focusBackButton} type="button" aria-label={t("Back to account menu")} onClick={back} className="grid size-8 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white">
+              <button ref={focusBackButton} type="button" aria-label={t("Back to account menu")} onClick={back} className="grid size-8 place-items-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white max-sm:hidden">
                 <ArrowLeft size={16} aria-hidden="true" />
               </button>
-              <h2 id="account-inbox-title" className="text-sm font-medium">{t("Notifications")}</h2>
+              <h2 id="account-inbox-title" className="text-sm font-medium max-sm:pl-2 max-sm:text-lg">{t("Notifications")}</h2>
               {inbox && inbox.items.length > 0 && (
                 <button type="button" aria-disabled={marking || !inbox.hasUnread} onClick={markRead} className="ml-auto rounded px-2 py-1 text-xs text-accent hover:bg-white/10 aria-disabled:cursor-default aria-disabled:text-white/40">
                   {t("Mark all as read")}
                 </button>
               )}
+              <button type="button" aria-label={t("Close")} onClick={close} className={`grid size-11 place-items-center rounded-full text-white/70 sm:hidden ${inbox && inbox.items.length > 0 ? "" : "ml-auto"}`}>
+                <X size={20} aria-hidden="true" />
+              </button>
             </header>
             {inbox && inbox.items.length > 0 && <NotificationList items={inbox.items} close={close} />}
             {loadFailed && <p role="status" className="px-3 py-3 text-sm text-red-300">{t("Could not load notifications.")}</p>}

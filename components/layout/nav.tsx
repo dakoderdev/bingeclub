@@ -3,32 +3,51 @@ import { useTranslations } from "@/utils/i18n/client";
 import { useAccount, type Account as SignedInAccount } from "@/utils/auth/client";
 import Link from "next/link";
 import Form from "next/form";
-import { Search, X } from "lucide-react";
+import { Search, User, X } from "lucide-react";
 import Logo from "@/components/layout/logo";
+import { HomeIcon, TvIcon } from "@/components/ui/icons";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import AccountMenu from "@/components/layout/accountMenu";
 
-function Account({ account }: { account: SignedInAccount | null | undefined }) {
+// Phones get a bar along the bottom, sized like an iOS tab bar: 62px tall, 21px from the edges, with search on its own beside it.
+const TAB = "flex flex-col items-center justify-center gap-0.5 size-full rounded-full text-[10px] font-medium leading-3 sm:hidden";
+const GLASS = "bg-neutral-800/85 shadow-lg shadow-black/50 ring-1 ring-inset ring-white/10 backdrop-blur-xl";
+const tabColor = (active: boolean) => (active ? "bg-white/12 text-white" : "text-white *:opacity-60");
+
+function Account({ account, pathname }: { account: SignedInAccount | null | undefined; pathname: string }) {
   const t = useTranslations();
 
   if (account) return <AccountMenu key={account.userId} account={account} />;
   // Not known yet: hold the space rather than offering to log in.
-  if (account === undefined) return <div aria-hidden className="h-10 w-10 rounded-full bg-neutral-700/40 animate-pulse" />;
+  if (account === undefined) return (
+    <div aria-hidden className={`${TAB.replace("sm:hidden", "")} text-white *:opacity-60 sm:size-10`}>
+      <span className="size-[25px] rounded-full bg-neutral-700/40 animate-pulse sm:size-10" />
+      <span className="sm:hidden">{t("Profile")}</span>
+    </div>
+  );
 
   return (
-    <ul className="flex h-10 sm:gap-1 bg-solid p-1 xs:p-2 rounded-full shadow-none sm:shadow-xs sm:shadow-gray-950/10">
-      <li className="rounded-full w-fit hover:bg-black hover:text-white transition-colors">
-        <Link href="/auth/login" className="flex font-medium sm:font-normal items-center w-full h-full py-1 px-2 sm:px-4 text-sm sm:text-[0.938rem] text-nowrap">
-          {t("Log In")}
-        </Link>
-      </li>
-      <li className="rounded-full w-fit bg-black text-white transition-all">
-        <Link href="/auth/signup" className="flex font-medium sm:font-normal items-center w-full h-full py-1 px-2 sm:px-4 text-sm sm:text-[0.938rem] text-nowrap">
-          {t("Sign Up")}
-        </Link>
-      </li>
-    </ul>
+    <>
+      <Link href="/auth/login" className={`${TAB} ${tabColor(pathname.startsWith("/auth"))}`}>
+        <User size={25} aria-hidden />
+        {t("Log In")}
+      </Link>
+      {/* The corner that holds notifications once signed in. */}
+      {!pathname.startsWith("/auth") && <Link href="/auth/signup" className="fixed top-3.5 right-3.5 flex h-10 items-center rounded-full bg-solid px-4 text-sm font-medium text-black sm:hidden">{t("Sign Up")}</Link>}
+      <ul className="hidden h-10 gap-1 bg-solid p-1 rounded-full shadow-xs shadow-gray-950/10 sm:flex">
+        <li className="rounded-full w-fit hover:bg-black hover:text-white transition-colors">
+          <Link href="/auth/login" className="flex items-center w-full h-full py-1 px-4 text-[0.938rem] text-nowrap">
+            {t("Log In")}
+          </Link>
+        </li>
+        <li className="rounded-full w-fit bg-black text-white transition-all">
+          <Link href="/auth/signup" className="flex items-center w-full h-full py-1 px-4 text-[0.938rem] text-nowrap">
+            {t("Sign Up")}
+          </Link>
+        </li>
+      </ul>
+    </>
   );
 }
 
@@ -37,57 +56,67 @@ export default function Nav() {
   const account = useAccount();
   const pathname = usePathname();
   const [searching, setSearching] = useState(false);
+  const links = [
+    { href: "/", label: t("Home"), Icon: HomeIcon, current: pathname === "/", active: pathname === "/" },
+    { href: "/shows", label: t("Shows"), Icon: TvIcon, current: pathname === "/shows", active: pathname.startsWith("/shows") },
+  ];
   return (
-    <nav className="z-999 shadow-xs sm:shadow-none sm:backdrop-blur-none flex w-full px-3.5 fixed font-inter top-3.5 text-black ring-inset justify-between left-1/2 -translate-x-1/2 items-center">
+    // No transform here: it would pin the phones' bottom bar to this box instead of the screen.
+    <nav className="z-999 flex w-full px-3.5 fixed inset-x-0 top-3.5 font-inter text-black justify-between items-center">
       {/* Left padding keeps the B where it sat when it was centred in a 40px box. */}
       <Link href="/" className="flex items-center h-10 pl-[9px] self-stretch text-white">
         {/* A show's own page always gets just the B. */}
         <Logo compactOnMobile alwaysCollapsed={/^\/shows\/(?!all(\/|$))[^/]+\/?$/.test(pathname)} />
       </Link>
-      <div className="flex h-10 gap-1 sm:gap-2">
-        <ul className={`${account ? "flex" : "hidden sm:flex"} items-stretch sm:gap-1 bg-neutral-700/40 backdrop-blur-sm sm:p-1 rounded-full shadow-none sm:shadow-xs sm:shadow-gray-950/10`}>
-          <li className={`${pathname === "/" ? "bg-foreground text-black" : "text-white"} hidden sm:block rounded-full w-fit hover:bg-foreground target:bg-neutral-100/65 hover:text-black transition-colors`}>
-            <Link className=" sm:flex font-normal items-center w-full h-full py-1 px-4 text-sm sm:text-[0.938rem]" href="/">
-              {t("Home")}
-            </Link>
-          </li>
-          <li className={`${pathname === "/shows" ? "bg-foreground text-black" : "text-white"} rounded-full w-fit hover:bg-foreground target:bg-neutral-100/65 hover:text-black transition-colors`}>
-            <Link className="flex font-medium sm:font-normal items-center w-full h-full py-1 px-2 sm:px-4 text-sm sm:text-[0.938rem]" href="/shows">
-              {t("Shows")}
-            </Link>
-          </li>
-        </ul>
-        {/* Phones have no room for the field, so a button opens it over the nav. */}
-        <button type="button" onClick={() => setSearching(true)} aria-label={t("Search shows or usernames")} aria-expanded={searching} className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-700/40 text-white backdrop-blur-sm sm:hidden">
-          <Search size={18} />
+      <div className="flex gap-2 max-sm:fixed max-sm:inset-x-[21px] max-sm:bottom-[calc(21px+env(safe-area-inset-bottom))] max-sm:h-[62px] sm:h-10">
+        {/* On phones this is the bar itself; on wider screens its parts sit in the row. */}
+        <div className="relative grid flex-1 grid-cols-3 p-1 sm:contents">
+          <span aria-hidden className={`absolute inset-0 -z-10 rounded-full ${GLASS} sm:hidden`} />
+          <ul className="col-span-2 grid grid-cols-2 sm:flex sm:items-stretch sm:gap-1 sm:bg-neutral-700/40 sm:backdrop-blur-sm sm:p-1 sm:rounded-full sm:shadow-xs sm:shadow-gray-950/10">
+            {links.map(({ href, label, Icon, current, active }) => (
+              <li key={href} className={`rounded-full transition-colors sm:w-fit sm:hover:bg-foreground sm:hover:text-black ${current ? "sm:bg-foreground sm:text-black" : "sm:text-white"}`}>
+                <Link href={href} className={`${TAB} ${tabColor(active)}`}>
+                  <Icon size={25} aria-hidden />
+                  {label}
+                </Link>
+                <Link href={href} className="hidden items-center w-full h-full py-1 px-4 text-[0.938rem] sm:flex">{label}</Link>
+              </li>
+            ))}
+          </ul>
+          <div className="flex justify-center sm:order-last">
+            <Account account={account} pathname={pathname} />
+          </div>
+        </div>
+        <button type="button" onClick={() => setSearching(true)} aria-label={t("Search shows or usernames")} aria-expanded={searching} className={`flex size-[62px] shrink-0 items-center justify-center rounded-full text-white ${GLASS} sm:hidden`}>
+          <Search size={25} />
         </button>
-        {searching && (
-          <Form
-            action="/shows/all"
-            role="search"
-            onSubmit={() => {
-              if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
-              setSearching(false);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setSearching(false);
-            }}
-            className="absolute inset-x-3.5 top-0 flex h-10 items-center gap-2 rounded-full bg-neutral-800 pl-4 text-white shadow-md shadow-black/50 sm:hidden"
-          >
-            <Search size={16} aria-hidden className="shrink-0 text-white/50" />
-            {/* 16px text stops iOS zooming in on focus. */}
-            <input type="search" name="q" autoFocus required maxLength={100} enterKeyHint="search" aria-label={t("Search shows or usernames")} placeholder={t("Shows or usernames")} className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none" />
-            <button type="button" onClick={() => setSearching(false)} aria-label={t("Close search")} className="flex h-10 w-10 shrink-0 items-center justify-center text-white/60">
-              <X size={18} />
-            </button>
-          </Form>
-        )}
         <Form action="/shows/all" role="search" className="hidden h-10 items-center gap-2 rounded-full bg-neutral-700/40 px-4 text-white backdrop-blur-sm focus-within:outline-1 focus-within:outline-white/30 sm:flex">
           <Search size={16} aria-hidden className="shrink-0 text-white/50" />
           <input type="search" name="q" required maxLength={100} aria-label={t("Search shows or usernames")} placeholder={t("Search")} className="w-40 bg-transparent text-sm outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none sm:text-[0.938rem]" />
         </Form>
-        <Account account={account} />
       </div>
+      {/* Phones have no room for the field, so it opens over the top, where the keyboard can't cover it. */}
+      {searching && (
+        <Form
+          action="/shows/all"
+          role="search"
+          onSubmit={() => {
+            if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+            setSearching(false);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setSearching(false);
+          }}
+          className="absolute inset-x-3.5 top-0 flex h-11 items-center gap-2 rounded-full bg-neutral-800 pl-4 text-white shadow-md shadow-black/50 sm:hidden"
+        >
+          <Search size={16} aria-hidden className="shrink-0 text-white/50" />
+          {/* 16px text stops iOS zooming in on focus. */}
+          <input type="search" name="q" autoFocus required maxLength={100} enterKeyHint="search" aria-label={t("Search shows or usernames")} placeholder={t("Shows or usernames")} className="min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-white/50 [&::-webkit-search-cancel-button]:appearance-none" />
+          <button type="button" onClick={() => setSearching(false)} aria-label={t("Close search")} className="flex h-10 w-10 shrink-0 items-center justify-center text-white/60">
+            <X size={18} />
+          </button>
+        </Form>
+      )}
     </nav>
   );
 }

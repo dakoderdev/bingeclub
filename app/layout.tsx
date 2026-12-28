@@ -44,7 +44,7 @@ export default async function RootLayout({
         <LocaleProvider value={t.locale}>
           <Nav />
           {children}
-          <footer className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 border-t border-white/10 bg-neutral-900/20 px-5 py-6 text-center text-white/40 text-sm sm:px-10">
+          <footer className="flex flex-wrap items-center justify-center gap-x-6 gap-y-4 border-t border-white/10 bg-neutral-900/20 px-5 py-6 text-center text-white/40 text-sm max-sm:pb-28 sm:px-10">
             <p className="basis-full sm:mr-auto sm:basis-auto">{t("© 2026 Bingeclub. All rights reserved. Some of the features are still in beta.")}</p>
             <SiteButtons />
           </footer>
