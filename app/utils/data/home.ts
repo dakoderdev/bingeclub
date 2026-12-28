@@ -163,8 +163,7 @@ export async function getContinueWatching(userId: string, limit = 6): Promise<Co
     .innerJoin(seasons, eq(seasons.tmdbId, episodes.seasonId))
     .where(and(eq(diaryEntries.userId, userId), gt(seasons.number, 0)))
     .groupBy(shows.tmdbId)
-    .orderBy(desc(max(diaryEntries.createdAt)))
-    .limit(limit * 2);
+    .orderBy(desc(max(diaryEntries.createdAt)));
   if (started.length === 0) return [];
 
   // The furthest episode ticked in each show.
@@ -177,7 +176,7 @@ export async function getContinueWatching(userId: string, limit = 6): Promise<Co
     .orderBy(diaryEntries.showId, desc(seasons.number), desc(episodes.number));
   const furthestById = new Map(furthest.map((f) => [f.showId, f]));
 
-  const items = await Promise.all(started.map(async (s): Promise<ContinueItem | null> => {
+  const unfinished = async (s: (typeof started)[number]): Promise<ContinueItem | null> => {
     let show: TmdbShow;
     try {
       show = await fetchShow(s.id);
@@ -198,8 +197,15 @@ export async function getContinueWatching(userId: string, limit = 6): Promise<Co
       next: upcoming ? { ...upcoming, id: episode?.id ?? null, name: episode?.name ?? null } : null,
       still: episode?.still_path ? originalImageUrl(episode.still_path) : await showStill(s.id),
     };
-  }));
-  return items.filter((item) => item !== null).slice(0, limit);
+  };
+
+  // Which shows are finished is only known from TMDB, so look through them a batch at a time until the row is full.
+  const items: ContinueItem[] = [];
+  for (let i = 0; i < started.length && items.length < limit; i += limit) {
+    const batch = await Promise.all(started.slice(i, i + limit).map(unfinished));
+    items.push(...batch.filter((item) => item !== null));
+  }
+  return items.slice(0, limit);
 }
 
 /** Recent reviewers worth following: not the user, and not anyone they follow already. */

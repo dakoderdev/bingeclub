@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "@/utils/i18n/client";
 import Image from "next/image";
+import { useState } from "react";
 import { Check } from "lucide-react";
 import type { SeasonView } from "@/utils/data/seasons";
 import { StarInput } from "./stars";
@@ -18,13 +19,15 @@ export default function EpisodeCard({ episode: e, next, onTick, onRate }: Episod
   const t = useTranslations();
   const formatDate = (date: string) => new Date(date).toLocaleDateString(t.locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
   const name = e.name || t("Episode {0}", e.number.toString());
+  // A still that fails to load is tried again straight from TMDB, then gives way to the episode number.
+  const [failures, setFailures] = useState(0);
 
   return (
     <li className="min-w-0">
       <div className={`group/still relative isolate aspect-video overflow-hidden rounded-xl bg-neutral-900 after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-xl after:ring-2 after:ring-inset ${next ? "after:ring-accent/70" : "after:ring-white/10"}`}>
-        {e.still ? (
+        {e.still && failures < 2 ? (
           <div className="film-still absolute inset-0">
-            <Image src={e.still} alt="" fill sizes="(min-width: 1280px) 25vw, (min-width: 640px) 33vw, 50vw" className={`object-cover ${e.aired ? "" : "brightness-[0.4]"}`} />
+            <Image key={failures} src={e.still} unoptimized={failures > 0} onError={() => setFailures(failures + 1)} alt="" fill sizes="(min-width: 1280px) 25vw, (min-width: 640px) 33vw, 50vw" className={`object-cover ${e.aired ? "" : "brightness-[0.4]"}`} />
           </div>
         ) : (
           <span aria-hidden="true" className="absolute inset-0 grid place-items-center text-4xl font-semibold tabular-nums text-white/10">{e.number}</span>
