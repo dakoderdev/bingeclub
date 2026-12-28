@@ -4,7 +4,7 @@ import { neonAuth } from "@/utils/auth/neonServer";
 // Keeps the login session fresh and finishes Google sign-in. Every page is public.
 const auth = neonAuth.middleware({
   loginUrl: "/auth/login",
-  publicRoutes: ["/", "/shows", "/profile", "/auth/login", "/auth/signup", "/api/health", "/api/notifications", "/api/avatar", "/api/auth-emails"],
+  publicRoutes: ["/", "/shows", "/profile", "/auth/login", "/auth/signup", "/api/health", "/api/notifications", "/api/avatar", "/api/share", "/api/auth-emails"],
 });
 
 /** The first part of every address the app has. Add new top-level routes here. */

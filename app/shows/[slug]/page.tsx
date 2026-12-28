@@ -15,7 +15,7 @@ import ShowBackdrop from "@/components/showBackdrop";
 import ProgressRing from "@/components/progressRing";
 import QuizCard from "@/components/quizCard";
 import { getShowStill } from "@/utils/data/stills";
-import { linkPreview } from "@/utils/linkPreview";
+import { linkPreview, showImage } from "@/utils/linkPreview";
 import { getQuiz } from "@/utils/quiz";
 
 type PageProps = {
@@ -28,7 +28,7 @@ export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
   const show = await getShowById(parseId(slug) ?? 0);
   if (!show) return { title: t("Show") };
-  return { title: show.name, ...linkPreview({ title: show.name, description: show.description ?? undefined, image: (await getShowStill(show.show_id)) ?? show.img_vertical }) };
+  return { title: show.name, ...linkPreview({ title: show.name, description: show.description ?? undefined, image: showImage(show.show_id, await getShowStill(show.show_id), show.img_vertical) }) };
 }
 
 async function StreamingSites({ streamingSites }: { streamingSites: { name: string; logo: string | null }[] }) {

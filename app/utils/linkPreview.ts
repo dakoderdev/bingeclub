@@ -5,6 +5,9 @@ export const SITE_PREVIEW = { siteName: "Bingeclub", type: "website", url: "./" 
 
 const SITE_IMAGE = "/opengraph-image.jpg";
 
+/** A show's still with the logo and its name on it, or its poster when it has no still. */
+export const showImage = (showId: number, still: string | null, poster: string | null) => (still ? `/api/share/${showId.toString()}` : poster);
+
 /**
  * What chat apps show for a shared link. They don't say what language they want, so titles are best kept to names.
  * Without a picture it uses the site's own.

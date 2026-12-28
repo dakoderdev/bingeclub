@@ -14,7 +14,8 @@ import { getFollowList } from "@/utils/data/follows";
 import { getCurrentUser } from "@/utils/data/db";
 import { getShowReviews, getReviewsLikes, type Review } from "@/utils/data/reviews";
 import { getShowActivity, getShowById } from "@/utils/data/shows";
-import { getSeasonStills } from "@/utils/data/stills";
+import { getSeasonStills, getShowStill } from "@/utils/data/stills";
+import { linkPreview, showImage } from "@/utils/linkPreview";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -26,9 +27,9 @@ export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
   const show = await getShowById(parseId(slug) ?? 0);
 
-  return {
-    title: show?.name ? t("{0} Reviews", show.name) : t("Reviews"),
-  };
+  if (!show) return { title: t("Reviews") };
+  const title = t("{0} Reviews", show.name);
+  return { title, ...linkPreview({ title, image: showImage(show.show_id, await getShowStill(show.show_id), show.img_vertical) }) };
 }
 
 const CARD_GRID = "grid gap-2 sm:gap-3 md:grid-cols-2 xl:grid-cols-3";
