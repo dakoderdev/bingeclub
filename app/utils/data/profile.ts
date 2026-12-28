@@ -11,13 +11,18 @@ import { countUserReviews, getUserReviews } from "./reviews";
 import type { ShowCard } from "./shows";
 import { USERNAME_MAX } from "../username";
 
+/** Profiles whose username contains the search, best match first. "@*" lists everyone, by name. */
 export async function searchProfiles(query: string) {
+  const everyone = query.trim() === "@*";
   const term = query.replace(/^@/, "").trim().toLowerCase();
   if (!term || term.length > USERNAME_MAX) return [];
 
   const username = sql`lower(${profiles.username})`;
+  const columns = { userId: profiles.userId, username: profiles.username, avatarUrl: profiles.avatarUrl };
+  if (everyone) return database().select(columns).from(profiles).orderBy(username);
+
   return database()
-    .select({ userId: profiles.userId, username: profiles.username, avatarUrl: profiles.avatarUrl })
+    .select(columns)
     .from(profiles)
     .where(sql`strpos(${username}, ${term}) > 0`)
     .orderBy(sql`case when ${username} = ${term} then 0 when strpos(${username}, ${term}) = 1 then 1 else 2 end`, profiles.username)
