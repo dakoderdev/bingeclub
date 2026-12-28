@@ -17,11 +17,13 @@ import Poster from "@/components/poster";
 import Avatar from "@/components/avatar";
 import AvatarPicker from "@/components/avatarPicker";
 import { PROFILE_COLUMN, PROFILE_GUTTER } from "@/components/rowGutter";
+import ShareButton from "@/components/shareButton";
 import ShowRow from "@/components/showRow";
 import { StarDisplay } from "@/components/stars";
 import { getUserDiary } from "@/utils/data/diary";
+import { linkPreview } from "@/utils/linkPreview";
 import type { ShowCard } from "@/utils/data/shows";
-import { getProfileData, getProfileHeader, type WatchingShow } from "@/utils/data/profile";
+import { getBanner, getProfileData, getProfileHeader, type WatchingShow } from "@/utils/data/profile";
 
 /** Two rows of four. */
 const GRID_PREVIEW = 8;
@@ -79,9 +81,9 @@ export async function generateMetadata({ params }: PageProps) {
   const { slug } = await params;
   const { profile } = await getProfileHeader(slug);
 
-  return {
-    title: profile?.username ? t("{0}'s Profile", profile.username) : t("Profile"),
-  };
+  if (!profile) return { title: t("Profile") };
+  const banner = (await getBanner(slug))?.image ?? null;
+  return { title: t("{0}'s Profile", profile.username), ...linkPreview({ title: `@${profile.username}`, image: banner ?? profile.profile_picture, square: banner === null }) };
 }
 
 export default async function Page({ params }: PageProps) {
@@ -110,6 +112,8 @@ export default async function Page({ params }: PageProps) {
   const bannerImage = banner?.image ?? null;
   // Your own profile keeps a place for a banner before there is one.
   const hasBanner = bannerImage !== null || isOwnProfile;
+
+  const share = <ShareButton path={`/profile/${slug}`} className="size-9.5 rounded-full border border-white/15 text-white/80 hover:border-white/30 hover:text-white focus-visible:outline-offset-2" />;
 
   const topFour = (
     <ProfileTopFour username={profile.username} shows={topShows} editable={isOwnProfile}>
@@ -157,8 +161,14 @@ export default async function Page({ params }: PageProps) {
           <div className="mt-2 flex w-full items-start gap-2 sm:mt-0 sm:w-auto">
             <Link href={`/profile/${slug}/diary`} className="min-w-26 rounded-full max-sm:flex-1 border border-transparent bg-solid px-5 py-2 text-center text-sm font-medium text-black transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">{t("Diary")}</Link>
             <LogoutButton />
+            {share}
           </div>
-        ) : <FollowButton wide userId={slug} following={follows.isFollowing} />}
+        ) : (
+          <div className="flex w-full items-start gap-2 sm:w-auto">
+            <div className="max-sm:flex-1"><FollowButton wide userId={slug} following={follows.isFollowing} /></div>
+            {share}
+          </div>
+        )}
       </header>
 
       <PosterActivityBoundary ids={[...topShows, ...watching, ...watchedShows, ...likedShows].flatMap(show => show ? [show.show_id] : [])}>

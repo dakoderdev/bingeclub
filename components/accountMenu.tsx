@@ -15,6 +15,18 @@ function focusBackButton(button: HTMLButtonElement | null) {
   button?.focus();
 }
 
+type Item = NotificationInbox["items"][number];
+
+/** What happened, and the page that shows it. */
+function describe({ name, actorId, reviewId, quizRoundId, showId, showName }: Item, t: ReturnType<typeof useTranslations>) {
+  if (showId !== null && showName !== null) {
+    const show = `/shows/${showId.toString()}`;
+    if (quizRoundId !== null) return { text: t("{0} beat you in the {1} quiz", name, showName), href: `${show}/quiz/${quizRoundId}` };
+    if (reviewId !== null) return { text: t("{0} liked your review of {1}", name, showName), href: `${show}/reviews/${reviewId.toString()}` };
+  }
+  return { text: t("{0} followed you", name), href: `/profile/${encodeURIComponent(actorId ?? "")}` };
+}
+
 function NotificationList({ items, close }: { items: NotificationInbox["items"]; close: () => void }) {
   const t = useTranslations();
   const formatDate = new Intl.DateTimeFormat(t.locale, { dateStyle: "medium", timeStyle: "short" });
@@ -22,18 +34,13 @@ function NotificationList({ items, close }: { items: NotificationInbox["items"];
   return (
     <ul className="max-h-[min(22rem,50dvh)] overflow-y-auto overscroll-contain">
       {items.map((item) => {
-        const { reviewId, showId } = item;
-        const likesReview = reviewId !== null && showId !== null;
-        const href = likesReview
-          ? `/shows/${showId.toString()}/reviews/${reviewId.toString()}`
-          : `/profile/${encodeURIComponent(item.actorId)}`;
-        const username = `@${item.username}`;
+        const { text, href } = describe(item, t);
         return (
           <li key={item.id}>
             <Link href={href} onClick={close} className={`${ITEM} ${item.unread ? "bg-white/5" : ""}`}>
               <Avatar src={item.avatarUrl} alt="" width={32} height={32} sizes="32px" className="size-8 shrink-0" />
               <span className="min-w-0 flex-1 wrap-break-word">
-                {likesReview && item.showName !== null ? t("{0} liked your review of {1}", username, item.showName) : t("{0} followed you", username)}
+                {text}
                 {item.createdAt && <time dateTime={item.createdAt} className="block text-xs text-white/50">{formatDate.format(new Date(item.createdAt))}</time>}
               </span>
               {item.unread && <><span className="sr-only">{t("Unread")}</span><span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-red-500" /></>}

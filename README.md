@@ -9,7 +9,9 @@
 **More social features** (friends' feedback: more reasons to come back)
 - [ ] Reply to reviews
 - [ ] Notifications for new followers and review likes
-- [ ] Show quiz: test how well you know a show, then challenge a friend to beat your score
+- [x] Show quiz: test how well you know a show, then challenge a friend to beat your score
+- [x] Notifications when someone beats your quiz score
+- [x] Share buttons and link previews for shows, reviews, profiles and quizzes
 
 **App**
 - [x] Installable app (PWA) with an offline page

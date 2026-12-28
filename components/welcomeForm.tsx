@@ -3,7 +3,7 @@ import { useTranslations } from "@/utils/i18n/client";
 import { useRouter } from "next/navigation";
 import UsernameForm from "./usernameForm";
 
-export default function WelcomeForm({ suggestion }: { suggestion: string }) {
+export default function WelcomeForm({ suggestion, next }: { suggestion: string; /** Where to go afterwards. */ next: string }) {
   const t = useTranslations();
   const router = useRouter();
   return (
@@ -12,7 +12,7 @@ export default function WelcomeForm({ suggestion }: { suggestion: string }) {
       submitLabel={t("Continue")}
       suggest
       onSaved={() => {
-        router.push("/");
+        router.push(next);
         router.refresh();
       }}
     />

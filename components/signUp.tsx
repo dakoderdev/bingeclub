@@ -1,10 +1,11 @@
 "use client";
 import { useTranslations } from "@/utils/i18n/client";
 import { useState } from "react";
+import { withNext } from "@/utils/nextPath";
 import { useRouter } from "next/navigation";
 import { signInWithGoogle, signUp } from "@/utils/auth/client";
 
-export default function SignUp() {
+export default function SignUp({ next }: { /** Where to go once signed in. */ next: string }) {
   const t = useTranslations();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -25,7 +26,7 @@ export default function SignUp() {
       setLoading(false);
       return;
     }
-    router.push("/");
+    router.push(next);
     router.refresh();
   };
 
@@ -35,7 +36,7 @@ export default function SignUp() {
         <h1 className="text-3xl font-semibold tracking-tight">{t("Create account")}</h1>
         <p className="text-white/50 text-sm">
           {t("Already have an account?")}{" "}
-          <a href="/auth/login" className="text-white hover:underline">
+          <a href={withNext("/auth/login", next)} className="text-white hover:underline">
             {t("Log in")}
           </a>
         </p>
@@ -59,7 +60,7 @@ export default function SignUp() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <button onClick={() => void signInWithGoogle().then(setError)} className="w-full py-2.5 flex gap-2 items-center justify-center px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
+        <button onClick={() => void signInWithGoogle(next).then(setError)} className="w-full py-2.5 flex gap-2 items-center justify-center px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
           <svg className="w-2.75 h-2.75 text-inherit" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" fillRule="evenodd" clipRule="evenodd" strokeLinejoin="round" strokeMiterlimit="2">
             <path
               fill="currentColor"

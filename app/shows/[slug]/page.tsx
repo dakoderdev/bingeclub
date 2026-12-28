@@ -13,7 +13,10 @@ import { getShowActivity, getShowById } from "@/utils/data/shows";
 import Poster from "@/components/poster";
 import ShowBackdrop from "@/components/showBackdrop";
 import ProgressRing from "@/components/progressRing";
+import QuizCard from "@/components/quizCard";
 import { getShowStill } from "@/utils/data/stills";
+import { linkPreview } from "@/utils/linkPreview";
+import { getQuiz } from "@/utils/quiz";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -24,10 +27,8 @@ export async function generateMetadata({ params }: PageProps) {
   const t = await getTranslations();
   const { slug } = await params;
   const show = await getShowById(parseId(slug) ?? 0);
-
-  return {
-    title: show?.name || t("Show"),
-  };
+  if (!show) return { title: t("Show") };
+  return { title: show.name, ...linkPreview({ title: show.name, description: show.description ?? undefined, image: (await getShowStill(show.show_id)) ?? show.img_vertical }) };
 }
 
 async function StreamingSites({ streamingSites }: { streamingSites: { name: string; logo: string | null }[] }) {
@@ -49,6 +50,7 @@ export default async function Page({ params, searchParams }: PageProps) {
   const show = await getShowById(showId);
   if (!show) notFound();
 
+  const quiz = getQuiz(showId);
   const query = await searchParams;
   const requested = query.season;
   const firstSeason = show.seasonList.find((s) => s.number > 0) ?? show.seasonList.at(0);
@@ -140,6 +142,7 @@ export default async function Page({ params, searchParams }: PageProps) {
             <h2 className="text-wrap text-lg opacity-80">{show.description ?? t("No description")}</h2>
             <div className="w-0 min-w-full">
               <Tab show={{ cast: show.cast, crew: show.crew, genres: show.genres }} />
+              {quiz && <QuizCard href={`/shows/${slug}/quiz`} showName={show.name} cover={quiz.cover} />}
             </div>
           </div>
           <ShowDetailAside

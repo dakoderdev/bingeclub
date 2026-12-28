@@ -7,6 +7,7 @@ import { run, type FailReason } from "@/utils/data/run";
 import ActionError from "./actionError";
 import { LIKE_PATH, SAVE_PATH } from "./icons";
 import ConfirmDialog from "./confirmDialog";
+import ShareButton from "./shareButton";
 import LogShowDialog, { type ShowLogSummary } from "./dialog";
 import { StarInput } from "./stars";
 import WatchButton, { type WatchProgress, type WatchStatus } from "./watchButton";
@@ -80,7 +81,7 @@ export function MainButtons({
         handleToggle("watched");
       }}
     />
-    <article className="place-items-center h-fit p-4 pt-2.5 pb-3.5 gap-3 bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 rounded-2xl grid grid-cols-3 w-full max-w-80 font-inter">
+    <article className="place-items-center h-fit p-4 pt-2.5 pb-3.5 gap-1 bg-neutral-900/70 border border-white/10 shadow-sm shadow-black/80 rounded-2xl grid grid-cols-3 w-full max-w-80 font-inter">
       {(["Save", "Watched", "Like"] as const).map((label) => {
         if (label === "Watched") return <WatchButton key={label} status={status} progress={progress} onClick={handleWatch} />;
         const isSelected = label === "Save" ? choices.saved : choices.liked;
@@ -89,7 +90,7 @@ export function MainButtons({
             key={label}
             type="button"
             onClick={() => handleToggle(label === "Save" ? "saved" : "liked")}
-            className={`group flex flex-col w-12 gap-0.5 items-center justify-center cursor-pointer transition-colors
+            className={`group flex flex-col w-full gap-0.5 items-center justify-center cursor-pointer transition-colors
               ${isSelected ? "text-accent" : "text-white/10"}`}
           >
             <svg className={`${isSelected ? "" : "stroke-[0.5px] stroke-white/10"} sm:group-hover:scale-105 transition-all text-inherit group-hover:active:scale-110 w-14 h-14 sm:w-[2.7rem] sm:h-[2.7rem]`} width={44} height={44} viewBox="0 0 24 24" fill="currentColor">
@@ -97,7 +98,7 @@ export function MainButtons({
               {label === "Save" && <path d={SAVE_PATH} />}
               {label === "Like" && <path d={LIKE_PATH} />}
             </svg>
-            <p className={`${isSelected ? "text-accent/90 rounded-sm" : "text-white/80"} text-xs self-stretch text-center`}>{t(label)}</p>
+            <p className={`${isSelected ? "text-accent/90 rounded-sm" : "text-white/80"} text-xs whitespace-nowrap`}>{t(label)}</p>
           </button>
         );
       })}
@@ -159,10 +160,13 @@ export default function ShowDetailAside({ history, initialLogOpen, showId, show,
           setStartRating(null);
         }} show={show} userChoices={choices} initialReview={startRating === null ? initialReview : { rating: startRating, comment: null }} onSaved={setChoices} />
       )}
-      <button type="button" onClick={() => setLogOpen(true)} className="w-full max-w-80 rounded-2xl border border-white/10 bg-neutral-900/70 py-3 text-sm text-white/80 shadow-sm shadow-black/80 transition-colors hover:bg-neutral-800/80 hover:text-white">
-        {t("Review or log…")}
-      </button>
-      {history}
+      <div className="flex w-full max-w-80 flex-col overflow-hidden rounded-2xl border border-white/10 bg-neutral-900/70 shadow-sm shadow-black/80">
+        <button type="button" onClick={() => setLogOpen(true)} className="py-3 text-sm text-white/80 transition-colors hover:bg-neutral-800/80 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
+          {t("Review or log…")}
+        </button>
+        <ShareButton label path={`/shows/${showId.toString()}`} className="w-full border-t border-white/10 py-3 text-white/80 hover:bg-neutral-800/80 hover:text-white focus-visible:-outline-offset-2" />
+        {history}
+      </div>
     </aside>
   );
 }

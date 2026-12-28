@@ -13,8 +13,20 @@
   --color-accent: var(--color-blue-300);
   /* Solid fills. Pure white is kept for hover. */
   --color-solid: var(--color-gray-200);
+  /* A wrong answer in the quiz: a quick shake of the head, once the picture has landed. */
+  --animate-shake: shake 450ms ease-in-out 250ms;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  @keyframes shake {
+    20%, 60% {
+      transform: translateX(-4px);
+    }
+
+    40%, 80% {
+      transform: translateX(4px);
+    }
+  }
 }
 
 * {

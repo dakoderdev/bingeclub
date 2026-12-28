@@ -1,5 +1,6 @@
 import { createAuthClient, isAuthError } from "@neon/auth/next";
 import { useEffect, useSyncExternalStore } from "react";
+import { withNext } from "../nextPath";
 
 /** Browser-side sign-in, sign-up and session helpers, through the app's /api/auth proxy. */
 
@@ -28,8 +29,8 @@ export function signUp(username: string, email: string, password: string) {
 }
 
 /** Returns an error message, or null when the redirect to Google starts. */
-export function signInWithGoogle() {
-  return attempt(() => authClient.signIn.social({ provider: "google", callbackURL: `${window.location.origin}/welcome` }));
+export function signInWithGoogle(next: string) {
+  return attempt(() => authClient.signIn.social({ provider: "google", callbackURL: `${window.location.origin}${withNext("/welcome", next)}` }));
 }
 
 /** Returns an error message, or null on success. */

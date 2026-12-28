@@ -41,3 +41,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 .neon
+
+# suggestions made on the quiz review page
+/quiz-suggestions.json

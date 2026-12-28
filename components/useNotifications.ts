@@ -9,10 +9,11 @@ type Item = NotificationInbox["items"][number];
 function isItem(value: unknown): value is Item {
   if (typeof value !== "object" || value === null) return false;
   return "id" in value && typeof value.id === "number"
-    && "actorId" in value && typeof value.actorId === "string"
-    && "username" in value && typeof value.username === "string"
+    && "actorId" in value && (value.actorId === null || typeof value.actorId === "string")
+    && "name" in value && typeof value.name === "string"
     && "avatarUrl" in value && (value.avatarUrl === null || typeof value.avatarUrl === "string")
     && "reviewId" in value && (value.reviewId === null || typeof value.reviewId === "number")
+    && "quizRoundId" in value && (value.quizRoundId === null || typeof value.quizRoundId === "string")
     && "showId" in value && (value.showId === null || typeof value.showId === "number")
     && "showName" in value && (value.showName === null || typeof value.showName === "string")
     && "createdAt" in value && (value.createdAt === null || typeof value.createdAt === "string")

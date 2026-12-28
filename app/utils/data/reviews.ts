@@ -94,10 +94,10 @@ export async function countUserReviews(userId: string) {
   return rows[0]?.count ?? 0;
 }
 
-export async function getReviewById(id: number) {
+export const getReviewById = cache(async (id: number) => {
   if (!validId(id)) return null;
   return (await selectReviews(eq(diaryEntries.id, id))).at(0) ?? null;
-}
+});
 
 export async function getReviewLikes(reviewId: number, userId: string | null) {
   const db = database();

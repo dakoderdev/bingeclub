@@ -1,10 +1,11 @@
 "use client";
 import { useTranslations } from "@/utils/i18n/client";
 import { useState } from "react";
+import { withNext } from "@/utils/nextPath";
 import { signInWithGoogle, signInWithPassword } from "@/utils/auth/client";
 import { useRouter } from "next/navigation";
 
-export default function LogIn() {
+export default function LogIn({ next }: { /** Where to go once signed in. */ next: string }) {
   const t = useTranslations();
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -24,7 +25,7 @@ export default function LogIn() {
       setLoading(false);
     } else {
       // 3. Redirect inside the handler after success
-      router.push("/");
+      router.push(next);
       router.refresh(); // Optional: clears the cache to show logged-in state
     }
   };
@@ -35,7 +36,7 @@ export default function LogIn() {
         <h1 className="text-3xl font-semibold tracking-tight">{t("Access your account")}</h1>
         <p className="text-white/50 text-sm">
           {t("Don't have an account?")}{" "}
-          <a href="/auth/signup" className="text-white hover:underline">
+          <a href={withNext("/auth/signup", next)} className="text-white hover:underline">
             {t("Sign up")}
           </a>
         </p>
@@ -58,7 +59,7 @@ export default function LogIn() {
       </div>
 
       <div className="flex flex-col gap-2">
-        <button onClick={() => void signInWithGoogle().then(setError)} className="w-full flex gap-2 items-center justify-center py-2.5 px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
+        <button onClick={() => void signInWithGoogle(next).then(setError)} className="w-full flex gap-2 items-center justify-center py-2.5 px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
           <svg className="w-2.75 h-2.75 text-inherit" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" fillRule="evenodd" clipRule="evenodd" strokeLinejoin="round" strokeMiterlimit="2">
             <path
               fill="currentColor"

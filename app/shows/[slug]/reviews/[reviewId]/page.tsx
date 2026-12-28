@@ -7,12 +7,14 @@ import Avatar from "@/components/avatar";
 import Poster from "@/components/poster";
 import ReviewBody from "@/components/reviewBody";
 import ReviewLike from "@/components/reviewLike";
+import ShareButton from "@/components/shareButton";
 import { ROW_GUTTER } from "@/components/rowGutter";
 import { StarDisplay } from "@/components/stars";
 import { getCurrentUser } from "@/utils/data/db";
 import { getReviewById, getReviewLikes } from "@/utils/data/reviews";
 import { getShowDiary } from "@/utils/data/diary";
-import { getSeasonStills } from "@/utils/data/stills";
+import { getSeasonStills, getShowStill } from "@/utils/data/stills";
+import { linkPreview } from "@/utils/linkPreview";
 import { parseId } from "@/utils/show";
 
 type PageProps = {
@@ -21,6 +23,26 @@ type PageProps = {
     reviewId: string;
   }>;
 };
+
+const PREVIEW_LENGTH = 200;
+
+/** The preview has the review's text, unless it's marked as having spoilers. */
+export async function generateMetadata({ params }: PageProps) {
+  const t = await getTranslations();
+  const review = await getReviewById(parseId((await params).reviewId) ?? 0);
+  if (!review) return { title: t("Review") };
+  const title = `${review.users.username} · ${review.shows.name}`;
+  const stars = "★".repeat(Math.floor(review.rating / 2)) + (review.rating % 2 === 1 ? "½" : "");
+  const text = review.contains_spoilers ? "" : (review.comment ?? "");
+  return {
+    title,
+    ...linkPreview({
+      title: `${title} ${stars}`.trim(),
+      description: text.length > PREVIEW_LENGTH ? `${text.slice(0, PREVIEW_LENGTH).trimEnd()}…` : text || undefined,
+      image: (await getShowStill(review.show_id)) ?? review.shows.img_vertical,
+    }),
+  };
+}
 
 export default async function ReviewPage({ params }: PageProps) {
   const t = await getTranslations();
@@ -74,7 +96,10 @@ export default async function ReviewPage({ params }: PageProps) {
           <ReviewBody reviewId={review.id} text={review.comment ?? ""} rating={review.rating} own={own} containsSpoilers={review.contains_spoilers} covered={covered} />
         </div>
 
-        <ReviewLike reviewId={review.id} initialLiked={likes.liked} initialCount={likes.count} className="" />
+        <div className="flex items-start gap-6">
+          <ReviewLike reviewId={review.id} initialLiked={likes.liked} initialCount={likes.count} className="" />
+          <ShareButton label path={`/shows/${review.show_id.toString()}/reviews/${review.id.toString()}`} className="text-white/60 hover:text-white focus-visible:outline-offset-2" />
+        </div>
       </article>
     </main>
   );

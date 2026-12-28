@@ -15,7 +15,7 @@ import { StarDisplay } from "./stars";
 const PREVIEW = 5;
 
 /**
- * A button that opens the user's history with a show: their logs, ratings and reviews, each deletable, with the
+ * A row for the show page's actions that opens the user's history with a show: their logs, ratings and reviews, each deletable, with the
  * whole show, seasons and episodes kept apart. Bare episode ticks are left out; the episode grid shows those.
  */
 export default function Diary({ entries, showName, still }: { entries: DiaryEntry[]; showName: string; still: string | null }) {
@@ -74,7 +74,7 @@ export default function Diary({ entries, showName, still }: { entries: DiaryEntr
 
   return (
     <>
-      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="w-full max-w-80 rounded-2xl border border-white/10 bg-neutral-900/70 py-3 text-sm text-white/80 shadow-sm shadow-black/80 transition-colors hover:bg-neutral-800/80 hover:text-white">
+      <button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)} className="border-t border-white/10 py-3 text-sm text-white/80 transition-colors hover:bg-neutral-800/80 hover:text-white focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
         {t("Your diary")} <span className="tabular-nums text-white/50">· {logs.length}</span>
       </button>
       <dialog

@@ -19,7 +19,8 @@ export function EyeIcon({ className, size = 24 }: { className?: string; size?: n
   );
 }
 
-const TEXT: Record<WatchStatus, string> = { none: "Watch", watching: "Watching", "caught-up": "Finished", watched: "Finished" };
+// The lowercase "finished" is about one show; "Finished" heads a list of them, which Spanish words differently.
+const TEXT: Record<WatchStatus, string> = { none: "Watch", watching: "Watching", "caught-up": "finished", watched: "finished" };
 
 /** The ring means in progress and the eye means finished, here and everywhere else they appear. Caught up on a show still airing shows as finished. */
 export default function WatchButton({ status, progress, onClick }: { status: WatchStatus; progress: WatchProgress; onClick: () => void }) {
@@ -34,7 +35,7 @@ export default function WatchButton({ status, progress, onClick }: { status: Wat
   const iconClass = "sm:group-hover:scale-105 transition-all group-hover:active:scale-110 w-14 h-14 sm:w-[2.7rem] sm:h-[2.7rem]";
 
   return (
-    <button type="button" onClick={onClick} title={hint} aria-label={`${t(TEXT[status])}. ${hint}`} className={`group flex flex-col w-12 gap-0.5 items-center justify-center cursor-pointer transition-colors ${active ? "text-accent" : "text-white/10"}`}>
+    <button type="button" onClick={onClick} title={hint} aria-label={`${t(TEXT[status])}. ${hint}`} className={`group flex flex-col w-full gap-0.5 items-center justify-center cursor-pointer transition-colors ${active ? "text-accent" : "text-white/10"}`}>
       {status === "watching" ? (
         <ProgressRing value={progress.ticked / Math.max(progress.aired, 1)} width={44} height={44} className={iconClass} />
       ) : (
@@ -42,7 +43,7 @@ export default function WatchButton({ status, progress, onClick }: { status: Wat
           <path d={EYE_PATH} />
         </svg>
       )}
-      <p className={`${active ? "text-accent/90" : "text-white/80"} text-xs self-stretch text-center whitespace-nowrap`}>{t(TEXT[status])}</p>
+      <p className={`${active ? "text-accent/90" : "text-white/80"} text-xs whitespace-nowrap first-letter:uppercase`}>{t(TEXT[status])}</p>
     </button>
   );
 }

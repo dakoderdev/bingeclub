@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, foreignKey, index, integer, pgTable, primaryKey, smallint, text, timestamp, unique } from "drizzle-orm/pg-core";
+import type { SavedPicks } from "../quiz/round";
+import { boolean, check, date, foreignKey, index, integer, jsonb, pgTable, primaryKey, smallint, text, timestamp, unique, uniqueIndex, type AnyPgColumn } from "drizzle-orm/pg-core";
 
 const fetchedAt = () => timestamp("fetched_at", { withTimezone: true }).notNull().defaultNow();
 
@@ -103,18 +104,23 @@ export const follows = pgTable("follows", {
 export const notifications = pgTable("notifications", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
   recipientId: text("recipient_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
-  actorId: text("actor_id").notNull().references(() => profiles.userId, { onDelete: "cascade" }),
-  // A notification without a review is a follow.
+  /** Empty for a quiz score, whose player may not have an account. */
+  actorId: text("actor_id").references(() => profiles.userId, { onDelete: "cascade" }),
+  // A notification without a review or a quiz score is a follow.
   reviewId: integer("review_id").references(() => diaryEntries.id, { onDelete: "cascade" }),
+  /** The quiz score that beat the recipient's. */
+  quizPlayId: integer("quiz_play_id").references((): AnyPgColumn => quizPlays.id, { onDelete: "cascade" }),
   // Review likes recorded before notifications have no timestamp.
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow(),
   readAt: timestamp("read_at", { withTimezone: true }),
 }, (t) => [
   check("notifications_not_self", sql`${t.actorId} <> ${t.recipientId}`),
+  check("notifications_source", sql`(${t.actorId} is null) <> (${t.quizPlayId} is null)`),
   index("notifications_inbox").on(t.recipientId, t.createdAt.desc().nullsLast(), t.id.desc()),
   index("notifications_unread").on(t.recipientId).where(sql`${t.readAt} is null`),
   index("notifications_actor").on(t.actorId),
   index("notifications_review").on(t.reviewId),
+  index("notifications_quiz_play").on(t.quizPlayId),
 ]);
 
 export const library = pgTable(
@@ -142,4 +148,38 @@ export const profileTopShows = pgTable("profile_top_shows", {
   primaryKey({ columns: [t.userId, t.position] }),
   unique("profile_top_shows_user_show").on(t.userId, t.showId),
   check("profile_top_shows_position", sql`${t.position} between 1 and 4`),
+]);
+
+/** A round of a show's quiz. Everyone who opens its link gets the same questions and joins the same ranking. */
+export const quizRounds = pgTable("quiz_rounds", {
+  /** Random, since it's the address people share. */
+  id: text("id").primaryKey(),
+  showId: integer("show_id").notNull().references(() => shows.tmdbId, { onDelete: "cascade" }),
+  /** Shuffles the options. */
+  seed: integer("seed").notNull(),
+  questionIds: text("question_ids").array().notNull(),
+  /** The language of whoever started it, for the link's preview. */
+  locale: text("locale").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Someone's answers in a round. Played by an account, or by a guest under a nickname until they make one. */
+export const quizPlays = pgTable("quiz_plays", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  roundId: text("round_id").notNull().references(() => quizRounds.id, { onDelete: "cascade" }),
+  userId: text("user_id").references(() => profiles.userId, { onDelete: "cascade" }),
+  /** The guest's browser cookie, so nobody else can take over their score. */
+  guestId: text("guest_id"),
+  nickname: text("nickname"),
+  /** By question id, the position of the option in the question file. */
+  picks: jsonb("picks").$type<SavedPicks>().notNull(),
+  seconds: integer("seconds").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  unique("quiz_plays_round_user").on(t.roundId, t.userId),
+  unique("quiz_plays_round_guest").on(t.roundId, t.guestId),
+  uniqueIndex("quiz_plays_round_nickname").on(t.roundId, sql`lower(${t.nickname})`),
+  index("quiz_plays_user").on(t.userId),
+  index("quiz_plays_guest").on(t.guestId),
+  check("quiz_plays_player", sql`(${t.userId} is not null and ${t.nickname} is null and ${t.guestId} is null) or (${t.userId} is null and ${t.nickname} is not null and ${t.guestId} is not null)`),
 ]);

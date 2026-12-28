@@ -57,6 +57,20 @@
       "when": 1798389907023,
       "tag": "0007_profile_banners",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798417394833,
+      "tag": "0008_quiz_rounds",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798418254307,
+      "tag": "0009_quiz_notifications",
+      "breakpoints": true
     }
   ]
 }

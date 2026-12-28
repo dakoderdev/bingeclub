@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { database } from "../db";
-import { diaryEntries, notifications, profiles, shows } from "../db/schema";
+import { diaryEntries, notifications, profiles, quizPlays, quizRounds, shows } from "../db/schema";
 
 export async function getNotifications(accountId: string) {
   const db = database();
@@ -10,19 +10,23 @@ export async function getNotifications(accountId: string) {
   const own = await db.select({ avatarUrl: profiles.avatarUrl }).from(profiles).where(eq(profiles.userId, accountId));
   const rows = await db.select({
     id: notifications.id,
-    actorId: notifications.actorId,
+    actorId: profiles.userId,
     username: profiles.username,
+    nickname: quizPlays.nickname,
     avatarUrl: profiles.avatarUrl,
     reviewId: notifications.reviewId,
+    quizRoundId: quizPlays.roundId,
     showId: shows.tmdbId,
     showName: shows.name,
     createdAt: notifications.createdAt,
     readAt: notifications.readAt,
     hasUnread: sql<boolean>`exists (${unread})`,
   }).from(notifications)
-    .innerJoin(profiles, eq(profiles.userId, notifications.actorId))
+    .leftJoin(quizPlays, eq(quizPlays.id, notifications.quizPlayId))
+    .leftJoin(quizRounds, eq(quizRounds.id, quizPlays.roundId))
+    .leftJoin(profiles, sql`${profiles.userId} = coalesce(${notifications.actorId}, ${quizPlays.userId})`)
     .leftJoin(diaryEntries, eq(diaryEntries.id, notifications.reviewId))
-    .leftJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
+    .leftJoin(shows, sql`${shows.tmdbId} = coalesce(${diaryEntries.showId}, ${quizRounds.showId})`)
     .where(inbox)
     .orderBy(sql`${notifications.createdAt} desc nulls last`, desc(notifications.id))
     .limit(25);
@@ -34,9 +38,11 @@ export async function getNotifications(accountId: string) {
     items: rows.map((row) => ({
       id: row.id,
       actorId: row.actorId,
-      username: row.username,
+      /** A guest's nickname, or a username. */
+      name: row.nickname ?? `@${row.username ?? ""}`,
       avatarUrl: row.avatarUrl,
       reviewId: row.reviewId,
+      quizRoundId: row.quizRoundId,
       showId: row.showId,
       showName: row.showName,
       createdAt: row.createdAt?.toISOString() ?? null,

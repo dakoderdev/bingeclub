@@ -69,7 +69,7 @@ export const getProfileHeader = cache(async (userId: string) => {
 });
 
 /** The show a profile's banner comes from, and its image. Decoration, so a failure leaves it out. */
-async function getBanner(userId: string) {
+export const getBanner = cache(async (userId: string) => {
   try {
     const row = (await database().select({ showId: profileBanners.showId }).from(profileBanners).where(eq(profileBanners.userId, userId))).at(0);
     return row ? { showId: row.showId, image: await getShowStill(row.showId) } : null;
@@ -77,7 +77,7 @@ async function getBanner(userId: string) {
     console.error(error);
     return null;
   }
-}
+});
 
 export const getProfileData = cache(async (userId: string) => {
   const db = database();
