@@ -71,9 +71,9 @@ export default function HomeStage({ items, fallback, greeting }: { items: Contin
               ))}
             </div>
           )}
-          <div className="group/caption mt-1 flex min-h-9 items-center justify-between gap-4 text-sm text-white/55 sm:mt-2 sm:px-12 md:px-17">
+          <div className="group/caption mt-1 flex min-h-9 flex-wrap items-center justify-between gap-x-4 text-sm text-white/55 sm:mt-2 sm:px-12 md:px-17">
             {/* On phones the open stars are wide enough to cover the caption, so it steps aside. */}
-            <p className="min-w-0 truncate max-sm:group-has-[[role=group]]/caption:invisible">{shown.name}{shown.next && `, ${episodeCode(shown.next)}`}{shown.next?.name && `, “${shown.next.name}”`}</p>
+            <p className="min-w-0 flex-1 basis-40 truncate max-sm:group-has-[[role=group]]/caption:invisible">{shown.name}{shown.next && `, ${episodeCode(shown.next)}`}{shown.next?.name && `, “${shown.next.name}”`}</p>
             {shown.next?.id != null ? (
               <EpisodeRater key={shown.id} showId={shown.id} episode={{ season: shown.next.season, id: shown.next.id, code: episodeCode(shown.next) }} onLogged={() => { setShownId(shown.id); }} />
             ) : shown.id !== 0 && (

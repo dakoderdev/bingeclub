@@ -10,6 +10,9 @@ import { localToday } from "@/utils/date";
 
 type Episode = { season: number; id: number; code: string };
 
+// Taller on phones, so a thumb can hit it.
+const ACTION = "underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-accent max-sm:py-2";
+
 /**
  * "[Log S6 E5]", which turns into five stars under the mouse. They fill up to wherever it is, and a click logs the
  * episode as watched today with that rating. Touch and keyboard open the stars by pressing the label first.
@@ -93,22 +96,23 @@ export default function EpisodeRater({ showId, episode, onLogged }: { showId: nu
   const formatDate = (date: string) => new Date(date).toLocaleDateString(t.locale, { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4">
+    // On phones, what was just logged takes a line of its own under the caption, so nothing runs off the screen.
+    <div className={`flex flex-wrap items-center justify-end gap-x-4 sm:shrink-0 ${logged || error ? "max-sm:w-full" : "max-sm:ml-auto"}`}>
       <ActionError reason={error} signedOutText={t("to log your watch.")} />
-      <p role="status" className="empty:hidden">
+      <p role="status" className="empty:hidden max-sm:w-full">
         {logged && !showStars && newDate === null && (
-          <span className="flex flex-wrap gap-x-3">
-            {logged.date === localToday() ? t("{0} logged today", logged.code) : t("{0} logged on {1}", logged.code, formatDate(logged.date))}
-            <button type="button" onClick={() => { undo(logged); }} className="underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-accent">{t("Undo")}</button>
-            <button type="button" onClick={() => { setNewDate(logged.date); }} className="underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-accent">{t("Change date")}</button>
+          <span className="flex flex-wrap items-center gap-x-4">
+            <span className="max-sm:mr-auto">{logged.date === localToday() ? t("{0} logged today", logged.code) : t("{0} logged on {1}", logged.code, formatDate(logged.date))}</span>
+            <button type="button" onClick={() => { undo(logged); }} className={ACTION}>{t("Undo")}</button>
+            <button type="button" onClick={() => { setNewDate(logged.date); }} className={ACTION}>{t("Change date")}</button>
           </span>
         )}
       </p>
       {logged && !showStars && newDate !== null && (
-        <form onSubmit={(event) => { event.preventDefault(); saveDate(logged, newDate); }} className="flex items-center gap-3">
+        <form onSubmit={(event) => { event.preventDefault(); saveDate(logged, newDate); }} className="flex flex-wrap items-center gap-x-4 max-sm:w-full">
           <input type="date" autoFocus required max={localToday()} value={newDate} onChange={(event) => { setNewDate(event.target.value); }} aria-label={t("Watched on")} className="h-8 rounded-lg border border-white/10 bg-neutral-800 px-2 text-white" />
-          <button type="submit" className="underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-accent">{t("Save")}</button>
-          <button type="button" onClick={() => { setNewDate(null); }} className="underline underline-offset-4 transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-accent">{t("Cancel")}</button>
+          <button type="submit" className={ACTION}>{t("Save")}</button>
+          <button type="button" onClick={() => { setNewDate(null); }} className={ACTION}>{t("Cancel")}</button>
         </form>
       )}
       <div
