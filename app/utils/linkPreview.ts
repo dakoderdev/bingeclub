@@ -1,3 +1,8 @@
+export const SITE_URL = "https://thebingeclub.vercel.app";
+
+/** On every page. WhatsApp only promises its large preview when the address is there; "./" becomes the page's own. */
+export const SITE_PREVIEW = { siteName: "Bingeclub", type: "website", url: "./" } as const;
+
 const SITE_IMAGE = "/opengraph-image.jpg";
 
 /**
@@ -8,5 +13,5 @@ export function linkPreview({ title, description, image, square = false }: { tit
   // WhatsApp leaves out pictures that are too heavy.
   const url = image?.replace("/original/", "/w1280/") ?? SITE_IMAGE;
   const card = image !== null && square ? "summary" as const : "summary_large_image" as const;
-  return { openGraph: { siteName: "Bingeclub", title, description, images: [url] }, twitter: { card } };
+  return { openGraph: { ...SITE_PREVIEW, title, description, images: [url] }, twitter: { card } };
 }

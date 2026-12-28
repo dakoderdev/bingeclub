@@ -1,4 +1,4 @@
-const SITE = "https://thebingeclub.vercel.app";
+import { SITE_URL as SITE } from "../linkPreview";
 
 /**
  * The email that carries a sign-up or log-in code. It's in both languages because Neon

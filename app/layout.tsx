@@ -4,6 +4,7 @@ import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { LocaleProvider } from "@/utils/i18n/client";
+import { SITE_PREVIEW, SITE_URL } from "@/utils/linkPreview";
 import Nav from "@/components/nav";
 import SiteButtons from "@/components/siteButton";
 import ServiceWorker from "@/components/serviceWorker";
@@ -21,6 +22,8 @@ const geistMono = Geist_Mono({
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
   return {
+    metadataBase: new URL(SITE_URL),
+    openGraph: SITE_PREVIEW,
     title: "Bingeclub",
     description: t("Track, rate and review the shows you watch."),
     appleWebApp: { title: "Bingeclub", statusBarStyle: "black" },
