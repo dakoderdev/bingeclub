@@ -1,18 +1,18 @@
 import { getTranslations } from "@/utils/i18n/server";
-import PosterActivityBoundary from "@/components/posterActivityBoundary";
+import PosterActivityBoundary from "@/components/posters/posterActivityBoundary";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import Pagination from "@/components/pagination";
-import { POSTER_GRID, PosterGridSkeleton } from "@/components/skeleton";
+import Pagination from "@/components/ui/pagination";
+import { POSTER_GRID, PosterGridSkeleton } from "@/components/ui/skeleton";
 import { getBrowseShows, WEEKLY_POPULAR_DAYS } from "@/utils/data/shows";
 import { BROWSABLE_GENRES } from "@/utils/genres";
-import { HOME_POSTER } from "@/components/homeGrid";
-import PosterCard from "@/components/posterCard";
-import Poster from "@/components/poster";
-import Avatar from "@/components/avatar";
-import ShowsBrowseFilters from "@/components/showsBrowseFilters";
+import { HOME_POSTER } from "@/components/home/homeGrid";
+import PosterCard from "@/components/posters/posterCard";
+import Poster from "@/components/posters/poster";
+import Avatar from "@/components/ui/avatar";
+import ShowsBrowseFilters from "@/components/shows/showsBrowseFilters";
 import { searchProfiles } from "@/utils/data/profile";
 
 /** The title, then the active filters in grey. */

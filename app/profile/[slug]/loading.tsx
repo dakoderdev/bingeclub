@@ -1,6 +1,6 @@
 import { getTranslations } from "@/utils/i18n/server";
-import { PROFILE_COLUMN, PROFILE_GUTTER } from "@/components/rowGutter";
-import Skeleton from "@/components/skeleton";
+import { PROFILE_COLUMN, PROFILE_GUTTER } from "@/components/ui/rowGutter";
+import Skeleton from "@/components/ui/skeleton";
 
 const times = (n: number) => Array.from({ length: n }, (_, i) => i);
 

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { getTranslations } from "@/utils/i18n/server";
-import PosterActivityBoundary from "@/components/posterActivityBoundary";
+import PosterActivityBoundary from "@/components/posters/posterActivityBoundary";
 import { getHeroShows } from "@/utils/data/hero";
 import { getCommunity, type Community } from "@/utils/data/community";
 import { getCurrentUser } from "@/utils/data/db";
@@ -17,10 +17,10 @@ import { getShowStill } from "@/utils/data/stills";
 import { getFollows } from "@/utils/data/follows";
 import HeroSection from "./sections/heroSection";
 import SignedInHome from "./sections/signedInHome";
-import CommunityRowsSkeleton from "@/components/communityRowsSkeleton";
-import ShowRow from "@/components/showRow";
-import QuotedReviews from "@/components/quotedReviews";
-import RankedRow from "@/components/rankedRow";
+import CommunityRowsSkeleton from "@/components/home/communityRowsSkeleton";
+import ShowRow from "@/components/posters/showRow";
+import QuotedReviews from "@/components/reviews/quotedReviews";
+import RankedRow from "@/components/home/rankedRow";
 
 /** Starts loading the community rows without holding up the top of the page. */
 function startCommunity() {

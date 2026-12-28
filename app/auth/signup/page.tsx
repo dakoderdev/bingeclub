@@ -1,5 +1,5 @@
-import AuthWrapper from "@/components/authWrapper";
-import SignUp from "@/components/signUp";
+import AuthWrapper from "@/components/auth/authWrapper";
+import SignUp from "@/components/auth/signUp";
 import { readNextPath } from "@/utils/nextPath";
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

@@ -1,4 +1,4 @@
-import Skeleton, { PosterGridSkeleton } from "@/components/skeleton";
+import Skeleton, { PosterGridSkeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return (

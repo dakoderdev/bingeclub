@@ -1,1 +1,1 @@
-export { default } from "@/components/profileSubpageSkeleton";
+export { default } from "@/components/profile/profileSubpageSkeleton";

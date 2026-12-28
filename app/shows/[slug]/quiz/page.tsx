@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import QuizPage from "@/components/quizPage";
-import QuizReview from "@/components/quizReview";
-import { ROW_GUTTER } from "@/components/rowGutter";
+import QuizPage from "@/components/quiz/quizPage";
+import QuizReview from "@/components/quiz/quizReview";
+import { ROW_GUTTER } from "@/components/ui/rowGutter";
 import { getShowById } from "@/utils/data/shows";
 import { getTranslations } from "@/utils/i18n/server";
 import { linkPreview } from "@/utils/linkPreview";

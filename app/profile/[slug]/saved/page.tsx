@@ -1,7 +1,7 @@
-import Poster from "@/components/poster";
-import PosterActivityBoundary from "@/components/posterActivityBoundary";
-import PosterCard from "@/components/posterCard";
-import ProfileSubpage from "@/components/profileSubpage";
+import Poster from "@/components/posters/poster";
+import PosterActivityBoundary from "@/components/posters/posterActivityBoundary";
+import PosterCard from "@/components/posters/posterCard";
+import ProfileSubpage from "@/components/profile/profileSubpage";
 import { getProfileData } from "@/utils/data/profile";
 import { getTranslations } from "@/utils/i18n/server";
 

@@ -1,5 +1,5 @@
 import { getTranslations } from "@/utils/i18n/server";
-import Skeleton from "@/components/skeleton";
+import Skeleton from "@/components/ui/skeleton";
 
 const times = (n: number) => Array.from({ length: n }, (_, i) => i);
 

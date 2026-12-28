@@ -4,9 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useAccount } from "@/utils/auth/client";
-import PosterCard from "@/components/posterCard";
-import Poster from "@/components/poster";
-import { ROW_GUTTER } from "@/components/rowGutter";
+import PosterCard from "@/components/posters/posterCard";
+import Poster from "@/components/posters/poster";
+import { ROW_GUTTER } from "@/components/ui/rowGutter";
 
 interface HeroSectionProps {
   randomShows: Array<{ show_id: number; name: string; img_vertical: string | null }>;

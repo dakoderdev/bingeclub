@@ -1,5 +1,5 @@
-import ProfileReview from "@/components/profileReview";
-import ProfileSubpage from "@/components/profileSubpage";
+import ProfileReview from "@/components/profile/profileReview";
+import ProfileSubpage from "@/components/profile/profileSubpage";
 import { getProfileHeader } from "@/utils/data/profile";
 import { getUserReviews } from "@/utils/data/reviews";
 import { getTranslations } from "@/utils/i18n/server";

@@ -1,7 +1,7 @@
 import { getTranslations } from "@/utils/i18n/server";
 import { redirect } from "next/navigation";
-import AuthWrapper from "@/components/authWrapper";
-import WelcomeForm from "@/components/welcomeForm";
+import AuthWrapper from "@/components/auth/authWrapper";
+import WelcomeForm from "@/components/auth/welcomeForm";
 import { getCurrentUser, hasProfile } from "@/utils/data/db";
 import { readNextPath, withNext } from "@/utils/nextPath";
 import { randomUsername } from "@/utils/username";

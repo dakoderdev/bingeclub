@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { diaryScope } from "@/components/diaryScope";
-import Poster from "@/components/poster";
-import ProfileSubpage from "@/components/profileSubpage";
-import { StarDisplay } from "@/components/stars";
+import { diaryScope } from "@/components/profile/diaryScope";
+import Poster from "@/components/posters/poster";
+import ProfileSubpage from "@/components/profile/profileSubpage";
+import { StarDisplay } from "@/components/ui/stars";
 import { getCurrentUser } from "@/utils/data/db";
 import { getUserDiary, type DiaryRow } from "@/utils/data/diary";
 import { getTranslations } from "@/utils/i18n/server";

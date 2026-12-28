@@ -1,9 +1,9 @@
 import { getTranslations } from "@/utils/i18n/server";
-import PopularStills from "@/components/popularStills";
-import PosterActivityBoundary from "@/components/posterActivityBoundary";
-import { ROW_GUTTER } from "@/components/rowGutter";
-import ShowRow from "@/components/showRow";
-import ShowsBrowseFilters from "@/components/showsBrowseFilters";
+import PopularStills from "@/components/home/popularStills";
+import PosterActivityBoundary from "@/components/posters/posterActivityBoundary";
+import { ROW_GUTTER } from "@/components/ui/rowGutter";
+import ShowRow from "@/components/posters/showRow";
+import ShowsBrowseFilters from "@/components/shows/showsBrowseFilters";
 import { withStillDetails } from "@/utils/data/popularStills";
 import { getBrowseShows, WEEKLY_POPULAR_DAYS } from "@/utils/data/shows";
 import { GENRES } from "@/utils/genres";

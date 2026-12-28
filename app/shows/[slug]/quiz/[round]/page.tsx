@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import QuizPage from "@/components/quizPage";
+import QuizPage from "@/components/quiz/quizPage";
 import { getRoundPreview, getSharedRound } from "@/utils/data/quiz";
 import { getShowById } from "@/utils/data/shows";
 import { translations } from "@/utils/i18n";

@@ -5,9 +5,9 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { LocaleProvider } from "@/utils/i18n/client";
 import { SITE_PREVIEW, SITE_URL } from "@/utils/linkPreview";
-import Nav from "@/components/nav";
-import SiteButtons from "@/components/siteButton";
-import ServiceWorker from "@/components/serviceWorker";
+import Nav from "@/components/layout/nav";
+import SiteButtons from "@/components/layout/siteButton";
+import ServiceWorker from "@/components/layout/serviceWorker";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

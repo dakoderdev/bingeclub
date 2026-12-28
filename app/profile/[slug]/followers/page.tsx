@@ -1,4 +1,4 @@
-import FollowList from "@/components/followList";
+import FollowList from "@/components/profile/followList";
 import { getTranslations } from "@/utils/i18n/server";
 
 export async function generateMetadata() {

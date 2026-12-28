@@ -1,6 +1,6 @@
 import { getTranslations } from "@/utils/i18n/server";
-import { ROW_GUTTER } from "@/components/rowGutter";
-import Skeleton from "@/components/skeleton";
+import { ROW_GUTTER } from "@/components/ui/rowGutter";
+import Skeleton from "@/components/ui/skeleton";
 
 /** Same containers and sizes as the reviews page, so little moves when the real one arrives. */
 export default async function Loading() {
