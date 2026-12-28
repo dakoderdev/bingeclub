@@ -1,0 +1,1 @@
+ALTER TABLE "library" ADD COLUMN "not_watching_at" timestamp with time zone;

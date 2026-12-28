@@ -1,6 +1,6 @@
 "use server";
 
-import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { refresh, revalidatePath } from "next/cache";
 import { database } from "../db";
 import { diaryEntries, follows, library, notifications, reviewLikes } from "../db/schema";
@@ -26,6 +26,19 @@ export async function setPosterChoice(showId: number, key: unknown, value: boole
   const flag = key === "liked" ? { liked: value } : { saved: value };
   await database().insert(library).values({ userId: user.id, showId, ...flag })
     .onConflictDoUpdate({ target: [library.userId, library.showId], set: flag });
+  return { ok: true };
+}
+
+/** Takes a show off the home page's shows in progress, or puts it back. What was logged stays. */
+export async function setNotWatching(showId: number, notWatching: boolean): Promise<ActionResult> {
+  if (!isId(showId) || !isBool(notWatching)) return { ok: false, reason: "invalid" };
+  const user = await prepareWrite(showId);
+  if (!user) return { ok: false, reason: "signed-out" };
+  // The database's clock, since it's compared with when entries were created.
+  const notWatchingAt = notWatching ? sql`now()` : null;
+  await database().insert(library).values({ userId: user.id, showId, notWatchingAt })
+    .onConflictDoUpdate({ target: [library.userId, library.showId], set: { notWatchingAt } });
+  refresh();
   return { ok: true };
 }
 

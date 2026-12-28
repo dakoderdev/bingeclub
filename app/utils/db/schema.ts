@@ -130,6 +130,8 @@ export const library = pgTable(
     showId: integer("show_id").notNull().references(() => shows.tmdbId),
     saved: boolean("saved").notNull().default(false),
     liked: boolean("liked").notNull().default(false),
+    /** When the user said they're not watching it. Episodes logged later put it back on the home page. */
+    notWatchingAt: timestamp("not_watching_at", { withTimezone: true }),
   },
   (t) => [primaryKey({ columns: [t.userId, t.showId] })],
 );

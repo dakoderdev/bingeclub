@@ -1,8 +1,8 @@
 import "server-only";
 import { getTranslations } from "../i18n/server";
-import { and, desc, eq, gt, inArray, max, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, max, or, sql } from "drizzle-orm";
 import { database } from "../db";
-import { diaryEntries, episodes, follows, profiles, seasons, shows } from "../db/schema";
+import { diaryEntries, episodes, follows, library, profiles, seasons, shows } from "../db/schema";
 import { airedEpisodeCount, fetchSeason, fetchShow, imageUrl, originalImageUrl, textlessBackdrop, type TmdbShow } from "../tmdb/client";
 import { getReviews, getReviewsByUsers, type Review } from "./reviews";
 import { timeAgo } from "../date";
@@ -151,7 +151,7 @@ function nextEpisode(show: TmdbShow, season: number, episode: number) {
   return aired(candidate.season, candidate.episode) ? candidate : null;
 }
 
-/** Shows the user has started and not finished, most recently watched first. */
+/** Shows the user has started and not finished, most recently watched first. Leaves out those marked as not watching, until another episode is logged. */
 export async function getContinueWatching(userId: string, limit = 6): Promise<ContinueItem[]> {
   const db = database();
   const ticked = sql<number>`count(distinct ${episodes.tmdbId})`.mapWith(Number);
@@ -161,8 +161,10 @@ export async function getContinueWatching(userId: string, limit = 6): Promise<Co
     .innerJoin(shows, eq(shows.tmdbId, diaryEntries.showId))
     .innerJoin(episodes, eq(episodes.tmdbId, diaryEntries.episodeId))
     .innerJoin(seasons, eq(seasons.tmdbId, episodes.seasonId))
+    .leftJoin(library, and(eq(library.userId, diaryEntries.userId), eq(library.showId, diaryEntries.showId)))
     .where(and(eq(diaryEntries.userId, userId), gt(seasons.number, 0)))
-    .groupBy(shows.tmdbId)
+    .groupBy(shows.tmdbId, library.notWatchingAt)
+    .having(or(isNull(library.notWatchingAt), gt(max(diaryEntries.createdAt), library.notWatchingAt)))
     .orderBy(desc(max(diaryEntries.createdAt)));
   if (started.length === 0) return [];
 

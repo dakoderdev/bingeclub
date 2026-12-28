@@ -437,5 +437,9 @@
   "Verifying...": "Verificando…",
   "Verify email": "Verificar correo",
   "Send a new code": "Enviar un código nuevo",
-  "Open {0}": "Abrir {0}"
+  "Open {0}": "Abrir {0}",
+  "Not watching": "No la estoy viendo",
+  "Not watching {0}": "No estoy viendo {0}",
+  "Undo for {0}": "Deshacer para {0}",
+  "{0} removed": "Quitaste {0}"
 }

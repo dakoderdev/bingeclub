@@ -14,8 +14,10 @@ import ActionError from "@/components/ui/actionError";
 
 const icon = "grid size-7 place-items-center rounded-full hover:bg-white/15 focus-visible:outline-accent";
 
-export default function PosterCard({ show, children, className, actions = true }: {
+export default function PosterCard({ show, children, className, actions = true, onNotWatching }: {
   show: { show_id: number; name: string }; children: ReactNode; className: string; actions?: boolean;
+  /** Adds "Not watching" to the menu. */
+  onNotWatching?: () => void;
 }) {
   const t = useTranslations();
   const href = `/shows/${show.show_id}`;
@@ -53,6 +55,7 @@ export default function PosterCard({ show, children, className, actions = true }
             <Link prefetch={false} href={`${href}?log=1`} className="block rounded-lg px-3 py-2 hover:bg-white/10">{t("Review or log")}</Link>
             <button type="button" disabled={pending} onClick={event => { event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover(); add("saved"); }} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-white/10">{t("Save show")}</button>
             <Link prefetch={false} href={`${href}/reviews`} className="block rounded-lg px-3 py-2 hover:bg-white/10">{t("Read reviews")}</Link>
+            {onNotWatching && <button type="button" onClick={event => { event.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover(); onNotWatching(); }} className="block w-full rounded-lg px-3 py-2 text-left hover:bg-white/10">{t("Not watching")}</button>}
           </div>
         </div>
       </div>}

@@ -22,7 +22,10 @@ export default function HomeStage({ items, fallback, greeting }: { items: Contin
   // The show closest to finished opens the page. The order is kept from then on, so logging an episode doesn't shuffle the stills.
   const [order] = useState(() => items.toSorted((a, b) => share(b) - share(a)).map((item) => item.show.show_id));
   const place = (item: ContinueItem) => (order.includes(item.show.show_id) ? order.indexOf(item.show.show_id) : order.length);
+  // Shows just marked as not watching, so they leave before the page's data catches up.
+  const [dropped, setDropped] = useState<ContinueItem["show"][]>([]);
   const frames: Frame[] = items
+    .filter((item) => !dropped.some((gone) => gone.show_id === item.show.show_id))
     .toSorted((a, b) => place(a) - place(b))
     .flatMap(({ show, next, still }) => (still ? [{ id: show.show_id, src: still, name: show.name, next }] : []));
   if (frames.length === 0 && fallback) frames.push({ id: 0, src: fallback.src, name: fallback.name, next: null });
@@ -81,7 +84,7 @@ export default function HomeStage({ items, fallback, greeting }: { items: Contin
       ) : (
         <h1 className={`pt-8 text-center text-3xl font-medium text-balance text-white/90 wrap-anywhere ${ROW_GUTTER}`}>{greeting}</h1>
       )}
-      {items.length > 0 && <ContinueLogging items={items} onPoint={setShownId} />}
+      {items.length > 0 && <ContinueLogging items={items} dropped={dropped} onDrop={(show, drop) => { setDropped((gone) => (drop ? [...gone, show] : gone.filter((other) => other.show_id !== show.show_id))); }} onPoint={setShownId} />}
     </>
   );
 }

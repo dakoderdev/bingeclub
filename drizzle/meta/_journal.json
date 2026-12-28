@@ -71,6 +71,13 @@
       "when": 1798418254307,
       "tag": "0009_quiz_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798472344231,
+      "tag": "0010_not_watching",
+      "breakpoints": true
     }
   ]
 }
