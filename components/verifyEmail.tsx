@@ -3,6 +3,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "@/utils/i18n/client";
 import { sendEmailCode, signInWithPassword, verifyEmailCode } from "@/utils/auth/client";
+import CodeInput from "@/components/codeInput";
+import { inboxFor } from "@/components/inboxLink";
 
 /** The step between signing up or logging in and getting in: typing the emailed code. */
 export default function VerifyEmail({ email, password, next }: { email: string; password: string; /** Where to go once signed in. */ next: string }) {
@@ -12,6 +14,7 @@ export default function VerifyEmail({ email, password, next }: { email: string; 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
+  const inbox = inboxFor(email);
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -19,7 +22,7 @@ export default function VerifyEmail({ email, password, next }: { email: string; 
     setError(null);
     setSent(false);
 
-    const verified = await verifyEmailCode(email, code.trim());
+    const verified = await verifyEmailCode(email, code);
     const failure = verified.error ?? (verified.signedIn ? null : (await signInWithPassword(email, password)).error);
     if (failure) {
       setError(failure);
@@ -49,11 +52,17 @@ export default function VerifyEmail({ email, password, next }: { email: string; 
       {sent && <p role="status" className="text-white/70 text-sm">{t("We sent a new code.")}</p>}
 
       <form onSubmit={(e) => void handleVerify(e)} className="flex flex-col items-stretch w-full gap-3">
-        <input type="text" inputMode="numeric" autoComplete="one-time-code" aria-label={t("Verification code")} placeholder={t("Verification code")} value={code} required onChange={(e) => setCode(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
+        <CodeInput value={code} onChange={setCode} label={t("Verification code")} />
         <button disabled={loading} className="w-full bg-solid hover:bg-white text-black font-medium py-2.5 px-6 rounded-full text-sm transition-colors disabled:opacity-50">
           {loading ? t("Verifying...") : t("Verify email")}
         </button>
       </form>
+
+      {inbox && (
+        <a href={inbox.url} target="_blank" rel="noopener noreferrer" className="w-full text-center py-2.5 px-4 rounded-full border border-white/15 text-sm text-white/70 hover:text-white hover:border-white/30 transition-colors">
+          {t("Open {0}", inbox.name)}
+        </a>
+      )}
 
       <button type="button" onClick={() => void handleResend()} className="text-sm text-white/70 hover:text-white hover:underline">
         {t("Send a new code")}
