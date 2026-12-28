@@ -2,8 +2,9 @@
 import { useTranslations } from "@/utils/i18n/client";
 import { useState } from "react";
 import { withNext } from "@/utils/nextPath";
-import { signInWithGoogle, signInWithPassword } from "@/utils/auth/client";
+import { sendEmailCode, signInWithGoogle, signInWithPassword } from "@/utils/auth/client";
 import { useRouter } from "next/navigation";
+import VerifyEmail from "@/components/verifyEmail";
 
 export default function LogIn({ next }: { /** Where to go once signed in. */ next: string }) {
   const t = useTranslations();
@@ -12,15 +13,19 @@ export default function LogIn({ next }: { /** Where to go once signed in. */ nex
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [verifying, setVerifying] = useState(false);
 
   const handleLogIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
-    const error = await signInWithPassword(email, password);
+    const { error, needsCode } = await signInWithPassword(email, password);
 
-    if (error) {
+    if (needsCode) {
+      await sendEmailCode(email);
+      setVerifying(true);
+    } else if (error) {
       setError(error);
       setLoading(false);
     } else {
@@ -29,6 +34,8 @@ export default function LogIn({ next }: { /** Where to go once signed in. */ nex
       router.refresh(); // Optional: clears the cache to show logged-in state
     }
   };
+
+  if (verifying) return <VerifyEmail email={email} password={password} next={next} />;
 
   return (
     <div className="flex flex-col items-stretch gap-8 w-full max-w-xs">

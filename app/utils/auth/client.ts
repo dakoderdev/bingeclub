@@ -18,14 +18,49 @@ async function attempt(call: () => Promise<{ error: { message?: string } | null 
   }
 }
 
-/** Returns an error message, or null on success. */
-export function signInWithPassword(email: string, password: string) {
-  return attempt(() => authClient.signIn.email({ email, password }));
+/** `needsCode` means the address has to be confirmed with an emailed code before the account can be used. */
+export type EntryResult = { error: string | null; needsCode: boolean };
+
+export async function signInWithPassword(email: string, password: string): Promise<EntryResult> {
+  let needsCode = false;
+  const error = await attempt(async () => {
+    try {
+      const result = await authClient.signIn.email({ email, password });
+      needsCode = result.error?.code === "EMAIL_NOT_VERIFIED";
+      return result;
+    } catch (thrown) {
+      needsCode = isAuthError(thrown) && thrown.code === "email_not_confirmed";
+      throw thrown;
+    }
+  });
+  return { error, needsCode };
 }
 
-/** Returns an error message, or null once signed in. */
-export function signUp(username: string, email: string, password: string) {
-  return attempt(() => authClient.signUp.email({ email, password, name: username }));
+export async function signUp(username: string, email: string, password: string): Promise<EntryResult> {
+  let needsCode = false;
+  const error = await attempt(async () => {
+    const result = await authClient.signUp.email({ email, password, name: username });
+    // No session token means the server is waiting for the email to be confirmed.
+    needsCode = result.data !== null && result.data.token === null;
+    return result;
+  });
+  return { error, needsCode };
+}
+
+/** Emails a new code. Returns an error message, or null on success. */
+export function sendEmailCode(email: string) {
+  return attempt(() => authClient.emailOtp.sendVerificationOtp({ email, type: "email-verification" }));
+}
+
+/** `signedIn` is false when the server confirms the address without starting a session. */
+export async function verifyEmailCode(email: string, otp: string) {
+  let signedIn = false;
+  const error = await attempt(async () => {
+    const result = await authClient.emailOtp.verifyEmail({ email, otp });
+    signedIn = Boolean(result.data && "token" in result.data && result.data.token);
+    return result;
+  });
+  return { error, signedIn };
 }
 
 /** Returns an error message, or null when the redirect to Google starts. */

@@ -3,6 +3,7 @@ import { useTranslations } from "@/utils/i18n/client";
 import { useState } from "react";
 import { withNext } from "@/utils/nextPath";
 import { useRouter } from "next/navigation";
+import VerifyEmail from "@/components/verifyEmail";
 import { signInWithGoogle, signUp } from "@/utils/auth/client";
 
 export default function SignUp({ next }: { /** Where to go once signed in. */ next: string }) {
@@ -14,21 +15,28 @@ export default function SignUp({ next }: { /** Where to go once signed in. */ ne
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [verifying, setVerifying] = useState(false);
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
-    const error = await signUp(username, email, password);
+    const { error, needsCode } = await signUp(username, email, password);
     if (error) {
       setError(error);
       setLoading(false);
       return;
     }
+    if (needsCode) {
+      setVerifying(true);
+      return;
+    }
     router.push(next);
     router.refresh();
   };
+
+  if (verifying) return <VerifyEmail email={email} password={password} next={next} />;
 
   return (
     <div className="flex flex-col items-stretch gap-8 w-full max-w-xs">

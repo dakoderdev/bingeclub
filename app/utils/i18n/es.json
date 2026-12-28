@@ -65,6 +65,7 @@
   "Welcome back": "¡Qué bueno verte de nuevo!",
   "Welcome back, {0}": "¡Qué bueno verte de nuevo, {0}!",
   "From people you follow": "Actividad de las personas que sigues",
+  "Find people to follow": "Encuentra a quién seguir",
   "Nobody you follow has logged anything yet. Their episodes, ratings and reviews will land here.": "Las personas que sigues aún no han registrado nada. Aquí verás sus episodios, puntuaciones y reseñas.",
   "Loading show": "Cargando serie",
   "Where to watch": "Dónde verla",
@@ -428,5 +429,12 @@
   "{0} questions. Can you beat {1}?": "{0} preguntas. ¿Puedes ganarle a {1}?",
   "Try again": "Intentar de nuevo",
   "{0} beat you in the {1} quiz": "{0} te ganó en el quiz de {1}",
-  "Link copied": "Enlace copiado"
+  "Link copied": "Enlace copiado",
+  "Check your email": "Revisa tu correo",
+  "Enter the code we sent to {0}. It can take a minute, and it may land in spam.": "Escribe el código que enviamos a {0}. Puede tardar un minuto y podría llegar a spam.",
+  "We sent a new code.": "Te enviamos un código nuevo.",
+  "Verification code": "Código de verificación",
+  "Verifying...": "Verificando…",
+  "Verify email": "Verificar correo",
+  "Send a new code": "Enviar un código nuevo"
 }
