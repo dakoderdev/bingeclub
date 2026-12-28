@@ -20,7 +20,7 @@ export default function RankedRow({ title, shows, ratings }: {
             <Poster src={show.img_vertical} name={show.name} fill sizes="(min-width: 1024px) 20vw, (min-width: 640px) 33vw, 44vw" className="object-cover" />
           </PosterCard>
           <div className="mt-3 flex h-11 items-center gap-3">
-            <span className="text-3xl leading-8 font-medium tracking-tight text-white/90 tabular-nums">{index + 1}</span>
+            <span className="text-[2.375rem] leading-9 font-medium tracking-tight text-white/90 tabular-nums">{index + 1}</span>
             <div className="flex min-w-0 flex-col items-start gap-1">
               <span className="max-w-full truncate text-sm text-white/55">{show.name}</span>
               <span className="flex items-center gap-x-2 text-sm text-white/55 tabular-nums">
