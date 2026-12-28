@@ -24,6 +24,7 @@ export async function getPlays(roundId: string, viewer: { userId: string | null;
   const rows = await database().select({
     id: quizPlays.id,
     nickname: quizPlays.nickname,
+    userId: quizPlays.userId,
     username: profiles.username,
     avatar: profiles.avatarUrl,
     isYou: sql<boolean>`coalesce(${isYou}, false)`,

@@ -18,7 +18,7 @@ async function Friends({ friends, big }: { friends: FriendWatch[]; big: boolean 
   return (
     <div className={`absolute z-10 flex items-center gap-2 text-white ${big ? "inset-x-4 top-3 text-sm sm:inset-x-6 sm:top-5" : "inset-x-3 top-2 text-xs sm:inset-x-4 sm:top-3"}`}>
       <div aria-hidden="true" className="flex shrink-0 -space-x-1.5">
-        {friends.slice(0, MAX_FRIENDS).map((friend) => <Avatar key={friend.id} src={friend.avatar} alt="" width={24} height={24} sizes="24px" className={big ? "size-6" : "size-5"} />)}
+        {friends.slice(0, MAX_FRIENDS).map((friend) => <Avatar key={friend.id} src={friend.avatar} seed={friend.id} alt="" width={24} height={24} sizes="24px" className={big ? "size-6" : "size-5"} />)}
       </div>
       <span className="subtitle min-w-0 truncate">{alone ? t("{0} watched it", lead.username) : t("{0} friends watched it", friends.length)}</span>
       {big && alone && lead.rating !== null && <StarDisplay rating={lead.rating} starClassName="size-3.5" />}

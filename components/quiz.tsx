@@ -18,6 +18,8 @@ type Props = {
   shared: SharedRound | null;
   /** The visitor's picture. */
   you: string | null;
+  /** The signed-in viewer's id, or null for a guest. */
+  youId: string | null;
   /** Nobody is signed in. */
   guest: boolean;
 };
@@ -33,7 +35,7 @@ function newGame(pool: Question[]): Game {
 }
 
 /** A round of questions about a show: a start screen, the questions one by one, then the score. Whoever already played goes straight to the score. */
-export default function Quiz({ showId, showName, cover, poster, pool, shared, you, guest }: Props) {
+export default function Quiz({ showId, showName, cover, poster, pool, shared, you, youId, guest }: Props) {
   const t = useTranslations();
   const played = shared?.plays.find((play) => play.isYou);
   const [game, setGame] = useState<Game | null>(played ? shared : null);
@@ -83,7 +85,7 @@ export default function Quiz({ showId, showName, cover, poster, pool, shared, yo
   const roundPath = (id: string) => `/shows/${showId.toString()}/quiz/${id}`;
 
   const mine = game.plays.find((play) => play.isYou);
-  const players: Player[] = [{ id: mine?.id ?? 0, name: nickname ?? t("You"), avatar: you, picks, seconds, isYou: true, isGuest: guest }, ...friends];
+  const players: Player[] = [{ id: mine?.id ?? 0, userId: youId, name: nickname ?? t("You"), avatar: you, picks, seconds, isYou: true, isGuest: guest }, ...friends];
   if (index >= round.length) {
     return <QuizResult showName={showName} cover={cover} round={round} players={players} guest={guest} path={save === "saved" && game.id !== null ? roundPath(game.id) : null} saveFailed={save === "failed"} onRetry={() => void saveScore(game)} onReplay={() => start(newGame(pool))} />;
   }

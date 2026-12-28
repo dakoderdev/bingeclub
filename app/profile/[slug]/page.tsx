@@ -97,7 +97,7 @@ export default async function Page({ params }: PageProps) {
 
   const joinedDate = new Date(profile.created_at).toLocaleDateString(t.locale, { month: "long", year: "numeric", timeZone: "UTC" });
   const isOwnProfile = viewerId === slug;
-  const avatar = <Avatar src={profile.profile_picture} priority alt={t("{0} avatar", profile.username)} width={112} height={112} sizes="112px" className="size-24 shrink-0 sm:size-28" />;
+  const avatar = <Avatar src={profile.profile_picture} seed={slug} priority alt={t("{0} avatar", profile.username)} width={112} height={112} sizes="112px" className="size-24 shrink-0 sm:size-28" />;
   const diary = isOwnProfile ? await getUserDiary(viewerId) : [];
 
   // Every section shows, even with nothing in it yet; only another person's empty Top 4 is left out. The main column should

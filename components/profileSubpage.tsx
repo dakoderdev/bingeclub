@@ -35,7 +35,7 @@ export default async function ProfileSubpage({ userId, active, children }: { use
           {t("Back to profile")}
         </Link>
         <div className="mt-3 flex items-center gap-3">
-          <Avatar src={profile.profile_picture} alt="" width={44} height={44} sizes="44px" className="size-11 shrink-0" />
+          <Avatar src={profile.profile_picture} seed={userId} alt="" width={44} height={44} sizes="44px" className="size-11 shrink-0" />
           <h1 className="min-w-0 text-3xl font-semibold tracking-tight text-foreground wrap-anywhere sm:text-4xl">{profile.username}</h1>
         </div>
         <nav aria-label={t("Profile")} className="no-scrollbar mt-6 flex overflow-x-auto max-sm:-mx-4 max-sm:px-4">

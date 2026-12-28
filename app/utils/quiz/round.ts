@@ -60,13 +60,13 @@ export function buildRound(pool: Question[], ids: string[], seed: number): Round
 export type SavedPicks = Partial<Record<string, number>>;
 
 /** Someone's finished round, as the server gives it. */
-export type SavedPlay = { id: number; name: string; avatar: string | null; isGuest: boolean; isYou: boolean; seconds: number; picks: SavedPicks };
+export type SavedPlay = { id: number; userId: string | null; name: string; avatar: string | null; isGuest: boolean; isYou: boolean; seconds: number; picks: SavedPicks };
 
 /** A shared round, and everyone who has played it. Whoever sent the link comes first. */
 export type SharedRound = { id: string; seed: number; questionIds: string[]; plays: SavedPlay[] };
 
 /** Someone in the round, with what they've answered so far. */
-export type Player = { id: number; name: string; avatar: string | null; picks: string[]; isYou: boolean; /** Time spent answering. Only breaks ties. */ seconds: number; /** Plays without an account, under a nickname. */ isGuest: boolean };
+export type Player = { id: number; userId: string | null; name: string; avatar: string | null; picks: string[]; isYou: boolean; /** Time spent answering. Only breaks ties. */ seconds: number; /** Plays without an account, under a nickname. */ isGuest: boolean };
 
 export function toPlayer(round: RoundQuestion[], play: SavedPlay): Player {
   return { ...play, picks: round.map((q) => {

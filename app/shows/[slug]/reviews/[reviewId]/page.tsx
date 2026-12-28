@@ -85,7 +85,7 @@ export default async function ReviewPage({ params }: PageProps) {
       <article className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-white/55">
           <div className="flex min-w-0 items-center gap-2">
-            <Avatar src={user.profile_picture} alt="" width={32} height={32} sizes="32px" className="size-8 shrink-0" />
+            <Avatar src={user.profile_picture} seed={review.user_id} alt="" width={32} height={32} sizes="32px" className="size-8 shrink-0" />
             <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="min-w-0 truncate text-accent underline-offset-4 hover:underline">{user.username}</Link>
           </div>
           <time dateTime={review.created_at}>{new Date(review.created_at).toLocaleDateString(t.locale, { month: "short", day: "numeric", year: "numeric" })}</time>

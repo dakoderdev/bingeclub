@@ -17,7 +17,7 @@ export default async function QuizPage({ showId, shared }: { showId: number; sha
   const header = viewer && (await getProfileHeader(viewer.id));
   return (
     <main>
-      <Quiz key={shared?.id} showId={showId} showName={show.name} cover={quiz.cover} poster={quiz.poster} pool={inLanguage(quiz.questions, t.locale)} shared={shared} you={header?.profile?.profile_picture ?? null} guest={!viewer} />
+      <Quiz key={shared?.id} showId={showId} showName={show.name} cover={quiz.cover} poster={quiz.poster} pool={inLanguage(quiz.questions, t.locale)} shared={shared} you={header?.profile?.profile_picture ?? null} youId={viewer?.id ?? null} guest={!viewer} />
     </main>
   );
 }

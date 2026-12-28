@@ -38,7 +38,7 @@ function NotificationList({ items, close }: { items: NotificationInbox["items"];
         return (
           <li key={item.id}>
             <Link href={href} onClick={close} className={`${ITEM} ${item.unread ? "bg-white/5" : ""}`}>
-              <Avatar src={item.avatarUrl} alt="" width={32} height={32} sizes="32px" className="size-8 shrink-0" />
+              <Avatar src={item.avatarUrl} seed={item.actorId ?? item.name} alt="" width={32} height={32} sizes="32px" className="size-8 shrink-0" />
               <span className="min-w-0 flex-1 wrap-break-word">
                 {text}
                 {item.createdAt && <time dateTime={item.createdAt} className="block text-xs text-white/50">{formatDate.format(new Date(item.createdAt))}</time>}
@@ -102,7 +102,7 @@ export default function AccountMenu({ account }: { account: Account }) {
     <>
       <button type="button" aria-label={t(inbox?.hasUnread ? "Account menu, unread notifications" : "Account menu")} popoverTarget="account-menu"
         onClick={() => { if (!menu.current?.matches(":popover-open")) setShowInbox(false); }} className="relative size-10 cursor-pointer">
-        <Avatar src={inbox?.avatarUrl ?? account.image} alt="" width={32} height={32} sizes="32px" className="w-full h-full" />
+        <Avatar src={inbox ? inbox.avatarUrl : account.image} seed={account.userId} alt="" width={32} height={32} sizes="32px" className="w-full h-full" />
         {inbox?.hasUnread && <span aria-hidden="true" className="absolute right-0 top-0 size-3 rounded-full border-2 border-background bg-red-500" />}
       </button>
       <div ref={menu} id="account-menu" popover="auto" onToggle={(event) => {

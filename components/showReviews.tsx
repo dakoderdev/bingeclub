@@ -27,7 +27,7 @@ export async function ReviewCard({ review, slug, likes, still, covered }: Review
       <Link href={`/shows/${slug}/reviews/${review.id.toString()}`} aria-label={t("Read {0}'s review", review.users.username)} className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" />
       <div className="flex items-center justify-between gap-4 px-4 pt-4 text-sm text-white/75 sm:px-5">
         <div className="flex min-w-0 items-center gap-2">
-          <Avatar src={review.users.profile_picture} alt="" width={24} height={24} sizes="24px" className="size-6 shrink-0" />
+          <Avatar src={review.users.profile_picture} seed={review.user_id} alt="" width={24} height={24} sizes="24px" className="size-6 shrink-0" />
           <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 min-w-0 truncate text-white underline-offset-4 hover:underline">{review.users.username}</Link>
         </div>
         <span className="shrink-0">{review.season === null ? t("Whole show") : t("Season {0}", review.season)}</span>
@@ -52,7 +52,7 @@ export async function ReviewRow({ review, slug, likes, covered }: ReviewProps) {
   const like = likes.get(review.id);
   return (
     <li className="flex min-w-0 gap-3 text-sm">
-      <Avatar src={review.users.profile_picture} alt="" width={24} height={24} sizes="24px" className="size-6 shrink-0" />
+      <Avatar src={review.users.profile_picture} seed={review.user_id} alt="" width={24} height={24} sizes="24px" className="size-6 shrink-0" />
       <div className="min-w-0 flex-1 space-y-1">
         <div className="flex items-center gap-2 text-white/55">
           <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="min-w-0 truncate text-accent underline-offset-4 hover:underline">{review.users.username}</Link>
