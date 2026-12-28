@@ -59,9 +59,9 @@ async function FindPeople({ people }: { people: Suggested[] }) {
     <div>
       <p className="max-w-prose text-white/60">{t("Follow a few people and this is where you’ll see what they’re watching, how far they’ve got and what they thought.")}</p>
       {people.length > 0 && (
-        <ul className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <ul className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {people.map((person) => (
-            <li key={person.user_id} className="flex items-center gap-3 rounded-2xl bg-neutral-900/60 p-3 ring-1 ring-inset ring-white/10">
+            <li key={person.user_id} className="flex min-w-0 items-center gap-3 rounded-2xl bg-neutral-900/60 p-3 ring-1 ring-inset ring-white/10">
               <Avatar src={person.users.profile_picture} seed={person.user_id} alt="" width={44} height={44} sizes="44px" className="size-11 shrink-0" />
               <div className="min-w-0 flex-1">
                 <Link href={`/profile/${encodeURIComponent(person.user_id)}`} className="block truncate font-medium text-white/90 hover:text-white">{person.users.username}</Link>
@@ -98,7 +98,7 @@ export default async function SignedInHome({ username, continueWatching, fallbac
         <h2 id="friends-title" className="pb-3 text-2xl font-semibold tracking-tight text-foreground/90 sm:text-3xl">{following === 0 ? t("Find people to follow") : t("From people you follow")}</h2>
         {following === 0 ? <FindPeople people={suggested} />
           : friends.length === 0 ? <p className="text-white/55">{t("Nobody you follow has logged anything yet. Their episodes, ratings and reviews will land here.")}</p>
-          : <ul className="grid gap-x-8 gap-y-6 border-white/25  sm:grid-cols-2 lg:grid-cols-3">{friends.map((item) => <FriendEntry key={item.key} item={item} />)}</ul>}
+          : <ul className="grid grid-cols-1 gap-x-8 gap-y-6 border-white/25 sm:grid-cols-2 lg:grid-cols-3">{friends.map((item) => <FriendEntry key={item.key} item={item} />)}</ul>}
       </section>
 
       {friendReviews.length > 0 && <QuotedReviews title={t("Reviews")} reviews={friendReviews} />}
