@@ -31,17 +31,49 @@ const mostLogged = (limit: number, since: Date | null) =>
     .orderBy(desc(countDistinct(diaryEntries.userId)), shows.tmdbId)
     .limit(limit);
 
-const mostLoggedEver = unstable_cache((limit: number) => mostLogged(limit, null), ["most-logged-ever"], { revalidate: COMMUNITY_SECONDS });
+const HALF_LIFE_DAYS = 14;
+/** While few people use the site, the last week's logs count extra. */
+const NEW_LOG = { days: 7, weight: 2 };
 
-/** Shows logged by the most people since a date, topped up from TMDB when there are too few. The all-time list is saved for a few minutes. */
-export const getPopularShows = cache(async (limit: number, since: Date | null = null, fill: "trending" | "all-time" = "trending") => {
-  const logged = await (since ? mostLogged(limit, since) : mostLoggedEver(limit));
+/**
+ * Shows people logged lately. Each person counts once per show, from the last time they logged it,
+ * and that counts for half as much every two weeks, so what nobody logs any more sinks.
+ * The newest logs get a boost on top.
+ */
+function recentlyPopular(limit: number) {
+  const latest = database()
+    .select({ showId: diaryEntries.showId, loggedAt: sql`max(${diaryEntries.createdAt})`.as("logged_at") })
+    .from(diaryEntries)
+    .groupBy(diaryEntries.showId, diaryEntries.userId)
+    .as("latest");
+  const age = sql`extract(epoch from now() - ${latest.loggedAt}) / ${24 * 60 * 60}`;
+  const boost = sql`case when ${age} < ${NEW_LOG.days} then ${sql.raw(NEW_LOG.weight.toString())} else 1 end`;
+  const score = sql`sum(${boost} * power(0.5, ${age} / ${HALF_LIFE_DAYS}))`;
+  return database()
+    .select({ id: shows.tmdbId, name: shows.name, posterPath: shows.posterPath, firstAirDate: shows.firstAirDate })
+    .from(latest)
+    .innerJoin(shows, eq(shows.tmdbId, latest.showId))
+    .groupBy(shows.tmdbId)
+    .orderBy(desc(score), shows.tmdbId)
+    .limit(limit);
+}
+
+// These two are saved for a few minutes.
+const savedRecentlyPopular = unstable_cache(recentlyPopular, ["recently-popular"], { revalidate: COMMUNITY_SECONDS });
+const savedMostLoggedEver = unstable_cache((limit: number) => mostLogged(limit, null), ["most-logged-ever"], { revalidate: COMMUNITY_SECONDS });
+
+/**
+ * Popular shows, topped up from TMDB when there are too few: lately, of all time,
+ * or by how many people logged them since a date.
+ */
+export const getPopularShows = cache(async (limit: number, period: "recent" | "all-time" | Date = "recent") => {
+  const logged = await (period === "recent" ? savedRecentlyPopular(limit) : period === "all-time" ? savedMostLoggedEver(limit) : mostLogged(limit, period));
 
   const result: ShowCard[] = logged.map((s) => ({ show_id: s.id, name: s.name, img_vertical: imageUrl(s.posterPath), release_year: year(s.firstAirDate) }));
   if (result.length >= limit) return result;
 
   const seen = new Set(result.map((s) => s.show_id));
-  const suggestions = fill === "trending" ? await trendingShows() : (await discoverShows({})).results;
+  const suggestions = period === "all-time" ? (await discoverShows({})).results : await trendingShows();
   const rest = suggestions.filter((s) => !seen.has(s.id)).map(fromTmdb);
   return [...result, ...rest].slice(0, limit);
 });
@@ -106,7 +138,7 @@ export async function getBrowseShows({ q = null, decade = null, minStars = null,
   const unfiltered = decade === null && minStars === null && genreId === null && !isNew;
   if (popular && unfiltered) {
     const since = popularDays === null ? null : new Date(Date.now() - popularDays * 24 * 60 * 60 * 1000);
-    return { shows: await getPopularShows(40, since, since ? "trending" : "all-time"), totalPages: 1 };
+    return { shows: await getPopularShows(40, since ?? "all-time"), totalPages: 1 };
   }
   const decadeStart = decade === null ? undefined : `${decade.toString()}-01-01`;
   const decadeEnd = decade === null ? undefined : `${(decade + 9).toString()}-12-31`;
