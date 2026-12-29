@@ -62,7 +62,7 @@ export default function HeroSection({ randomShows, still }: HeroSectionProps) {
       <div className="relative h-82 mask-[radial-gradient(34rem_60%_at_50%_calc(40%+5px),black_70%,rgb(0_0_0/0.5)_85%,transparent)] md:h-94">
         {randomShows.slice(0, CARDS.length).map((show, i) => (
           <PosterCard key={show.show_id} actions={false} show={show} className={CARDS[i]}>
-            <Poster preload src={show.img_vertical} name={show.name} width={256} height={384} sizes="256px" className="w-full h-full object-cover" />
+            <Poster loading="eager" fetchPriority="low" src={show.img_vertical} name={show.name} width={256} height={384} sizes="256px" className="w-full h-full object-cover" />
           </PosterCard>
         ))}
       </div>

@@ -136,11 +136,11 @@ export default async function Page() {
   const still = middleShow ? await getShowStill(middleShow.show_id) : null;
 
   return (
-    <>
+    <main>
       <HeroSection randomShows={randomShows} still={still} />
       <div className="flex flex-col gap-6 pt-6 pb-16 sm:gap-8">
         <StreamedCommunityRows community={community} showReviews />
       </div>
-    </>
+    </main>
   );
 }

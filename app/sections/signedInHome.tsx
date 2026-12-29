@@ -91,7 +91,7 @@ export default async function SignedInHome({ username, continueWatching, fallbac
   const greeting = <>{username ? t("Welcome back, {0}", username) : t("Welcome back")} <Image src="/emoticons/wink.png" alt=";D" width={28} height={28} className="inline-block size-6 align-[-0.3em] sm:size-7 sm:align-[-0.15em]" /></>;
 
   return (
-    <div className="flex w-full flex-col gap-6 pb-16 sm:gap-8">
+    <main className="flex w-full flex-col gap-6 pb-16 sm:gap-8">
       <HomeStage items={continueWatching} fallback={fallbackStill} greeting={greeting} />
 
       <section aria-labelledby="friends-title" className={`py-5 ${ROW_GUTTER}`}>
@@ -103,6 +103,6 @@ export default async function SignedInHome({ username, continueWatching, fallbac
 
       {friendReviews.length > 0 && <QuotedReviews title={t("Reviews")} reviews={friendReviews} />}
       {children}
-    </div>
+    </main>
   );
 }

@@ -23,7 +23,7 @@ export default async function QuotedReviews({ title, reviews }: { title: string;
                 <SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="line-clamp-4 text-xl leading-7 font-medium text-balance text-white wrap-anywhere lg:line-clamp-3 xl:text-2xl xl:leading-8" />
               </blockquote>
               <figcaption className="text-sm text-white/70">
-                <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 text-white/90 underline-offset-4 hover:underline">{review.users.username}</Link>
+                <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 -my-1 inline-block py-1 text-white/90 underline-offset-4 hover:underline">{review.users.username}</Link>
                 <span className="block">{review.shows.name}</span>
               </figcaption>
             </figure>
