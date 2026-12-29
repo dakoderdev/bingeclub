@@ -2,7 +2,8 @@ import "server-only";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, episodes, library, seasons } from "../db/schema";
-import { airedEpisodeCount, fetchShow } from "../tmdb/client";
+import { airedEpisodeCount } from "../tmdb/aired";
+import { fetchShow } from "../tmdb/client";
 import { getCurrentUser } from "./db";
 
 export type PosterActivity = { liked: boolean; started: boolean; ticked: number; aired: number };

@@ -16,8 +16,8 @@ type SeasonsProps = {
   progress: { watched: number | null; total: number };
 };
 
-/** Episodes shown before the grid is expanded: two rows of three. */
-const PREVIEW = 6;
+/** Episodes shown before the grid is expanded: two rows of four on wide screens. Narrower ones show six of them. */
+const PREVIEW = 8;
 
 /** Past this many seasons, each shrinks to its number. */
 const MANY = 8;
@@ -46,11 +46,10 @@ export default function Seasons({ showId, seasons, view: savedView, progress }: 
   const canRateSeason = view?.episodes.some((e) => e.watched) ?? false;
   const episodes = view?.episodes ?? [];
   const nextIndex = canRateSeason ? episodes.findIndex((e) => e.aired && !e.watched) : -1;
-  const collapsible = episodes.length > PREVIEW;
+  const collapsible = episodes.length > 6;
   const expanded = !collapsible || expandedSeason === view?.number;
-  // Collapsed, the grid starts at the row holding the next episode.
-  const from = expanded ? 0 : Math.min(Math.max(Math.floor(nextIndex / 3) * 3, 0), episodes.length - PREVIEW);
-  const shown = expanded ? episodes : episodes.slice(from, from + PREVIEW);
+  // Always from the first episode, so watched ones never seem to have gone missing.
+  const shown = expanded ? episodes : episodes.slice(0, PREVIEW);
   // The run in order, specials after it.
   const run = [...seasons].sort((a, b) => Number(a.number === 0) - Number(b.number === 0));
 
@@ -77,7 +76,7 @@ export default function Seasons({ showId, seasons, view: savedView, progress }: 
           const name = s.number === 0 ? t("Specials") : t("Season {0}", s.number.toString());
           const count = ticked > 0 ? `${ticked.toString()}/${s.aired.toString()}` : s.aired.toString();
           return (
-            <Link
+            <Link prefetch={false}
               key={s.number}
               href={`?season=${s.number.toString()}`}
               scroll={false}
@@ -118,7 +117,7 @@ export default function Seasons({ showId, seasons, view: savedView, progress }: 
           </div>
           <ActionError reason={error} signedOutText={t("to track episodes.")} />
 
-          <ol id="episode-list" className="grid grid-cols-2 gap-x-2 gap-y-4 sm:gap-x-3 md:grid-cols-3 2xl:grid-cols-4">
+          <ol id="episode-list" className={`grid grid-cols-2 gap-x-2 gap-y-4 sm:gap-x-3 md:grid-cols-3 2xl:grid-cols-4 ${expanded ? "" : "max-2xl:[&>li:nth-child(n+7)]:hidden"}`}>
             {shown.map((e) => (
               <EpisodeCard
                 key={e.id}
@@ -134,7 +133,7 @@ export default function Seasons({ showId, seasons, view: savedView, progress }: 
             {episodes.length === 0 && <li className="col-span-full py-6 text-sm text-white/45">{t("No episodes listed yet.")}</li>}
           </ol>
           {collapsible && (
-            <button type="button" aria-expanded={expanded} aria-controls="episode-list" onClick={() => setExpandedSeason(expanded ? null : view.number)} className="self-center rounded-full border border-white/15 px-4 py-1.5 text-sm text-white/70 transition-colors hover:border-white/30 hover:text-white">
+            <button type="button" aria-expanded={expanded} aria-controls="episode-list" onClick={() => setExpandedSeason(expanded ? null : view.number)} className={`self-center rounded-full border border-white/15 px-4 py-1.5 text-sm text-white/70 transition-colors hover:border-white/30 hover:text-white ${episodes.length > PREVIEW ? "" : "2xl:hidden"}`}>
               {expanded ? t("Show fewer") : t("Show all {0} episodes", view.episodes.length.toString())}
             </button>
           )}

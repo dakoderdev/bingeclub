@@ -32,6 +32,7 @@ export default function HeroSection({ randomShows, still }: HeroSectionProps) {
   const getStartedLink = useAccount() ? "/shows" : "/auth/signup";
 
   useEffect(() => {
+    // eslint-disable-next-line no-restricted-syntax -- only changes the words on screen, no requests
     const id = setInterval(() => { setPhrase((current) => (current + 1) % HERO_PHRASES.length); }, PHRASE_MS);
     return () => { clearInterval(id); };
   }, []);

@@ -3,16 +3,15 @@ import { cache } from "react";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries } from "../db/schema";
-import { TmdbError, fetchSeason, originalImageUrl } from "../tmdb/client";
+import { hasAired } from "../tmdb/aired";
+import { TmdbError, fetchSeason, fetchShow, originalImageUrl } from "../tmdb/client";
 import { getCurrentUser } from "./db";
-
-const today = () => new Date().toISOString().slice(0, 10);
 
 /** A season's episodes from TMDB, with the signed-in user's watches and ratings. Null when TMDB has no such season. */
 export const getSeasonView = cache(async (showId: number, seasonNumber: number) => {
-  let season;
+  let show, season;
   try {
-    season = await fetchSeason(showId, seasonNumber);
+    [show, season] = await Promise.all([fetchShow(showId), fetchSeason(showId, seasonNumber)]);
   } catch (error) {
     if (error instanceof TmdbError && error.status === 404) return null;
     throw error;
@@ -33,7 +32,6 @@ export const getSeasonView = cache(async (showId: number, seasonNumber: number) 
   for (const r of rows) if (r.episodeId !== null && r.rating !== null && !ratings.has(r.episodeId)) ratings.set(r.episodeId, r.rating);
   const seasonRating = rows.find((r) => r.seasonId === season.id && r.episodeId === null && r.rating !== null)?.rating ?? null;
 
-  const now = today();
   return {
     id: season.id,
     number: season.season_number,
@@ -45,7 +43,7 @@ export const getSeasonView = cache(async (showId: number, seasonNumber: number) 
       name: e.name,
       still: e.still_path ? originalImageUrl(e.still_path) : null,
       airDate: e.air_date,
-      aired: e.air_date !== null && e.air_date <= now,
+      aired: hasAired(show, season.season_number, { number: e.episode_number, airDate: e.air_date }),
       watched: watched.has(e.id),
       rating: ratings.get(e.id) ?? null,
     })),

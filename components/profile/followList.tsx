@@ -19,7 +19,7 @@ export default async function FollowList({ userId, list }: { userId: string; lis
         <ul className="grid gap-x-8 gap-y-4 md:grid-cols-2 lg:grid-cols-3">
           {people.map((person) => (
             <li key={person.userId} className="flex min-w-0 items-center gap-3">
-              <Link href={`/profile/${encodeURIComponent(person.userId)}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <Link prefetch={false} href={`/profile/${encodeURIComponent(person.userId)}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 <Avatar src={person.avatarUrl} seed={person.userId} alt="" width={44} height={44} sizes="44px" className="size-11 shrink-0" />
                 <span className="truncate font-medium text-white/85 transition-colors group-hover:text-white">{person.username}</span>
               </Link>

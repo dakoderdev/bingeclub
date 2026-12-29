@@ -33,14 +33,14 @@ export default async function Reviews({ showId, season }: { showId: number; seas
             return (
               <li key={review.id} className="group relative isolate grid min-h-60 place-items-center overflow-hidden rounded-xl bg-neutral-900 px-6 py-8 after:pointer-events-none after:absolute after:inset-0 after:rounded-xl after:ring-2 after:ring-inset after:ring-white/10 after:transition-shadow hover:after:ring-white/20">
                 {still && <div className="film-still absolute inset-0 -z-10"><Image src={still} alt="" fill sizes="(min-width: 1024px) 33vw, 100vw" className="object-cover brightness-[0.35] saturate-[0.85]" /></div>}
-                <Link href={`/shows/${showId}/reviews/${review.id}`} aria-label={t("Read {0}'s review", review.users.username)} className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" />
+                <Link prefetch={false} href={`/shows/${showId}/reviews/${review.id}`} aria-label={t("Read {0}'s review", review.users.username)} className="absolute inset-0 rounded-xl focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" />
                 <figure className="flex min-w-0 max-w-full flex-col items-center gap-3 text-center">
                   {review.rating > 0 && <StarDisplay rating={review.rating} starClassName="size-4" />}
                   <blockquote className="quote max-w-full">
                     <SpoilerText text={review.comment} containsSpoilers={review.contains_spoilers} className="line-clamp-4 text-xl leading-7 font-medium text-balance text-white wrap-anywhere" />
                   </blockquote>
                   <figcaption className="flex items-center gap-3 text-sm">
-                    <Link href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 text-white/90 underline-offset-4 hover:underline">{review.users.username}</Link>
+                    <Link prefetch={false} href={`/profile/${encodeURIComponent(review.user_id)}`} className="relative z-10 text-white/90 underline-offset-4 hover:underline">{review.users.username}</Link>
                     <span className="relative z-10"><ReviewLike reviewId={review.id} initialLiked={likes.get(review.id)?.liked ?? false} initialCount={likes.get(review.id)?.count ?? 0} className="" /></span>
                   </figcaption>
                 </figure>

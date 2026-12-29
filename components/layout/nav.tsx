@@ -98,11 +98,11 @@ export default function Nav() {
           <ul className="col-span-2 grid grid-cols-2 sm:flex sm:items-stretch sm:gap-1 sm:bg-neutral-700/40 sm:backdrop-blur-sm sm:p-1 sm:rounded-full sm:shadow-xs sm:shadow-gray-950/10">
             {links.map(({ href, label, Icon, current, active }) => (
               <li key={href} className={`rounded-full transition-colors sm:w-fit sm:hover:bg-foreground sm:hover:text-black ${current ? "sm:bg-foreground sm:text-black" : "sm:text-white"}`}>
-                <Link href={href} className={`${TAB} ${tabColor(active)}`}>
+                <Link prefetch="auto" href={href} className={`${TAB} ${tabColor(active)}`}>
                   <Icon size={25} aria-hidden />
                   {label}
                 </Link>
-                <Link href={href} className="hidden items-center w-full h-full py-1 px-4 text-[0.938rem] sm:flex">{label}</Link>
+                <Link prefetch="auto" href={href} className="hidden items-center w-full h-full py-1 px-4 text-[0.938rem] sm:flex">{label}</Link>
               </li>
             ))}
           </ul>

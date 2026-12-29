@@ -43,7 +43,7 @@ export default function PosterCard({ show, children, className, actions = true, 
   return (
     <div className={`group/poster ${className}`}>
       {children}
-      <Link aria-label={show.name} href={href} className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" />
+      <Link prefetch={false} aria-label={show.name} href={href} className="absolute inset-0 rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" />
       {actions && <div className="absolute inset-x-0 bottom-2 z-20 mx-auto hidden w-fit flex-col items-center gap-1 rounded-2xl bg-neutral-950/95 p-1 text-white shadow-lg opacity-0 pointer-events-none group-hover/poster:opacity-100 group-hover/poster:pointer-events-auto group-focus-within/poster:opacity-100 group-focus-within/poster:pointer-events-auto has-[:popover-open]:opacity-100 has-[:popover-open]:pointer-events-auto [@media(hover:hover)]:flex">
         {error && <ActionError reason={error} signedOutText={t("to save shows.")} />}
         <span role="status" className="text-xs empty:hidden">{feedback}</span>

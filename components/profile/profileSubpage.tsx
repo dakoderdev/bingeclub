@@ -41,7 +41,7 @@ export default async function ProfileSubpage({ userId, active, children }: { use
         <nav aria-label={t("Profile")} className="no-scrollbar mt-6 flex overflow-x-auto max-sm:-mx-4 max-sm:px-4">
           <div className="flex shrink-0 gap-1 rounded-2xl bg-neutral-900 p-1">
             {tabs.map(({ key, label, count }) => (
-              <Link key={key} href={`/profile/${userId}/${key}`} replace aria-current={key === active ? "page" : undefined} className={`flex h-8 items-center gap-1 rounded-xl px-2 text-sm sm:gap-1.5 sm:px-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${key === active ? "bg-foreground font-medium text-black" : "text-white/90 hover:bg-white/10 hover:text-white"}`}>
+              <Link prefetch={false} key={key} href={`/profile/${userId}/${key}`} replace aria-current={key === active ? "page" : undefined} className={`flex h-8 items-center gap-1 rounded-xl px-2 text-sm sm:gap-1.5 sm:px-3 transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${key === active ? "bg-foreground font-medium text-black" : "text-white/90 hover:bg-white/10 hover:text-white"}`}>
                 {label}
                 {count !== undefined && <span className={`tabular-nums ${key === active ? "text-black/60" : "text-white/55"}`}>{count}</span>}
               </Link>

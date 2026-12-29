@@ -26,7 +26,7 @@ function GenreChips({ genres }: { genres: { name: string; slug: string | null }[
     <div className="flex flex-wrap gap-2">
       {genres.map(({ name, slug }) =>
         slug ? (
-          <Link key={name} href={`/shows/all?genre=${slug}`} className={`${CHIP} hover:border-white/30 hover:text-white transition-colors`}>
+          <Link prefetch={false} key={name} href={`/shows/all?genre=${slug}`} className={`${CHIP} hover:border-white/30 hover:text-white transition-colors`}>
             {name}
           </Link>
         ) : (

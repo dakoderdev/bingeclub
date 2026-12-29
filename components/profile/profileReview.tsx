@@ -11,7 +11,7 @@ export default async function ProfileReview({ review }: { review: Review }) {
   const show = review.shows;
   return (
     <li className="group relative flex min-w-0 gap-4">
-      <Link href={`/shows/${show.show_id.toString()}/reviews/${review.id.toString()}`} aria-label={t("Read review of {0}", show.name)} className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" />
+      <Link prefetch={false} href={`/shows/${show.show_id.toString()}/reviews/${review.id.toString()}`} aria-label={t("Read review of {0}", show.name)} className="absolute inset-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent" />
       <div className="relative aspect-2/3 w-16 shrink-0 self-start overflow-hidden rounded-lg after:pointer-events-none after:absolute after:inset-0 after:rounded-lg after:ring-2 after:ring-inset after:ring-white/10 after:transition-shadow group-hover:after:ring-white/20">
         <Poster src={show.img_vertical} name={show.name} fill sizes="64px" className="object-cover" />
       </div>

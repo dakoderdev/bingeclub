@@ -5,7 +5,8 @@ import { headers } from "next/headers";
 import { and, count, countDistinct, desc, eq, gte, isNotNull, isNull, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, episodes, library, seasons, shows } from "../db/schema";
-import { REGION, TmdbError, MAX_PAGE, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary, airedEpisodeCount, airedSeasonNumbers } from "../tmdb/client";
+import { REGION, TmdbError, MAX_PAGE, discoverShows, fetchShow, imageUrl, searchShows, trendingShows, type TmdbShowSummary } from "../tmdb/client";
+import { airedEpisodeCount, airedInSeason, airedSeasonNumbers } from "../tmdb/aired";
 import { getCurrentUser } from "./db";
 import { MAX_ID } from "../show";
 import { BROWSABLE_GENRES } from "../genres";
@@ -120,13 +121,6 @@ export async function getBrowseShows({ q = null, decade = null, minStars = null,
   return paged((n) => discoverShows({ ...discover, page: n }));
 }
 
-/** Episodes of one season aired so far, judged by the show's last aired episode. */
-function airedInSeason(show: Awaited<ReturnType<typeof fetchShow>>, number: number, episodeCount: number) {
-  const last = show.last_episode_to_air;
-  if (!last || number < last.season_number) return last ? episodeCount : 0;
-  return number === last.season_number ? last.episode_number : 0;
-}
-
 /** Full show details from TMDB, or null when TMDB doesn't know the id. */
 export const getShowById = cache(async (id: number) => {
   if (!Number.isInteger(id) || id <= 0 || id > MAX_ID) return null;
@@ -149,14 +143,14 @@ export const getShowById = cache(async (id: number) => {
     release_year: year(show.first_air_date),
     description: show.overview || null,
     seasons: listed.filter((s) => s.season_number > 0).length,
-    airedSeasons: airedSeasonNumbers(show.seasons).length,
+    airedSeasons: airedSeasonNumbers(show).length,
     ongoing: show.in_production,
     // A genre without a browse page has no slug.
     genres: show.genres.map((g) => ({ name: g.name, slug: BROWSABLE_GENRES.find((b) => b.id === g.id)?.slug ?? null })),
     age_rating: show.content_ratings.results.find((r) => r.iso_3166_1 === REGION)?.rating ?? null,
     cast: show.credits.cast.slice(0, 20).map((c) => c.name),
     crew: [...new Set(directors.map((c) => c.name))].slice(0, 20),
-    seasonList: [...listed.filter((s) => s.season_number > 0), ...listed.filter((s) => s.season_number === 0)].map((s) => ({ number: s.season_number, name: s.name, episodeCount: s.episode_count, aired: airedInSeason(show, s.season_number, s.episode_count) })),
+    seasonList: [...listed.filter((s) => s.season_number > 0), ...listed.filter((s) => s.season_number === 0)].map((s) => ({ number: s.season_number, name: s.name, episodeCount: s.episode_count, aired: airedInSeason(show, s.season_number) })),
     airedEpisodes: airedEpisodeCount(show),
     providers: (show["watch/providers"].results[country]?.flatrate ?? []).map((p) => ({ name: p.provider_name, logo: imageUrl(p.logo_path, 92) })),
   };

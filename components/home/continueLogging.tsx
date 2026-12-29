@@ -48,7 +48,7 @@ export default function ContinueLogging({ items, dropped, onDrop, onPoint }: { i
               </PosterCard>
               {/* Goes to the season the next episode is in, where it can be ticked. */}
               <div className="relative mt-2">
-                <Link href={`/shows/${show.show_id.toString()}${next ? `?season=${next.season.toString()}` : ""}`} className="block rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <Link prefetch={false} href={`/shows/${show.show_id.toString()}${next ? `?season=${next.season.toString()}` : ""}`} className="block rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   <span className="block truncate pr-7 font-medium [@media(hover:hover)]:pr-0 text-white/85">{show.name}</span>
                   <span className="flex justify-between gap-2 text-white/55 tabular-nums">
                     <span>{next ? episodeCode(next) : t("Caught up")}</span>

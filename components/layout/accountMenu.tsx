@@ -37,7 +37,7 @@ function NotificationList({ items, close }: { items: NotificationInbox["items"];
         const { text, href } = describe(item, t);
         return (
           <li key={item.id}>
-            <Link href={href} onClick={close} className={`${ITEM} ${item.unread ? "bg-white/5" : ""}`}>
+            <Link prefetch={false} href={href} onClick={close} className={`${ITEM} ${item.unread ? "bg-white/5" : ""}`}>
               <Avatar src={item.avatarUrl} seed={item.actorId ?? item.name} alt="" width={32} height={32} sizes="32px" className="size-8 shrink-0" />
               <span className="min-w-0 flex-1 wrap-break-word">
                 {text}

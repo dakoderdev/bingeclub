@@ -35,7 +35,7 @@ export async function DiaryPreview({ days }: { days: Awaited<ReturnType<typeof g
         <li key={`${date}:${row.show.show_id.toString()}`} className="flex items-baseline gap-3">
           <time dateTime={date} className={`w-14 shrink-0 tabular-nums text-white/55 ${first ? "" : "sr-only"}`}>{new Date(date).toLocaleDateString(t.locale, { month: "short", day: "numeric", timeZone: "UTC" })}</time>
           {!first && <span aria-hidden="true" className="w-14 shrink-0" />}
-          <Link href={`/shows/${row.show.show_id.toString()}`} className="min-w-0 flex-1 truncate text-white/85 underline-offset-4 hover:text-white hover:underline">{row.show.name}</Link>
+          <Link prefetch={false} href={`/shows/${row.show.show_id.toString()}`} className="min-w-0 flex-1 truncate text-white/85 underline-offset-4 hover:text-white hover:underline">{row.show.name}</Link>
           <span className="shrink-0 tabular-nums text-white/55">{diaryScope(row, t)}</span>
         </li>
       ))}

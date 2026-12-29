@@ -22,6 +22,7 @@ run() {
 run "typegen" npx next typegen
 run "typecheck" npm run typecheck
 run "lint" npm run lint
+run "test" npm run test
 
 echo
 printf '%s\n' "${results[@]}"

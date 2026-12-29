@@ -21,6 +21,14 @@ const offTheme = [
   { selector: `TemplateElement[value.raw=/${pattern}/]`, message },
 ]);
 
+// Every request counts against Vercel's monthly quota.
+const quota = [
+  { selector: ":matches(CallExpression[callee.name='setInterval'], CallExpression[callee.property.name='setInterval'])", message: "No polling: load on page load, on returning to the tab, or when something is opened. If it makes no requests, disable this line and say why." },
+  { selector: "CallExpression[callee.property.name=/^(map|flatMap)$/] JSXOpeningElement[name.name='Link']:not(:has(> JSXAttribute[name.name='prefetch']))", message: "Links in a list need prefetch={false}, or each one makes a request when it scrolls into view. Short menus can use prefetch=\"auto\"." },
+];
+
+const airedRule = { selector: "MemberExpression[property.name='last_episode_to_air']", message: "Use app/utils/tmdb/aired.ts, so the whole site agrees on what has aired." };
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -43,7 +51,7 @@ const eslintConfig = defineConfig([
       "@typescript-eslint/no-floating-promises": "error",
       "@typescript-eslint/no-misused-promises": "error",
       "no-alert": "error",
-      "no-restricted-syntax": ["error", ...offTheme],
+      "no-restricted-syntax": ["error", ...offTheme, ...quota, airedRule],
       // Structure and accessibility.
       "no-restricted-imports": ["error", { patterns: [noDeepRelative, noBackendOutsideDataLayer] }],
       "max-lines": ["error", { max: 200, skipBlankLines: true, skipComments: true }],
@@ -51,9 +59,13 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    // Route handlers and the proxy may use the server modules directly.
-    files: ["app/utils/**", "app/api/**", "proxy.ts"],
+    // Route handlers, the proxy and tests may use the server modules directly.
+    files: ["app/utils/**", "app/api/**", "proxy.ts", "tests/**"],
     rules: { "no-restricted-imports": ["error", { patterns: [noDeepRelative] }] },
+  },
+  {
+    files: ["app/utils/tmdb/aired.ts"],
+    rules: { "no-restricted-syntax": ["error", ...offTheme, ...quota] },
   },
   // Override default ignores of eslint-config-next.
   globalIgnores([

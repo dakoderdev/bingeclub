@@ -19,16 +19,16 @@ async function Row({ row }: { row: DiaryRow }) {
   const href = `/shows/${row.show.show_id.toString()}`;
   return (
     <li className="flex min-w-0 items-center gap-4">
-      <Link href={href} tabIndex={-1} aria-hidden="true" className="relative block aspect-2/3 w-12 shrink-0 overflow-hidden rounded-md after:absolute after:inset-0 after:rounded-md after:ring-2 after:ring-inset after:ring-white/10 after:transition-shadow hover:after:ring-white/20">
+      <Link prefetch={false} href={href} tabIndex={-1} aria-hidden="true" className="relative block aspect-2/3 w-12 shrink-0 overflow-hidden rounded-md after:absolute after:inset-0 after:rounded-md after:ring-2 after:ring-inset after:ring-white/10 after:transition-shadow hover:after:ring-white/20">
         <Poster src={row.show.img_vertical} name={row.show.name} fill sizes="48px" className="object-cover" />
       </Link>
       <div className="min-w-0 flex-1 space-y-1 text-sm text-white/55">
-        <Link href={href} className="block truncate font-medium text-white/85 transition-colors hover:text-white">{row.show.name}</Link>
+        <Link prefetch={false} href={href} className="block truncate font-medium text-white/85 transition-colors hover:text-white">{row.show.name}</Link>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="tabular-nums">{diaryScope(row, t)}</span>
           {row.rating !== null && <StarDisplay rating={row.rating} starClassName="size-3.5" />}
           {row.rewatch && <span>{t("Rewatch")}</span>}
-          {row.reviewId !== null && <Link href={`${href}/reviews/${row.reviewId.toString()}`} aria-label={t("Read review of {0}", row.show.name)} className="text-accent underline-offset-4 hover:underline">[{t("Read review")}]</Link>}
+          {row.reviewId !== null && <Link prefetch={false} href={`${href}/reviews/${row.reviewId.toString()}`} aria-label={t("Read review of {0}", row.show.name)} className="text-accent underline-offset-4 hover:underline">[{t("Read review")}]</Link>}
         </div>
       </div>
     </li>

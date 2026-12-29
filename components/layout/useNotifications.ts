@@ -57,17 +57,16 @@ export function useNotifications(accountId: string) {
     }
   }, [accountId]);
 
+  // No timer: every request counts against Vercel's monthly quota. The menu also refreshes when opened.
   useEffect(() => {
     const refreshWhileVisible = () => {
       if (document.visibilityState === "visible") void refresh();
     };
     refreshWhileVisible();
-    const interval = window.setInterval(refreshWhileVisible, 30_000);
     document.addEventListener("visibilitychange", refreshWhileVisible);
     window.addEventListener(AVATAR_CHANGED, refreshWhileVisible);
     return () => {
       request.current?.abort();
-      window.clearInterval(interval);
       document.removeEventListener("visibilitychange", refreshWhileVisible);
       window.removeEventListener(AVATAR_CHANGED, refreshWhileVisible);
     };

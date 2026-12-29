@@ -9,6 +9,7 @@
     "lint": "eslint",
     "lint:prune": "eslint --prune-suppressions",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
@@ -28,6 +29,7 @@
     "unique-names-generator": "^4.7.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@tailwindcss/postcss": "^4.3.1",
     "@types/node": "^20",
     "@types/pg": "^8.23.1",
@@ -37,6 +39,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.1",
     "tailwindcss": "^4.3.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
   }
 }

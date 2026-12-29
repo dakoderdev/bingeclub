@@ -35,7 +35,7 @@ async function Still({ show, rank }: { show: StillShow; rank: number }) {
     show.genre,
   ].filter(Boolean);
   return (
-    <Link href={`/shows/${show.show_id.toString()}`} className="group/still relative isolate block aspect-video h-full w-full overflow-hidden rounded-xl bg-neutral-900 after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-xl after:ring-2 after:ring-inset after:ring-white/10 after:transition-shadow hover:after:ring-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+    <Link prefetch={false} href={`/shows/${show.show_id.toString()}`} className="group/still relative isolate block aspect-video h-full w-full overflow-hidden rounded-xl bg-neutral-900 after:pointer-events-none after:absolute after:inset-0 after:z-20 after:rounded-xl after:ring-2 after:ring-inset after:ring-white/10 after:transition-shadow hover:after:ring-white/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
       <div className="film-still absolute inset-0">
         {show.still
           ? <Image src={show.still} alt="" fill sizes={big ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 50vw"} loading={big ? "eager" : "lazy"} fetchPriority={big ? "high" : "auto"} className="object-cover object-[50%_25%] brightness-[0.82] saturate-[0.85] transition-[filter] group-hover/still:brightness-95" />

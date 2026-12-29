@@ -4,7 +4,8 @@ import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { refresh, revalidatePath } from "next/cache";
 import { database } from "../db";
 import { diaryEntries, follows, library, notifications, reviewLikes } from "../db/schema";
-import { airedSeasonNumbers, fetchShow } from "../tmdb/client";
+import { airedSeasonNumbers } from "../tmdb/aired";
+import { fetchShow } from "../tmdb/client";
 import { ensureProfile, getCurrentUser, hasProfile } from "./db";
 import { dropOrphanRatings, hasTicked, loadSeason, tickLoadedEpisodes, tickWholeShow } from "./progress";
 import { onlySeasonNumber, seasonNumberOf, spreadRating, spreadRatingToSeason } from "./spread";
@@ -213,8 +214,8 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
   if (!user) return { ok: false, reason: "signed-out" };
 
   const requested = log.seasonsWatched ?? [];
-  const catalogSeasons = requested.length > 0 || log.rating > 0 ? (await fetchShow(log.showId)).seasons : [];
-  const aired = airedSeasonNumbers(catalogSeasons);
+  const show = requested.length > 0 || log.rating > 0 ? await fetchShow(log.showId) : null;
+  const aired = show ? airedSeasonNumbers(show) : [];
   const picked = [...new Set(requested)].filter((n) => aired.includes(n)).sort((a, b) => a - b);
   if (picked.length === 0 && !(await hasTicked(user.id, log.showId))) return { ok: false, reason: "not-watched" };
 
@@ -229,7 +230,7 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
   const base = { userId: user.id, showId: log.showId, watchedOn: log.watchedAt };
   const verdict = { rating: log.rating > 0 ? log.rating : null, review: log.comment?.trim() || null, containsSpoilers: Boolean(log.comment?.trim()) && log.containsSpoilers };
   const entries = seasonIds.length === 0 ? [{ ...base, ...verdict }] : seasonIds.map((seasonId, i) => ({ ...base, seasonId, ...(i === seasonIds.length - 1 ? verdict : {}) }));
-  const ratingSeasonNumber = seasonLog ? picked.at(-1) : onlySeasonNumber(catalogSeasons);
+  const ratingSeasonNumber = seasonLog ? picked.at(-1) : onlySeasonNumber(show?.seasons ?? []);
   const ratingSeason = verdict.rating !== null && ratingSeasonNumber != null
     ? loaded[picked.indexOf(ratingSeasonNumber)] ?? await loadSeason(log.showId, ratingSeasonNumber)
     : null;
@@ -240,7 +241,7 @@ export async function logWatch(log: WatchLog): Promise<ActionResult> {
       .values({ userId: user.id, showId: log.showId, saved: log.saved, liked: log.liked })
       .onConflictDoUpdate({ target: [library.userId, library.showId], set: { saved: log.saved, liked: log.liked } });
     await tx.insert(diaryEntries).values(entries);
-    await tickLoadedEpisodes(tx, user.id, log.showId, loaded, base.watchedOn);
+    if (show) await tickLoadedEpisodes(tx, user.id, show, loaded, base.watchedOn);
     if (ratingSeason && verdict.rating !== null) await spreadRatingToSeason(tx, user.id, log.showId, ratingSeason, !seasonLog, verdict.rating);
   });
   revalidatePath("/");

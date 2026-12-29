@@ -82,7 +82,7 @@ async function ProfileResults({ query }: { query: string }) {
         <ul className="grid gap-x-8 gap-y-4 border-t border-white/25 pt-4 sm:grid-cols-2 lg:grid-cols-4">
           {matches.map(({ userId, username, avatarUrl }) => (
             <li key={userId} className="min-w-0">
-              <Link href={`/profile/${encodeURIComponent(userId)}`} className="flex w-fit max-w-full items-center gap-3 text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+              <Link prefetch={false} href={`/profile/${encodeURIComponent(userId)}`} className="flex w-fit max-w-full items-center gap-3 text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                 <Avatar src={avatarUrl} seed={userId} alt="" width={32} height={32} sizes="32px" className="size-8 shrink-0" />
                 <span className="truncate text-sm">{username}</span>
               </Link>

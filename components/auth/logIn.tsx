@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "@/utils/i18n/client";
 import { useState } from "react";
+import Link from "next/link";
 import { withNext } from "@/utils/nextPath";
 import { sendEmailCode, signInWithGoogle, signInWithPassword } from "@/utils/auth/client";
 import { useRouter } from "next/navigation";
@@ -43,17 +44,17 @@ export default function LogIn({ next }: { /** Where to go once signed in. */ nex
         <h1 className="text-3xl font-semibold tracking-tight">{t("Access your account")}</h1>
         <p className="text-white/50 text-sm">
           {t("Don't have an account?")}{" "}
-          <a href={withNext("/auth/signup", next)} className="text-white hover:underline">
+          <Link href={withNext("/auth/signup", next)} className="text-white hover:underline">
             {t("Sign up")}
-          </a>
+          </Link>
         </p>
       </div>
 
-      {error && <p className="text-red-400 text-sm">{t(error)}</p>}
+      {error && <p role="alert" className="text-red-400 text-sm">{t(error)}</p>}
 
       <form onSubmit={(e) => void handleLogIn(e)} className="flex flex-col items-stretch w-full gap-3">
-        <input type="email" placeholder={t("Email")} value={email} required onChange={(e) => setEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
-        <input type="password" placeholder={t("Password")} value={password} required onChange={(e) => setPassword(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
+        <input type="email" aria-label={t("Email")} placeholder={t("Email")} value={email} required onChange={(e) => setEmail(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
+        <input type="password" aria-label={t("Password")} placeholder={t("Password")} value={password} required onChange={(e) => setPassword(e.target.value)} className="w-full bg-white/5 border border-white/10 rounded-full px-4 py-2.5 text-sm text-white placeholder:text-white/30 outline-none focus:border-white/30 transition-colors" />
         <button disabled={loading} className="w-full bg-solid hover:bg-white text-black font-medium py-2.5 px-6 rounded-full text-sm transition-colors disabled:opacity-50">
           {loading ? t("Logging in...") : t("Log in")}
         </button>

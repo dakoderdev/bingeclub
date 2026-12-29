@@ -31,20 +31,20 @@ async function FriendEntry({ item }: { item: FriendActivity }) {
   const showHref = `/shows/${show.show_id.toString()}`;
   return (
     <li className="flex min-w-0 items-center gap-4">
-      <Link href={showHref} tabIndex={-1} aria-hidden="true" className="relative block aspect-2/3 w-16 shrink-0 overflow-hidden rounded-lg after:absolute after:inset-0 after:rounded-lg after:ring-2 after:ring-inset after:ring-white/10 after:transition-shadow hover:after:ring-white/20">
+      <Link prefetch={false} href={showHref} tabIndex={-1} aria-hidden="true" className="relative block aspect-2/3 w-16 shrink-0 overflow-hidden rounded-lg after:absolute after:inset-0 after:rounded-lg after:ring-2 after:ring-inset after:ring-white/10 after:transition-shadow hover:after:ring-white/20">
         <Poster src={show.img_vertical} name={show.name} fill sizes="64px" className="object-cover" />
       </Link>
       <div className="min-w-0 flex-1 space-y-1 text-sm text-white/55">
         <div className="flex items-center gap-1.5">
           <Avatar src={user.avatar} seed={user.id} alt="" width={20} height={20} sizes="20px" className="size-5 shrink-0" />
-          <Link href={`/profile/${encodeURIComponent(user.id)}`} className="min-w-0 truncate text-accent underline-offset-4 hover:underline">{user.username}</Link>
+          <Link prefetch={false} href={`/profile/${encodeURIComponent(user.id)}`} className="min-w-0 truncate text-accent underline-offset-4 hover:underline">{user.username}</Link>
           <time dateTime={item.at} className="shrink-0 tabular-nums">{item.ago}</time>
         </div>
-        <Link href={showHref} className="block truncate font-medium text-white/85 transition-colors hover:text-white">{show.name}</Link>
+        <Link prefetch={false} href={showHref} className="block truncate font-medium text-white/85 transition-colors hover:text-white">{show.name}</Link>
         <div className="flex flex-wrap items-center gap-x-2">
           {tag && <><span aria-hidden="true">{scopeCode(tag)}</span><span className="sr-only">{rating ? t("Rated") : t("up to")} {scopeWords(tag)}</span></>}
           {rating ? <StarDisplay rating={rating.value} starClassName="size-3.5" /> : <span>{activityWords()}</span>}
-          {review && <Link href={`${showHref}/reviews/${review.id.toString()}`} aria-label={t("Read {0}'s review of {1}", user.username, show.name)} className="text-accent underline-offset-4 hover:underline">[{t("Read review")}]</Link>}
+          {review && <Link prefetch={false} href={`${showHref}/reviews/${review.id.toString()}`} aria-label={t("Read {0}'s review of {1}", user.username, show.name)} className="text-accent underline-offset-4 hover:underline">[{t("Read review")}]</Link>}
         </div>
       </div>
     </li>
@@ -64,7 +64,7 @@ async function FindPeople({ people }: { people: Suggested[] }) {
             <li key={person.user_id} className="flex min-w-0 items-center gap-3 rounded-2xl bg-neutral-900/60 p-3 ring-1 ring-inset ring-white/10">
               <Avatar src={person.users.profile_picture} seed={person.user_id} alt="" width={44} height={44} sizes="44px" className="size-11 shrink-0" />
               <div className="min-w-0 flex-1">
-                <Link href={`/profile/${encodeURIComponent(person.user_id)}`} className="block truncate font-medium text-white/90 hover:text-white">{person.users.username}</Link>
+                <Link prefetch={false} href={`/profile/${encodeURIComponent(person.user_id)}`} className="block truncate font-medium text-white/90 hover:text-white">{person.users.username}</Link>
                 <p className="truncate text-sm text-white/50">{t("Reviewed")} {person.shows.name}</p>
               </div>
               <FollowButton userId={person.user_id} following={false} />

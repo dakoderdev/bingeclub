@@ -106,7 +106,7 @@ export default function Diary({ entries, showName, still }: { entries: DiaryEntr
                     <div className="flex min-w-0 flex-1 flex-col gap-1">
                       {entry.episodeName && <p className="truncate text-sm text-white/70">{entry.episodeName}</p>}
                       {entry.review && (
-                        <Link href={`/shows/${slug}/reviews/${entry.id.toString()}`} className="line-clamp-2 text-sm text-white/70 wrap-anywhere hover:text-white">
+                        <Link prefetch={false} href={`/shows/${slug}/reviews/${entry.id.toString()}`} className="line-clamp-2 text-sm text-white/70 wrap-anywhere hover:text-white">
                           “{entry.review}”
                         </Link>
                       )}

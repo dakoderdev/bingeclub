@@ -3,7 +3,8 @@ import { getTranslations } from "../i18n/server";
 import { and, desc, eq, gt, inArray, isNull, max, or, sql } from "drizzle-orm";
 import { database } from "../db";
 import { diaryEntries, episodes, follows, library, profiles, seasons, shows } from "../db/schema";
-import { airedEpisodeCount, fetchSeason, fetchShow, imageUrl, originalImageUrl, textlessBackdrop, type TmdbShow } from "../tmdb/client";
+import { airedEpisodeCount, hasAired } from "../tmdb/aired";
+import { fetchSeason, fetchShow, imageUrl, originalImageUrl, textlessBackdrop, type TmdbShow } from "../tmdb/client";
 import { getReviews, getReviewsByUsers, type Review } from "./reviews";
 import { timeAgo } from "../date";
 
@@ -144,11 +145,9 @@ export type QuotedReview = Awaited<ReturnType<typeof withStills>>[number];
 
 /** The episode after season s, episode e, if it has aired. */
 function nextEpisode(show: TmdbShow, season: number, episode: number) {
-  const last = show.last_episode_to_air;
-  const aired = (s: number, e: number) => !!last && (s < last.season_number || (s === last.season_number && e <= last.episode_number));
   const current = show.seasons.find((s) => s.season_number === season);
   const candidate = current && episode < current.episode_count ? { season, episode: episode + 1 } : { season: season + 1, episode: 1 };
-  return aired(candidate.season, candidate.episode) ? candidate : null;
+  return hasAired(show, candidate.season, { number: candidate.episode, airDate: null }) ? candidate : null;
 }
 
 /** Shows the user has started and not finished, most recently watched first. Leaves out those marked as not watching, until another episode is logged. */

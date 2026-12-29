@@ -16,7 +16,7 @@ const GROUP = "flex shrink-0 gap-1 rounded-2xl bg-neutral-900 p-1";
 export default async function ReviewTabs({ seasons, scope, counts, total, hrefFor }: ReviewTabsProps) {
   const t = await getTranslations();
   const tab = (key: string | null, label: string, count: number, name = label) => (
-    <Link key={label} href={hrefFor(key)} scroll={false} title={name} aria-label={`${name}, ${count.toString()}`} aria-current={key === scope ? "page" : undefined} className={`flex h-8 min-w-11 items-center justify-center rounded-xl px-3 text-sm tabular-nums transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${key === scope ? "bg-foreground font-medium text-black" : `hover:bg-white/10 hover:text-white ${count > 0 ? "text-white/90" : "text-white/35"}`}`}>
+    <Link prefetch={false} key={label} href={hrefFor(key)} scroll={false} title={name} aria-label={`${name}, ${count.toString()}`} aria-current={key === scope ? "page" : undefined} className={`flex h-8 min-w-11 items-center justify-center rounded-xl px-3 text-sm tabular-nums transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${key === scope ? "bg-foreground font-medium text-black" : `hover:bg-white/10 hover:text-white ${count > 0 ? "text-white/90" : "text-white/35"}`}`}>
       {label}
     </Link>
   );

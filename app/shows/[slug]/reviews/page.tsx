@@ -117,7 +117,7 @@ export default async function ShowReviewsPage({ params, searchParams }: PageProp
           {sorted.length > 1 && (
             <div role="group" aria-label={t("Sort")} className="flex shrink-0 gap-5 text-sm leading-6">
               {[{ value: false, label: t("Most liked") }, { value: true, label: t("Newest") }].map((option) => (
-                <Link key={option.label} href={href(scope, option.value)} scroll={false} aria-current={option.value === newest ? "true" : undefined} className={`transition-colors ${option.value === newest ? "text-white" : "text-white/45 hover:text-white"}`}>
+                <Link prefetch={false} key={option.label} href={href(scope, option.value)} scroll={false} aria-current={option.value === newest ? "true" : undefined} className={`transition-colors ${option.value === newest ? "text-white" : "text-white/45 hover:text-white"}`}>
                   {option.label}
                 </Link>
               ))}
