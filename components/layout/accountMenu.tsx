@@ -150,7 +150,7 @@ export default function AccountMenu({ account }: { account: Account }) {
             {loadFailed && <p role="status" className="px-3 py-3 text-sm text-red-300">{t("Could not load notifications.")}</p>}
             {markFailed && <p role="alert" className="px-3 py-2 text-sm text-red-300">{t("Could not mark notifications as read.")}</p>}
             {!loadFailed && (!inbox || inbox.items.length === 0) && (
-              <p role="status" className="px-3 py-4 text-center text-sm text-white/60">{t(inbox ? "No notifications yet." : "Loading notifications…")}</p>
+              <p role="status" className="px-3 py-4 text-center text-sm text-white/60">{t(inbox ? "All quiet on set." : "Loading notifications…")}</p>
             )}
           </section>
         )}

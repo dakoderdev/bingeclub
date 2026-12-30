@@ -6,6 +6,7 @@ import ShowDetailAside from "@/components/shows/showDetailAside";
 import Tab from "@/components/ui/tab";
 import Reviews from "@/components/reviews/reviews";
 import Seasons from "@/components/shows/seasons";
+import HappyTv, { InlineHappyTv } from "@/components/shows/happyTv";
 import Diary from "@/components/shows/diary";
 import { getShowDiary } from "@/utils/data/diary";
 import { getSeasonView, getTickedPerSeason, getWatchedEpisodeCount } from "@/utils/data/seasons";
@@ -68,6 +69,8 @@ export default async function Page({ params, searchParams }: PageProps) {
   const allAiredTicked = watchedEpisodes !== null && show.airedEpisodes > 0 && watchedEpisodes >= show.airedEpisodes;
   const userChoices = { ...activity.choices, watched: allAiredTicked };
   const progress = { started: activity.ticked, ticked: watchedEpisodes ?? 0, aired: show.airedEpisodes, ongoing: show.ongoing };
+  // Not when caught up on a show still airing.
+  const finished = allAiredTicked && !show.ongoing;
   const userRating = activity.rating;
   const usersAverageRating = activity.averageRating;
   const truncatedAverageRating = Math.floor((usersAverageRating / 2) * 10) / 10;
@@ -138,6 +141,7 @@ export default async function Page({ params, searchParams }: PageProps) {
               </span>
               <span className="bg-solid text-black rounded-full py-0.5 px-3 text-xs">{show.ongoing ? t("Ongoing") : t("Completed")}</span>
               <span className={`${show.age_rating ? "block" : "hidden"} bg-solid text-black rounded-full py-0.5 px-3 text-xs`}>{show.age_rating}</span>
+              {finished && <InlineHappyTv />}
             </div>
             <h2 className="text-wrap text-lg opacity-80">{show.description ?? t("No description")}</h2>
             <div className="w-0 min-w-full">
@@ -167,6 +171,7 @@ export default async function Page({ params, searchParams }: PageProps) {
         <Seasons showId={show.show_id} seasons={show.seasonList.map((s) => ({ ...s, ticked: tickedPerSeason[s.number] ?? 0 }))} view={seasonView} progress={{ watched: watchedEpisodes, total: show.airedEpisodes }} />
         <Reviews showId={show.show_id} season={typeof requested === "string" ? chosen?.number : undefined} />
       </section>
+      {finished && <HappyTv />}
     </main>
   );
 }

@@ -15,7 +15,7 @@ function Star({ position, rating }: { position: number; rating: number }) {
       <svg className="w-full h-full text-white/10 stroke-[0.5px] stroke-white/10" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <path d={STAR_PATH} />
       </svg>
-      <svg className="w-full h-full text-accent/90 absolute inset-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ clipPath: `inset(0 ${100 - fillPercent}% 0 0)` }}>
+      <svg data-star-fill className="w-full h-full text-accent/90 absolute inset-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style={{ clipPath: `inset(0 ${100 - fillPercent}% 0 0)` }}>
         <path d={STAR_PATH} />
       </svg>
     </>
@@ -57,6 +57,15 @@ type StarInputProps = {
   starClassName?: string;
 };
 
+/** Five stars flash red, blue and green, like the nav logo. TWEAK: the duration, in ms. */
+function flash(stars: HTMLElement | null) {
+  if (!stars || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  stars.querySelectorAll("[data-star-fill]").forEach((star) => {
+    star.getAnimations().forEach((animation) => animation.cancel());
+    star.animate({ color: ["#ff0000", "#0000ff", "#00ff00", getComputedStyle(star).color] }, { duration: 440, easing: "steps(3, end)" });
+  });
+}
+
 /** Clickable stars. Each half of a star is its own button, and they fill up to the mouse before the click. */
 export function StarInput({ rating, onRate, disabled = false, starClassName = "w-6 h-6" }: StarInputProps) {
   const t = useTranslations();
@@ -74,7 +83,9 @@ export function StarInput({ rating, onRate, disabled = false, starClassName = "w
                 key={half}
                 type="button"
                 onPointerEnter={(event) => { if (event.pointerType === "mouse") setPreview(value); }}
-                onClick={() => {
+                onClick={(event) => {
+                  // Not when it is already five: that click clears it.
+                  if (value === 10 && rating !== 10) flash(event.currentTarget.closest<HTMLElement>("[role=group]"));
                   // Back to the real rating, so clicking the current one to clear it shows.
                   setPreview(null);
                   onRate(value);

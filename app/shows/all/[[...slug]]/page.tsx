@@ -119,7 +119,7 @@ async function Results({ params, selection }: { params: Awaited<PageProps["searc
       </div>
       {shows.length === 0 && (
         <div className="space-y-1 py-8 text-center text-white/60">
-          <p>{t("No shows found.")}</p>
+          <p>{t("Nothing on. Try another channel.")}</p>
           {selection.filters.q && <p className="text-sm">{t("Use @username to search profiles only.")}</p>}
         </div>
       )}
